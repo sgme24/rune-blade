@@ -51,22 +51,21 @@ function hit(e, d, kx, ky) {
   if (S.six === 9 && Math.random() < .25) { d += Math.round(S.atk * 1.9); if (FX.length < 200) FX.push({k:'pillar', x:e.x, y:e.y, c:'#ffe070', t:.4, max:.4}); }  // 천공의 빛기둥
   if (S.six === 11 && Math.random() < .3) { d += Math.round(S.atk * 2.4); if (FX.length < 200) FX.push({k:'boom', x:e.x + rnd(16) - 8, y:e.y - 14, r:13, t:.3, max:.3}); }  // 별의 폭발
   P.hp = Math.min(S.mhp, P.hp + d * ((S.six === 4 ? .03 : S.six === 10 ? .02 : 0) + pas('leech') / 100));
-  e.hp -= d; e.t = .12; e.hAt = performance.now(); e.kx = kx; e.ky = ky; e.kd = e.boss ? 0 : crit ? 9 : 5;  // 맞은 반동 (그림만)
-  st.punch = Math.max(st.punch, crit ? .7 : .25); st.kick = [kx * (crit ? 5 : 2), ky * (crit ? 5 : 2)];
+  e.hp -= d; if (!e.boss) e.t = .12; e.hAt = performance.now(); e.kx = kx; e.ky = ky; e.kd = e.boss ? 0 : crit ? 9 : 5;  // 맞은 반동 (그림만)
   st.hits++; st.hitT = 1.5;
   float(e.x + rnd(13) - 6, e.y - (e.boss ? 20 : 10) - rnd(6), d, merc && merc.on ? '#9fe8d0' : '#fd4', crit ? 12 : 9);  // 연타 숫자가 겹치지 않게 살짝 흩뿌림
-  if (crit) { float(e.x, e.y - (e.boss ? 50 : 40), 'Critical', '#ff9a2a', 12); st.shake = Math.max(st.shake, .12); }
+  if (crit) { float(e.x, e.y - (e.boss ? 50 : 40), 'Critical', '#ff9a2a', 12); }
   burst(e.x, e.y - 8, crit ? '#ffb040' : '#60b0ff', crit ? 10 : 4, crit ? 110 : 70);
   FX.push({k:'spark', x:e.x, y:e.y - 8, a:Math.random() * 3, crit, t:.18, max:.18});
   st.tgt = e; st.tgtT = performance.now() + 4000;
-  freeze = Math.max(freeze, crit ? .09 : .04);  // 히트스톱
+  if (!(performance.now() - st.stopAt < 300)) { st.stopAt = performance.now(); if (e.boss) e.t = .06; freeze = Math.max(freeze, crit ? .06 : .03); }  // 히트스톱과 보스의 흰 번쩍임. 연타마다 하면 화면이 떨리고 보스가 안 보여 0.3초에 한 번만
   sfx(crit ? 'crit' : 'hit');
   if (!e.boss) moveE(e, kx * (crit ? 9 : 5), ky * (crit ? 9 : 5));
   if (e.hp <= 0) kill(e);
 }
 // 쓰러지는 연출: 잡몹은 맞은 쪽으로 날아가고, 보스는 번쩍이며 주저앉음. 동전은 튀었다가 주인공에게 빨려 옴
 function corpse(e) {
-  const t = e.boss ? 1.3 : .5, L = hyp(e.kx || 0, e.ky || 0) || 1, v = e.boss ? 0 : 75; st.punch = 1;
+  const t = e.boss ? 1.3 : .5, L = hyp(e.kx || 0, e.ky || 0) || 1, v = e.boss ? 0 : 75; if (e.boss) st.punch = 1;
   FX.push({k:'corpse', e, x:e.x, y:e.y, vx:(e.kx || 0) / L * v, vy:(e.ky || 0) / L * v, t, max:t});
   if (!e.boss) later(.42, () => FX.push({k:'poof', x:e.x + (e.kx || 0) / L * 32, y:e.y + (e.ky || 0) / L * 32, t:.3, max:.3}));
   if (!e.sum) for (let i = 0, n = e.boss ? 14 : 3; i < n; i++) { const a = Math.random() * 6.283, r = 10 + Math.random() * (e.boss ? 40 : 14), q = .6 + Math.random() * .35; FX.push({k:'coin', x:e.x, y:e.y, dx:Math.cos(a) * r, dy:Math.sin(a) * r, t:q, max:q}); }
@@ -145,7 +144,7 @@ function segD(px, py, ax, ay, bx, by) {
 const bshot = (e, a, v, d = .6) => Sh.push({x:e.x, y:e.y - 10, vx:Math.cos(a) * v, vy:Math.sin(a) * v, d:Math.round(e.atk * d), l:2.6, big:1, col:e.scol || '#f50'});
 const warn = (x, y, r, t, f) => { FX.push({k:'warn', x, y, r, t, max:t}); st.pend.push({t, f}); };  // 빨간 원 예고 → t초 뒤 발동
 function aoe(x, y, r, d) {
-  FX.push({k:'boom', x, y, r, t:.35, max:.35}); sfx('boom'); st.shake = Math.max(st.shake, .2);
+  FX.push({k:'boom', x, y, r, t:.35, max:.35}); sfx('boom');
   if (hyp(P.x - x, P.y - y) < r + 4 && st.inv <= 0) hurtPlayer(d);
 }
 const PAT = {
@@ -199,7 +198,7 @@ function bossAI(e, d, dt) {
   }
   if (e.cast > 0) { e.cast -= dt; return true; }  // 점프·돌진보다 뒤: 시간 정지가 예고와 실제 공격을 어긋나게 하지 않음
   const rage = e.frenzy || e.hp < e.mh / 2;
-  if (rage && !e.raged) { e.raged = 1; msg(e.rage ? `${e.n}: "${e.rage}"` : `${e.n}이(가) 분노했다!`); FX.push({k:'ring', x:e.x, y:e.y, r:70, c:'#ff4444', t:.6, max:.6}); st.shake = .3; sfx('boss'); }
+  if (rage && !e.raged) { e.raged = 1; msg(e.rage ? `${e.n}: "${e.rage}"` : `${e.n}이(가) 분노했다!`); FX.push({k:'ring', x:e.x, y:e.y, r:70, c:'#ff4444', t:.6, max:.6}); sfx('boss'); }
   if ((e.sc -= dt) <= 0) { e.sc = (rage ? 1.15 : 1.8) * (e.quick || 1); PAT[e.pats[e.pi++ % e.pats.length]](e, rage); }
   return false;
 }

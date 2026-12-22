@@ -79,7 +79,7 @@ Object.assign(PAT, {
         dr:f => { const u = f.max - f.t, a = Math.min(1, f.t * 2) * Math.min(1, u * 1.2); line2(Array.from({length:12}, (_, k) => at(Math.max(0, u - k * .05))), '#b080ff', 3, a * .5); const [x, y] = at(u); dot2(x, y, 15, i % 2 ? '#ff80d0' : '#80a0ff', a); dot2(x, y, 6, '#ffffff', a); }}); } },
   nova: (e, R) => { e.cast = 2.4; const T = 2.1, safe = []; for (let k = 0; k < 60 && safe.length < (R ? 1 : 2); k++) { const a = Math.random() * 6.283, r = 40 + Math.random() * 45, x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r; if (free(x, y, 6)) safe.push([x, y]); }
     if (!safe.length) safe.push([P.x, P.y]); msg('별빛 원 안으로 피해라!'); sfx('boss');  // 초신성: 별빛 원 안만 안전
-    mathFx({x:e.x, y:e.y, t:T + .4, c:'#ffc0ff', u:f => { if (e.hp <= 0) return f.t = 0; if (f.t < .4 && !f.go) { f.go = 1; st.flash = .25; st.shake = .5; sfx('boom'); if (!safe.some(([x, y]) => hyp(P.x - x, P.y - y) < 26)) zap(e.atk * 1.4); } },
+    mathFx({x:e.x, y:e.y, t:T + .4, c:'#ffc0ff', u:f => { if (e.hp <= 0) return f.t = 0; if (f.t < .4 && !f.go) { f.go = 1; st.flash = .25; sfx('boom'); if (!safe.some(([x, y]) => hyp(P.x - x, P.y - y) < 26)) zap(e.atk * 1.4); } },
       dr:(f, now) => { const p = Math.min(1, (f.max - f.t) / T), a = Math.min(1, f.t * 3); line2(arc2(e.x, e.y, 8 + p * 200, 0, 6.283), '#ff4080', 3 + p * 5, a * .7); dot2(e.x, e.y, 30 + p * 60, '#ff60d0', p * .6);
         for (const [x, y] of safe) { line2(arc2(x, y, 26, 0, 6.283), '#80ffd0', 4, a); line2(arc2(x, y, 26 * (1 - p), 0, 6.283), '#ffffff', 2, a * .8); dot2(x, y, 24, '#40ffb0', a * (.45 + .15 * Math.sin(now / 90))); } }}); },
 });

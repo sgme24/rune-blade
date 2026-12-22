@@ -5,8 +5,8 @@ const BOTCAP = {drone:3, guard:1}, BOTT = 18;
 const botOk = e => e && e.hp > 0 && !e.ghost && !(e.psi > 0) && (!e.boss || e.seen) && hyp(e.x - P.x, e.y - P.y) < 190 + e.r;
 const botFoe = () => botOk(st.tgt) ? st.tgt : foes(P.x, P.y, 150).filter(botOk).sort((a, b) => hyp(a.x - P.x, a.y - P.y) - hyp(b.x - P.x, b.y - P.y))[0];  // 주인공이 마지막에 때린 적, 없으면 가까운 적
 function botHit(e, d) {  // 로봇이 자주 때려도 화면이 멈칫거리거나 표적이 바뀌지 않게
-  const z = freeze, {tgt, tgtT, punch, shake} = st; hit(e, Math.max(1, Math.round(d)), 0, 0); if (e.hp > 0) freeze = z;
-  st.punch = punch; st.shake = shake; if (tgt !== e && tgt && tgt.hp > 0) { st.tgt = tgt; st.tgtT = tgtT; }
+  const z = freeze, {tgt, tgtT} = st; hit(e, Math.max(1, Math.round(d)), 0, 0); if (e.hp > 0) freeze = z;
+  if (tgt !== e && tgt && tgt.hp > 0) { st.tgt = tgt; st.tgtT = tgtT; }
 }
 const laser = (b, e, d, w = 2) => {
   const h = b.k === 'drone' ? 26 : 14, l = [[b.x, b.y, h], [e.x, e.y, 10]]; b.fx = e.x - b.x; if (b.p) { b.p.R = -2; b.p.lean = -.25; } botHit(e, d); sfx('shot');
@@ -90,7 +90,7 @@ function drawBot(b, cx, cy, now) {
   if (b.p) drawRig(b.k === 'guard' ? 'r_guard' : 'r_sold', x, y, .85 * b.s, flip, {...b.p, h:b.h || 0}, now);
 }
 const ENGINEER = {
-  palm(c, k = 1) { sfx('crit'); st.shake = .2; pix('thrust', P.x, P.y - 8, {s:1.4 * k, t:.45, rot:c.a, c:'#ffa040'}); beam(P.x, P.y, c.a, 180, 13 * k, () => c.d(2.3 * k), '#ff9a30'); ringFx(P.x + Math.cos(c.a) * 12, P.y + Math.sin(c.a) * 12, 18, '#ffe0a0', .25); },
+  palm(c, k = 1) { sfx('crit'); pix('thrust', P.x, P.y - 8, {s:1.4 * k, t:.45, rot:c.a, c:'#ffa040'}); beam(P.x, P.y, c.a, 180, 13 * k, () => c.d(2.3 * k), '#ff9a30'); ringFx(P.x + Math.cos(c.a) * 12, P.y + Math.sin(c.a) * 12, 18, '#ffe0a0', .25); },
   drones(c) { for (let i = 0; i < 2; i++) addBot('drone', c, .32); },
   over(c) { st.buff = 10 * c.t; pix('thunder', P.x, P.y + 3, {s:.7, t:.9, c:'#ffa040'}); ringFx(P.x, P.y, 34, '#ffa040', .5); for (const b of st.bots) burst(b.x, b.y - 12, '#ffb040', 5, 60); },
   guard(c) { return addBot('guard', c, .75); },

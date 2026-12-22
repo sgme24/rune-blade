@@ -5,6 +5,13 @@ const SKMAX = 10, SKLV = [1, 6, 12, 18, 25, 34, 3, 15, 9, 21, 16, 28], SKMP = [6
 const SKREQ = [[], [0], [0], [1], [2], [7], [0], [6], [1], [3], [2], [4]], REQLV = 3;  // 줄기 0→6→7→5(궁극기), 왼쪽 가지 1→3, 오른쪽 가지 2→4, 나머지는 잔가지
 const skMul = r => 1 + .12 * (r - 1);   // 강화 1당 피해·지속시간 +12%
 const later = (t, f) => st.pend.push({t, f});
+// f가 만든 효과와 예약에 주인(who: 'foe' 보스, 'bot' 로봇)을 적어 둠. draw()가 보스 것은 맨 위에, 로봇 것은 옅게 그림
+function owned(who, f) {
+  if (!who) return f();
+  const A = FX, B = st.pend, i = A.length, j = B.length, r = f();
+  for (let k = i; k < A.length; k++) A[k].who ??= who; for (let k = j; k < B.length; k++) B[k].who ??= who;
+  return r;
+}
 const foes = (x, y, r) => En.filter(e => e.hp > 0 && hyp(e.x - x, e.y - y) < r + e.r);
 const ringFx = (x, y, r, c, t = .4) => FX.push({k:'ring', x, y, r, c, t, max:t});
 const area = (x, y, r, d, kb = 1, on) => { for (const e of foes(x, y, r)) { const L = hyp(e.x - x, e.y - y) || 1; hit(e, d(), (e.x - x) / L * kb, (e.y - y) / L * kb); if (on) on(e); } };
@@ -17,13 +24,13 @@ const strike = (e, d, c, drop) => { FX.push({k:'pillar', x:e.x, y:e.y, c, drop, 
 const SKILLS = [
   [ // 전사: 넓은 범위와 버티기
     {n:'대지 가르기', ic:'땅', m:3, d:'앞쪽 부채꼴 충격파', f:c => {
-      FX.push({k:'wave', x:P.x, y:P.y, fx:st.ax, fy:st.ay, t:.35, max:.35}); st.shake = .2;
+      FX.push({k:'wave', x:P.x, y:P.y, fx:st.ax, fy:st.ay, t:.35, max:.35});
       for (const e of foes(P.x, P.y, 50)) { const dx = e.x - P.x, dy = e.y - P.y, L = hyp(dx, dy) || 1; if (L < e.r || (dx * st.ax + dy * st.ay) / L > .35) hit(e, c.d(3), dx / L * 3, dy / L * 3); }
     }},
     {n:'회오리 베기', ic:'회', m:1.2, d:'움직이며 5번 회전 베기', f:c => { for (let i = 0; i < 5; i++) later(i * .15, () => { FX.push({k:'slash', x:P.x, y:P.y - 3, fx:Math.cos(i * 1.3), fy:Math.sin(i * 1.3), r:40, c:wcol(), arc:-1, big:1, t:.15, max:.15}); sfx('swing'); area(P.x, P.y, 32, () => c.d(1.2), .4); }); }},
     {n:'철벽의 외침', ic:'벽', buff:10, d:'공격 +30%, 받는 피해 -40%', f:c => { st.buff = st.guard = 10 * c.t; ringFx(P.x, P.y, 26, '#ffcc44', .5); }},
-    {n:'도약 강타', ic:'도', m:5.5, d:'앞으로 뛰어들어 내려찍기', f:c => { dash(30); st.inv = Math.max(st.inv, .4); st.shake = .3; pix('slam', P.x, P.y + 4, {s:.55, t:1}); explode(P.x, P.y, 40, c.d(5.5)); }},
-    {n:'대지진', ic:'진', m:2.2, d:'3번 퍼지는 지진, 적을 둔화', f:c => { const {x, y} = P; pix('slam', x, y + 4, {s:.8, t:1.3}); [32, 56, 80].forEach((r, i) => later(i * .25, () => { ringFx(x, y, r, '#ff9030', .5); for (let k = 0; k < 8; k++) FX.push({k:'wave', x:x + Math.cos(k * .785) * (r - 14), y:y + Math.sin(k * .785) * (r - 14), fx:Math.cos(k * .785), fy:Math.sin(k * .785), n:2, t:.4, max:.4}); ringFx(x, y, r - 8, '#ffe0a0'); st.shake = .3; sfx('boom'); area(x, y, r, () => c.d(2.2), 1, e => { e.slow = 3; }); })); }},
+    {n:'도약 강타', ic:'도', m:5.5, d:'앞으로 뛰어들어 내려찍기', f:c => { dash(30); st.inv = Math.max(st.inv, .4); pix('slam', P.x, P.y + 4, {s:.55, t:1}); explode(P.x, P.y, 40, c.d(5.5)); }},
+    {n:'대지진', ic:'진', m:2.2, d:'3번 퍼지는 지진, 적을 둔화', f:c => { const {x, y} = P; pix('slam', x, y + 4, {s:.8, t:1.3}); [32, 56, 80].forEach((r, i) => later(i * .25, () => { ringFx(x, y, r, '#ff9030', .5); for (let k = 0; k < 8; k++) FX.push({k:'wave', x:x + Math.cos(k * .785) * (r - 14), y:y + Math.sin(k * .785) * (r - 14), fx:Math.cos(k * .785), fy:Math.sin(k * .785), n:2, t:.4, max:.4}); ringFx(x, y, r - 8, '#ffe0a0'); sfx('boom'); area(x, y, r, () => c.d(2.2), 1, e => { e.slow = 3; }); })); }},
     {n:'천벌의 검', ic:'천', m:3, d:'하늘의 검 8자루 + 대폭발(6배)', f:c => {
       for (let i = 0; i < 8; i++) later(i * .12, () => { const t = foes(P.x, P.y, 120); if (t.length) strike(t[rnd(t.length)], c.d(3), '#ffe070', 'sword'); });
       later(1.1, () => { st.shake = .5; st.flash = .3; explode(P.x, P.y, 90, c.d(6)); });
@@ -108,7 +115,7 @@ SKILLS.forEach((l, c) => l.forEach((k, i) => { if (i < 6) k.d = times(k.d, BAL[c
 SKILLS.forEach(l => l.forEach((k, i) => Object.assign(k, {lv:SKLV[i], mp:SKMP[i], cd:SKCD[i]})));
 const skMax = i => i < 6 ? SKMAX : 5;
 const pas = k => { const i = mySkills().findIndex(s => s.pk === k); return i < 0 ? 0 : PASK[k][1] * P.sk[i]; };
-function meteor(x, y, r, d) { FX.push({k:'meteor', x, y, r, t:.45, max:.45}); later(.45, () => { explode(x, y, r, d); pix('mete', x, y + 4, {s:r / 45, t:1.2}); st.shake = .25; }); }
+function meteor(x, y, r, d) { FX.push({k:'meteor', x, y, r, t:.45, max:.45}); later(.45, () => { explode(x, y, r, d); pix('mete', x, y + 4, {s:r / 45, t:1.2}); }); }
 
 const mySkills = () => SKILLS[P.cls], mpCost = (i, r = P.sk[i] || 1) => Math.round(SKMP[i] * (1 + .2 * (r - 1)));  // 스킬 레벨만큼 세지고 MP도 더 듦 (Lv10이면 2.8배)
 function useSkill(slot) {

@@ -48,8 +48,8 @@ function tickSt(dt) {  // 재사용 대기·지속시간·예약된 동작
   if (st.shT <= 0) st.shield = 0;
   for (const p of st.pend) p.t -= dt;
   const due = st.pend.filter(p => p.t <= 0); st.pend = st.pend.filter(p => p.t > 0);
-  for (const p of due) { p.f(); if (MAPS[P.map] !== m || mode !== 'play') return true; }  // 실행 중 쓰러져 맵이 바뀌면 중단
-  tickBots(dt);
+  for (const p of due) { owned(p.who, p.f); if (MAPS[P.map] !== m || mode !== 'play') return true; }  // 실행 중 쓰러져 맵이 바뀌면 중단
+  owned('bot', () => tickBots(dt));
 }
 function update(dt) {
   const S = stat(), m = MAPS[P.map];
@@ -104,7 +104,7 @@ function update(dt) {
       if (e.dot.t <= 0) e.dot = null;
     }
     if (!e.boss && d < 70 && !e.ag) { e.ag = 1; e.agAt = performance.now(); } else if (d > 120) e.ag = 0;  // 알아챔
-    if (e.boss) { const busy = bossAI(e, d, dt); if (mapN !== n0) return; if (busy) continue; }
+    if (e.boss) { const busy = owned('foe', () => bossAI(e, d, dt)); if (mapN !== n0) return; if (busy) continue; }
     if (d < (e.boss ? 120 : 70)) moveE(e, ex / d * sp, ey / d * sp);
     else {
       if ((e.wt -= dt) <= 0) { e.wt = 1 + Math.random() * 2; const a = Math.random() * 7, go = Math.random() < .6; e.wx = go ? Math.cos(a) : 0; e.wy = go ? Math.sin(a) : 0; }
@@ -115,7 +115,7 @@ function update(dt) {
   En = En.filter(e => e.hp > 0);
   if (m.mobs && !(st.hb && En.some(e => e.hb)) && !(st.hb && st.hb.n >= HUNTN) && (st.spawn -= dt) <= 0) { st.spawn = 2; if (En.length < m.mobs.n) spawnMob(); }
 
-  for (const f of FX) { if (!f.px && PIX[f.k]) { f.px = 1; PIX[f.k](f); } f.t -= dt; if (f.u) { by(f, () => f.u(f, dt)); if (MAPS[P.map] !== m) return; } } FX = FX.filter(f => f.t > 0);
+  for (const f of FX) { if (!f.px && PIX[f.k]) { f.px = 1; owned(f.who, () => PIX[f.k](f)); } f.t -= dt; if (f.u) { owned(f.who, () => by(f, () => f.u(f, dt))); if (MAPS[P.map] !== m) return; } } FX = FX.filter(f => f.t > 0);
   for (const x of Tx) { x.t -= dt; x.y -= 18 * dt; } Tx = Tx.filter(x => x.t > 0);
 }
 

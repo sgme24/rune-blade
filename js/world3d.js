@@ -381,7 +381,7 @@ function begin3(m, now) {  // 이 맵을 3D로 그릴 수 있으면 카메라를
   W3.top = B ? proj3(B.x, B.y, AT['b_' + B.k][3] * bossS(B) * STAND)[1] : 22;
   W3.sc.fog.near = D * (T3.near || 1.25); W3.sc.fog.far = D * 3;
   const lx = Math.round(X / 32) * 32, lz = Math.round(Z / 32) * 32; W3.sun.target.position.set(lx, 0, lz); W3.sun.position.set(lx - 220, 330, lz + 130);
-  const dark = 1 - Math.min(.7, st.dark * 1.6); W3.sun.intensity = T3.sun[1] * dark; W3.hemi.intensity = T3.sky[1] * dark; W3.torch?.position.set(P.x, 46, P.y + 14);  // 궁극기: 세상만 어두워짐
+  const dark = 1 - Math.min(bossOn() ? .35 : .7, st.dark * 1.6); W3.sun.intensity = T3.sun[1] * dark; W3.hemi.intensity = T3.sky[1] * dark; W3.torch?.position.set(P.x, 46, P.y + 14);  // 궁극기: 세상만 어두워짐
   TIME3.value = now / 1000 % 3600; if (W3.wave) W3.wave.offset.set(now / 9000 % 1, Math.sin(now / 1900) * .05);
   const [hx, hy] = proj3(P.x, P.y, 12); HERO3.value.set(hx / W3.w * rw, (1 - hy / W3.h) * rh, P.y, 34 * WS * k);
   FOOT3.value.set(P.x, P.y + 4); CLOUD3.value = T3.cloud;

@@ -40,7 +40,7 @@ function drawWeapon(x, y, o, side, back, flip, s) {
   }
   g.save(); g.translate(Math.round(px), Math.round(py));
   if (sword) {  // 그림의 날이 오른쪽 위(-45°)를 향함
-    const [sx, sy, w, h] = AT.sword, k = s * (o.big ? 1 : .62) * (g === pen3 ? .74 : 1);  // 3D에서는 칼이 더 커 보여 줄임
+    const [sx, sy, w, h] = AT.sword, k = s * (o.big ? 1 : .62) * (g === pen3 || bare && W3.on ? .74 : 1);  // 3D에서는 칼이 더 커 보여 줄임
      g.rotate(ang + Math.PI / 4);
     g.drawImage(ART, sx + o.wt * w, sy, w, h, -6 * k, -26 * k, w * k, h * k);
     if (o.up >= 7) glow(12 * k, -14 * k, 11 * k, o.wc, .35 + .2 * Math.sin(performance.now() / 120));  // +7부터 날에 도는 기운
@@ -94,11 +94,11 @@ function drawPlayer(cx, cy, now) {
   drawBody(P.x, P.y, now); g.restore();
 }
 function drawBody(cx, cy, now) {
-  const x = P.x - cx, y = P.y - cy, up = st.buff > 0 || st.focus > 0;
+  const x = P.x - cx, y = P.y - cy, up = !bare && (st.buff > 0 || st.focus > 0);
   if (up) { cel('f_mag', 1 + (now / 90 | 0) % 3, x, y + 2, {sy:.6}); glow(x, y - 4, 22 + 3 * Math.sin(now / 90), CCOL[P.cls], .55); }  // 강화 중: 발밑 마법진 + 타오르는 기운
   if (st.fly > 0) for (const k of [-3, 3]) glow(x + k, y + 8, 9 + 3 * Math.sin(now / 30), '#ff9030', .9);
-  else if (st.inv > 0 && (now / 60 | 0) % 2) return;
-  drawHero(x, y, {...heroLook(), walk:st.walk});
+  else if (st.inv > 0 && (now / 60 | 0) % 2 && !bare) return;
+  drawHero(x, y, {...heroLook(), walk:st.walk}); if (bare) return;
   if (up) for (let i = 0; i < 6; i++) { const q = (now / 600 + i / 6) % 1; glow(x + Math.sin(i * 2.4 + now / 300) * 10, y + 4 - q * 30, 3, CCOL[P.cls], 1 - q); }
   if (st.shield > 0) { glow(x, y - 4, 20, '#3080ff', .5); g.strokeStyle = '#a0d8ffcc'; circ(x, y - 4, 16); g.stroke(); }
   if (st.drag) for (let i = 0; i < 3; i++) glow(x + st.drag[0] * (18 + i * 8), y - 3 + st.drag[1] * (18 + i * 8), 5 - i, '#ffe080', 1);  // 직접 겨눈 방향
@@ -175,9 +175,10 @@ function drawFx(f, cx, cy) {
   const x = f.x - cx, y = f.y - cy, p = 1 - f.t / f.max, q = 1 - p, now = performance.now();
   if (SPRITE_FX[f.k]) return;
   if (f.k === 'dust') { const c = THC[MAPS[P.map].th]; g.globalAlpha = q * .55; for (const [o, r] of [[0, 3], [3, 2]]) disc(g, Math.round(x + f.vx * p + o), Math.round(y - p * 5 - o), Math.round(r * (.6 + p)), shade(c.p, 1.15)); g.globalAlpha = 1; return; }
-  if (f.k === 'warn') {  // 보스 공격 예고: 깜빡이는 빨간 원 + 차오르는 테두리
-    g.globalAlpha = (now / 80 | 0) % 2 ? .45 : .28; g.fillStyle = '#ff2020'; circ(x, y, f.r); g.fill();
-    g.globalAlpha = 1; g.strokeStyle = '#ffb0b0'; g.lineWidth = 1; circ(x, y, Math.max(1, f.r * p)); g.stroke(); return;
+  if (f.k === 'warn') {  // 보스 공격 예고: 붉은 원 + 어떤 효과 위에서도 보이는 굵은 테두리 + 차오르는 안쪽 원
+    g.globalAlpha = (now / 80 | 0) % 2 ? .5 : .36; g.fillStyle = '#ff1818'; circ(x, y, f.r); g.fill();
+    g.globalAlpha = 1; for (const [c, w] of [['#2a0008', 4], ['#ff5040', 2]]) { g.strokeStyle = c; g.lineWidth = w; circ(x, y, f.r); g.stroke(); }
+    g.strokeStyle = '#fff0d0'; g.lineWidth = 1.5; circ(x, y, Math.max(1, f.r * p)); g.stroke(); return;
   }
   const fr = k => p * AT[k][4];
   if (f.k === 'bit') { const e = f.max - f.t; glow(x + f.vx * e, y + f.vy * e + (f.gy || 0) * e * e, f.r * (.4 + q), f.c, q * 1.4); }  // 불티
@@ -235,7 +236,7 @@ function drawShot(s, cx, cy) {
   if (s.dg != null) { glow(x, y, 11, s.col, .9); return blit(DIG[s.dg], {a:'#ffffff', b:shade(s.col, 1.5), c:s.col}, x - 2.5, y - 3.5); }  // 오일러의 숫자탄
   if (s.arrow) { const ice = s.col === '#a0e8ff'; return cel(ice ? 'f_isp' : P.cls === 1 ? 'f_kunai' : 'f_arrow', ice ? t : 0, x, y, {rot, s:ice ? 1.4 : 1}); }
   if (s.mine) return cel(s.boom ? 'f_fire' : 'f_orb', t, x, y, {rot:rot - (s.boom ? 0 : Math.PI / 2), s:s.big ? 1.6 : 1});
-  glow(x, y, 12, s.col, .8); const X = Math.round(x), Y = Math.round(y); disc(g, X, Y, 5, '#1a1222'); disc(g, X, Y, 4, s.col); disc(g, X, Y, 2 + (t & 1), '#ffffff');  // 보스 탄: 색으로 구분
+  glow(x, y, 12, s.col, .8); const X = Math.round(x), Y = Math.round(y); disc(g, X, Y, 7, '#1a0410'); disc(g, X, Y, 5, s.col); disc(g, X, Y, 2 + (t & 1), '#ffffff');  // 보스 탄: 색으로 구분
 }
 const icon = (n, x, y, c = g) => c.drawImage(ART, AT.icon[0] + n * 24, AT.icon[1], 24, 24, x, y, 24, 24);
 const keyTx = (k, x, y) => { const n = keyName(String(k)); tx(n, x, y, '#ffe080', /[가-힣↑-↓]/.test(n) ? 8 : 7, 'center'); };
@@ -474,6 +475,17 @@ function drawPortal(l, cx, cy, now) {  // 맵 이동 포탈: 소용돌이치는 
   g.restore();
   for (let i = 0; i < 5; i++) { const q = (now / 900 + i * .2) % 1; glow(x + Math.sin(now / 250 + i * 2.5) * 9, y - q * 30, 2.5, '#ffffff', 1 - q); }
 }
+const bossOn = () => En.some(e => e.boss && e.seen && e.hp > 0), pad = () => document.createElement('canvas').getContext('2d'), veil = pad(), body = pad(), rim = pad();
+let foeInk = 0;  // 보스 공격을 그리는 동안 1: 선에 어두운 테두리를 둘러 밝은 효과 위에서도 보임
+function drawHalo(now) {  // 효과에 묻히지 않게 주인공을 맨 위에 한 번 더: 발밑 고리 + 밝은 윤곽선 + 몸
+  const n = 64 * WS, l = lean, d = W3.on ? -2.3 : 0;  // d: 3D에서 세운 그림과 발 위치를 맞춤
+  for (const c of [body, rim]) { if (c.canvas.width !== n) c.canvas.width = c.canvas.height = n; else { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, n, n); } c.imageSmoothingEnabled = false; }
+  body.setTransform(WS, 0, 0, WS, 32 * WS, 42 * WS); const o = g; g = body; bare = 1; try { drawPlayer(P.x, P.y, now); } finally { g = o; bare = 0; lean = l; }
+  for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) rim.drawImage(body.canvas, x * WS, y * WS);
+  rim.globalCompositeOperation = 'source-in'; rim.fillStyle = '#f4fcff'; rim.fillRect(0, 0, n, n); rim.globalCompositeOperation = 'source-over'; rim.drawImage(body.canvas, 0, 0);
+  for (const [c, w] of [['#06222ec0', 3.5], ['#70e0ff', 1.6]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(0, 4, 10, 6, 0, 0, 6.283); g.stroke(); } g.lineWidth = 1;
+  g.globalAlpha = st.inv > 0 && (now / 60 | 0) % 2 ? .45 : 1; g.drawImage(rim.canvas, -32, -42 + d, 64, 64); g.globalAlpha = 1;
+}
 function draw(now) {
   if (!ART.complete) return;  // 그림을 읽는 동안
   HOTS.length = hx = hy = 0; g.setTransform(HS, 0, 0, HS, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, VW, VH);
@@ -503,11 +515,25 @@ function draw(now) {
   ents.push({x:P.x, y:P.y, f:(cx, cy) => drawPlayer(cx, cy, now)});
   if (merc) ents.push({x:merc.P.x, y:merc.P.y, f:(cx, cy) => drawMerc(cx, cy, now)});
   if (st.dark > 0 && !d3) { g.fillStyle = `rgba(4,2,20,${Math.min(.62, st.dark * 1.5)})`; g.fillRect(0, 0, WW, WH); }  // 궁극기: 세상이 어두워짐
-  for (const f of FX) if (f.k === 'circle') at(f.x, f.y, (cx, cy) => drawCircle(f, cx, cy));
+  const fight = bossOn(), draws = f => f.k === 'math' ? by(f, () => f.dr(f, now)) : at(f.x, f.y, (cx, cy) => f.k === 'circle' ? drawCircle(f, cx, cy) : drawFx(f, cx, cy), FLAT3[f.k]), shots = s => at(s.x, s.y, (cx, cy) => by(s, () => drawShot(s, cx, cy)));
+  if (!fight) for (const f of FX) if (f.k === 'circle') at(f.x, f.y, (cx, cy) => drawCircle(f, cx, cy));
   ents.sort((a, b) => a.y - b.y).forEach(e => d3 ? stand3(e.x, e.y, e.f) : e.f(cx, cy));
   if (d3) end3();
-  for (const s of Sh) at(s.x, s.y, (cx, cy) => by(s, () => drawShot(s, cx, cy)));
-  for (const f of FX) f.k === 'math' ? by(f, () => f.dr(f, now)) : at(f.x, f.y, (cx, cy) => drawFx(f, cx, cy), FLAT3[f.k]);
+  // 순서: 내 효과 → 보스의 예고·공격·탄 → 주인공. 보스전에서는 내 효과를 따로 모아 옅게 얹어 보스와 예고가 묻히지 않게 함
+  const mine = FX.filter(f => f.who !== 'foe' && (fight || f.k !== 'circle')), help = f => f.by || f.who === 'bot';
+  if (fight) {
+    const c = g2.canvas, v = veil.canvas, all = a => { veil.save(); veil.setTransform(1, 0, 0, 1, 0, 0); a(); veil.restore(); };
+    if (v.width !== c.width || v.height !== c.height) { v.width = c.width; v.height = c.height; } else all(() => veil.clearRect(0, 0, v.width, v.height));
+    veil.setTransform(WS, 0, 0, WS, 0, 0); g = veil;
+    try {
+      const h = mine.filter(help); h.forEach(draws);
+      if (h.length) all(() => { veil.globalCompositeOperation = 'destination-in'; veil.fillStyle = '#0009'; veil.fillRect(0, 0, v.width, v.height); });
+      Sh.forEach(s => s.mine && shots(s)); mine.forEach(f => help(f) || draws(f));
+    } finally { g = g2; }
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = .5; g.drawImage(v, 0, 0); g.restore();
+  } else { Sh.forEach(s => s.mine && shots(s)); mine.forEach(draws); }
+  foeInk = 1; for (const f of FX) if (f.who === 'foe') draws(f); foeInk = 0;
+  Sh.forEach(s => s.mine || shots(s));
   for (const e of En) if (e.eq) drawEq(e, now);
   if (m.dark && !d3) {  // 동굴: 주인공 주변만 밝게
     const gr = g.createRadialGradient(P.x - cx, P.y - cy, 24, P.x - cx, P.y - cy, 120);
@@ -519,13 +545,14 @@ function draw(now) {
     g.fillStyle = m.part[k % 2]; g.fillRect(x | 0, y | 0, sp > 2 ? 2 : 1, sp > 2 ? 2 : 1);
   }
   for (const t of Tx) at(t.x, t.y, (cx, cy) => drawTx(t, cx, cy));
+  if (mode === 'play' && (fight || st.hitT > 0)) at(P.x, P.y, (cx, cy) => { g.save(); g.translate(P.x - cx, P.y - cy); drawHalo(now); g.restore(); });
   for (const l of m.links) if (hyp(l.x * TS + 8 - P.x, l.y * TS + 8 - P.y) < 60) { const [X, Y] = d3 ? proj3(l.x * TS + 8, l.y * TS) : [l.x * TS + 8 - cx, l.y * TS - cy], n = l.go ? `${P.fl + 1}층` : MAPS[l.to].name + (huntOn(MAPS[l.to]) ? ' (현상수배)' : ''), w = n.length * 5 + 4; tx(n, clamp(X, w, WW - w), clamp(Y - 24, 24, WH - 40), l.gate && !P.bosses[l.gate] ? '#ff9a9a' : '#bfe4ff', 8, 'center'); }  // 가까이 가면 어디로 가는지 표시
   const Q = QUESTS[P.q]; if (Q && (!P.qa || prog() >= Q.need)) for (const n of NPCS[P.map] || []) if (/촌장|장로|안내인/.test(n.n)) at(n.x, n.y, (cx, cy) => tx(P.qa ? '보상!' : '!', n.x - cx, n.y - cy - 24 - Math.abs(Math.sin(now / 200)) * 3, P.qa ? '#9f9' : '#ffe040', P.qa ? 9 : 14, 'center'));
   if (merc) at(merc.P.x, merc.P.y, (cx, cy) => tx(merc.n, merc.P.x - cx, merc.P.y - cy - 20, '#9fe8d0', 7, 'center'));
   const n = nearNpc(); if (n && mode === 'play') at(n.x, n.y, (cx, cy) => tx((TOUCH ? '공격' : keyName('A')) + ': 대화', n.x - cx, n.y - cy - 14, '#ff8', 8, 'center'));
   g.setTransform(HS, 0, 0, HS, 0, 0);
   if (st.fade > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, st.fade * 4)})`; g.fillRect(0, 0, VW, VH); }
-  if (st.flash > 0) { g.fillStyle = `rgba(255,250,230,${Math.min(.5, st.flash * 1.6)})`; g.fillRect(0, 0, VW, VH); }
+  if (st.flash > 0) { g.fillStyle = `rgba(255,250,230,${Math.min(fight ? .12 : .5, st.flash * 1.6)})`; g.fillRect(0, 0, VW, VH); }
   drawUlt(now); drawBanner(now);
   drawHud(S, now); drawAim(now);
   if (mode === 'menu') drawMenu(S);

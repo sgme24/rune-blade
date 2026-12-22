@@ -40,7 +40,9 @@ function disc(c, cx, cy, r, col) {
 }
 // 빛: 더하기 합성이라 겹칠수록 하얗게 타오름
 const GLOW = new Map();
+let bare = 0;  // 1이면 그림자·빛 없이 몸만 그림 (주인공 윤곽선용)
 function glow(x, y, r, c, a = 1, sy = 1) {
+  if (bare) return;
   let k = GLOW.get(c);
   if (!k) {
     k = document.createElement('canvas'); k.width = k.height = 64; const q = k.getContext('2d'), gr = q.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -58,7 +60,7 @@ function crescent(x, y, a, r, w, c, al = 1) {
   }
   g.restore();
 }
-function shadow(x, y, w) { if (g === pen3) return pen3.blob(x, w); const h = Math.max(2, Math.round(w * .32)); g.fillStyle = '#0000004d'; for (let j = -h; j < h; j++) { const q = Math.round(w * Math.sqrt(1 - ((j + .5) / h) ** 2)); g.fillRect(Math.round(x) - q, Math.round(y) + 4 + j, q * 2, 1); } }
+function shadow(x, y, w) { if (bare) return; if (g === pen3) return pen3.blob(x, w); const h = Math.max(2, Math.round(w * .32)); g.fillStyle = '#0000004d'; for (let j = -h; j < h; j++) { const q = Math.round(w * Math.sqrt(1 - ((j + .5) / h) ** 2)); g.fillRect(Math.round(x) - q, Math.round(y) + 4 + j, q * 2, 1); } }
 
 // ---------- 그림 묶음(atlas) ----------
 const ART = new Image(); ART.src = ATLAS;  // 파일을 그냥 더블클릭해서 열어도 3D가 쓸 수 있게 그림을 js에 담아 둠

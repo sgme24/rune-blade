@@ -21,7 +21,7 @@ function gazeBeam(e, a, wait, on, w = 0, L = 230, from = e) {
   const {x, y} = from, end = f => { const q = a + w * Math.max(0, f.max - f.t - wait); return [x + Math.cos(q) * L, y + Math.sin(q) * L]; };
   mathFx({x, y, t:wait + on, c:e.scol, u:f => {
     if (e.hp <= 0) return f.t = 0; if (f.t > on) return;
-    if (!f.go) { f.go = 1; st.shake = Math.max(st.shake, .15); sfx('boom'); }
+    if (!f.go) { f.go = 1; sfx('boom'); }
     if (segD(P.x, P.y, x, y, ...end(f)) < 9) zap(e.atk);
   }, dr:f => { const l = [[x, y], end(f)], p = 1 - (f.t - on) / wait; if (f.t > on) { line2(l, '#ff4040', 2 + p * 3, .3 + p * .5); return; } const q = Math.min(1, f.t * 6); line2(l, e.scol, 16, q * .7); line2(l, '#ffffff', 6, q); }});
 }
@@ -43,7 +43,7 @@ Object.assign(PAT, {
   },
 });
 function shock(e) {  // 퍼지는 충격파: 구르면 통과
-  if (e.hp <= 0) return; const {x, y} = e, rad = f => 12 + (f.max - f.t) * 105; st.shake = .25; sfx('boom');
+  if (e.hp <= 0) return; const {x, y} = e, rad = f => 12 + (f.max - f.t) * 105; sfx('boom');
   mathFx({x, y, t:1.6, c:e.scol, u:f => { if (e.hp <= 0) return f.t = 0; if (Math.abs(hyp(P.x - x, P.y - y) - rad(f)) < 7) zap(e.atk * .9); }, dr:f => { const l = arc2(x, y, rad(f), 0, 6.283), a = Math.min(1, f.t * 3); line2(l, '#ff8020', 10, a * .6); line2(l, '#fff0b0', 3, a); }});
 }
 const floorS = f => ({hp:Math.round(42000 * 1.055 ** (f - 1)), atk:Math.round(165 * 1.022 ** (f - 1)), xp:900 + f * 60, gold:1500 + f * 150, shard:3 + (f / 5 | 0)});

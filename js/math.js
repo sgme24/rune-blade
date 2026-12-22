@@ -3,7 +3,7 @@
 // FX에 u(f, dt)가 있으면 매 프레임 계산하고, dr(f, now)가 있으면 그 함수로 그림 (판정과 그림이 같은 식을 씀)
 const S2 = (x, y, h = 0) => W3.on ? proj3(x, y, h) : [x - view[0], y - view[1] - h, 1];
 const tile2 = (x, y, s, c, a) => { const [X, Y, k] = S2(x, y), w = s * k, h = w * (W3.on ? Math.sin(PITCH) : 1); g.globalAlpha = clamp(a, 0, 1); g.fillStyle = c; g.fillRect(X - w / 2, Y - h / 2, w, h); g.globalAlpha = 1; };
-const line2 = (pts, c, w, a = 1) => { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = clamp(a, 0, 1); g.strokeStyle = c; g.lineWidth = w; g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, y, h], i) => { const q = S2(x, y, h); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.stroke(); g.restore(); };
+const line2 = (pts, c, w, a = 1) => { g.save(); g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, y, h], i) => { const q = S2(x, y, h); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); if (foeInk) { g.globalAlpha = clamp(a, 0, 1) * .55; g.strokeStyle = '#12000c'; g.lineWidth = w + 3; g.stroke(); } g.globalCompositeOperation = 'lighter'; g.globalAlpha = clamp(a, 0, 1); g.strokeStyle = c; g.lineWidth = w; g.stroke(); g.restore(); };
 const dot2 = (x, y, r, c, a = 1) => { const [X, Y, k] = S2(x, y); glow(X, Y, r * k, c, a); };
 const arc2 = (x, y, r, a0, a1, n = 36) => Array.from({length:n + 1}, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; });
 const mathFx = o => FX.push({k:'math', max:o.t, ...o});
@@ -44,7 +44,7 @@ function interf(e, a, ph) {
   const X = -Math.sin(a) * 45, Y = Math.cos(a) * 45;
   mathFx({x:e.x, y:e.y, a:[e.x + X, e.y + Y], b:[e.x - X, e.y - Y], ph, t:1.75, c:'#c070ff', u:f => {
     if (e.hp <= 0) return f.t = 0;
-    if (!f.go && f.t < .35) { f.go = 1; st.shake = Math.max(st.shake, .25); sfx('boom'); }
+    if (!f.go && f.t < .35) { f.go = 1; sfx('boom'); }
     if (f.t < .35 && f.t > .2 && waveAmp(f, P.x, P.y) > LOUD) zap(e.atk);
   }, dr:(f, now) => {
     const p = (f.max - f.t) / 1.4, on = f.t < .35;
@@ -185,7 +185,7 @@ const EINSTEIN = {
   mc2(c) {  // 질량이 줄어드는 만큼 밝아지다가 통째로 에너지로
     const [x, y] = aimSpot(50, 110); pix('implode', x, y - 6, {s:.6, t:.82, c:'#ffc060'});
     mathFx({x, y, t:.55, c:'#fff0a0', dr:(f, now) => { const m = f.t / f.max; dot2(x, y, 14 + 34 * (1 - m), '#ffb040', 1 - m * .6); line2(arc2(x, y, 46 * m + 4, 0, 6.283), '#ffffff', 2, 1 - m); const [X, Y, k] = S2(x, y, 8); disc(g, Math.round(X), Math.round(Y), Math.max(1, Math.round(6 * m * k)), '#ffffff'); }});
-    later(.55, () => { st.flash = Math.max(st.flash, .15); st.shake = .35; ringFx(x, y, 60, '#fff0a0', .5); pix('plasma', x, y - 6, {s:.9, t:.9, c:'#ffe080'}); explode(x, y, 46, c.d(4)); });
+    later(.55, () => { st.flash = Math.max(st.flash, .15); ringFx(x, y, 60, '#fff0a0', .5); pix('plasma', x, y - 6, {s:.9, t:.9, c:'#ffe080'}); explode(x, y, 46, c.d(4)); });
   },
   worm(c) {  // 아인슈타인-로젠 다리: 목의 반지름 r² = b² + l²
     const [x, y] = dash(45), X = P.x, Y = P.y, L = hyp(X - x, Y - y) || 1, nx = (y - Y) / L, ny = (X - x) / L; let n = 0; st.inv = Math.max(st.inv, .5); for (const [u, v] of [[x, y], [X, Y]]) pix('portal', u, v + 4, {s:.75, t:1.55, lp:1.2});
@@ -200,7 +200,7 @@ const EINSTEIN = {
     mathFx({x, y, t:T + 1, M:0, c:'#ff9040', u:(f, dt) => {
       const a = f.max - f.t;
       if (a < T) {
-        f.M = Math.min(1, a / .8); st.shake = Math.max(st.shake, .06);
+        f.M = Math.min(1, a / .8);
         for (const e of foes(x, y, R)) if (!e.boss) { const X = e.x - x, Y = e.y - y, r = hyp(X, Y) || 1, v = Math.min(120, 6000 / (r + 25)) * f.M, q = Math.min(r, v * dt); moveE(e, -X / r * q - Y / r * v * .4 * dt, -Y / r * q + X / r * v * .4 * dt); }  // 가까울수록 세게, 휘돌며 떨어짐
         for (const s of Sh) if (!s.mine) { const X = s.x - x, Y = s.y - y, r = hyp(X, Y) || 1; if (r > R) continue; if (r < 20) { s.l = 0; continue; } s.vx -= X / r * 260 * f.M * dt; s.vy -= Y / r * 260 * f.M * dt; }  // 적 탄도 빨려 들어감
         if ((n -= dt) <= 0) { n = .3; area(x, y, R, () => c.d(1.2), 0); }
