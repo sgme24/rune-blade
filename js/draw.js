@@ -273,6 +273,7 @@ function drawHud(S, now) {
   g.fillStyle = '#0b1a2ec8'; const nw = Math.max(64, m.name.length * 10 + 8); g.fillRect(0, 1, nw, 14); g.fillStyle = '#7fd4ff'; g.fillRect(0, 15, nw, 1);
   tx(m.name, 5, 12, '#fff', 9); tx(`${P.gold} 골드`, nw + 5, 12, '#ffe066', 8);
   const q = QUESTS[P.q]; if (q && P.qa && !st.mini) { const ok = prog() >= q.need; tx(ok ? `${q.n} 완료! 보고하고 보상 받기` : `${q.n} ${prog()}/${q.need}`, 4, 26, ok ? '#9f9' : '#ff8', 8); }
+  if (st.hb && !st.mini && !st.toast) tx(huntS(), 4, 36, '#ffb060', 8);
   if (TOUCH === 2) g.restore();
   // 오른쪽 위 TARGET 창: 마지막으로 때린 적, 없으면 가까운 보스
   const b = En.find(e => e.boss);
@@ -282,7 +283,7 @@ function drawHud(S, now) {
     g.fillStyle = '#1a1222'; g.fillRect(151, 0, 89, 27); g.fillStyle = '#0d2b4de8'; g.fillRect(152, 1, 87, 25);
     g.fillStyle = '#7fd4ff'; g.fillRect(152, 1, 87, 1);
     tx('TARGET', 156, 9, '#8df', 7); tx(tg.boss ? 'BOSS' : `LV ${tg.L}`, 235, 9, '#fd4', 7, 'right');
-    tx(tg.n, 195, 19, '#fff', 9, 'center'); fbar(156, 22, 79, 2, tg.hp / tg.mh, '#e03838');
+    tx(tg.n, 195, 19, '#fff', tg.n.length > 8 ? 7 : 9, 'center'); fbar(156, 22, 79, 2, tg.hp / tg.mh, '#e03838');
   }
   if (st.hits >= 2) tx(`${st.hits} HIT!`, 234, 50, '#fd4', 12, 'right');
   g.restore();
@@ -518,7 +519,7 @@ function draw(now) {
     g.fillStyle = m.part[k % 2]; g.fillRect(x | 0, y | 0, sp > 2 ? 2 : 1, sp > 2 ? 2 : 1);
   }
   for (const t of Tx) at(t.x, t.y, (cx, cy) => drawTx(t, cx, cy));
-  for (const l of m.links) if (hyp(l.x * TS + 8 - P.x, l.y * TS + 8 - P.y) < 60) { const [X, Y] = d3 ? proj3(l.x * TS + 8, l.y * TS) : [l.x * TS + 8 - cx, l.y * TS - cy], n = l.go ? `${P.fl + 1}층` : MAPS[l.to].name, w = n.length * 5 + 4; tx(n, clamp(X, w, WW - w), clamp(Y - 24, 24, WH - 40), l.gate && !P.bosses[l.gate] ? '#ff9a9a' : '#bfe4ff', 8, 'center'); }  // 가까이 가면 어디로 가는지 표시
+  for (const l of m.links) if (hyp(l.x * TS + 8 - P.x, l.y * TS + 8 - P.y) < 60) { const [X, Y] = d3 ? proj3(l.x * TS + 8, l.y * TS) : [l.x * TS + 8 - cx, l.y * TS - cy], n = l.go ? `${P.fl + 1}층` : MAPS[l.to].name + (huntOn(MAPS[l.to]) ? ' (현상수배)' : ''), w = n.length * 5 + 4; tx(n, clamp(X, w, WW - w), clamp(Y - 24, 24, WH - 40), l.gate && !P.bosses[l.gate] ? '#ff9a9a' : '#bfe4ff', 8, 'center'); }  // 가까이 가면 어디로 가는지 표시
   const Q = QUESTS[P.q]; if (Q && (!P.qa || prog() >= Q.need)) for (const n of NPCS[P.map] || []) if (/촌장|장로|안내인/.test(n.n)) at(n.x, n.y, (cx, cy) => tx(P.qa ? '보상!' : '!', n.x - cx, n.y - cy - 24 - Math.abs(Math.sin(now / 200)) * 3, P.qa ? '#9f9' : '#ffe040', P.qa ? 9 : 14, 'center'));
   if (merc) at(merc.P.x, merc.P.y, (cx, cy) => tx(merc.n, merc.P.x - cx, merc.P.y - cy - 20, '#9fe8d0', 7, 'center'));
   const n = nearNpc(); if (n && mode === 'play') at(n.x, n.y, (cx, cy) => tx((TOUCH ? '공격' : keyName('A')) + ': 대화', n.x - cx, n.y - cy - 14, '#ff8', 8, 'center'));
@@ -531,7 +532,7 @@ function draw(now) {
   if (mode === 'talk') drawTalk(now);
   if (mode === 'warp') {
     frame(VW - 240 >> 1, VH - 160 >> 1);
-    panel(50, 4, 140, 150); mbtn('X', 174, 6, 14, () => press('M'), '#7a3030'); tx('어디로 갈까요?', 120, 16, '#8df', 9, 'center');
+    panel(50, 4, 140, 150); mbtn('X', 174, 6, 14, () => press('M'), '#7a3030'); tx(st.nmL ? '악몽: 보스 선택' : '어디로 갈까요?', 120, 16, '#8df', 9, 'center');
     const WL = warpList(), w0 = clamp(st.cur - 6, 0, Math.max(0, WL.length - 12));  // 많으면 12줄씩
     if (w0) tx('▲', 180, 28, '#8df', 8); if (w0 + 12 < WL.length) tx('▼', 180, 148, '#8df', 8);
     WL.forEach((h, i) => { const y = 28 + (i - w0) * 10; if (i < w0 || i > w0 + 11) return; tx((i === st.cur ? '▶ ' : '   ') + h.s, 60, y, i === st.cur ? '#ff8' : h.c || '#ccc', 9); hot('hub' + i, 54, y - 9, 132, 10, () => { st.cur = i; press('A'); }); });

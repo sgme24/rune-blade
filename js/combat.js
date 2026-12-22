@@ -42,7 +42,7 @@ function hit(e, d, kx, ky) {
   if (e.hp <= 0) return;
   if (e.ghost || e.psi > 0) { if (merc && merc.on) return; e = observe(e); if (!e) return; }
   if (merc && merc.on) d = Math.max(1, Math.round(d * MERC));
-  const S = stat(), crit = Math.random() < S.crit; d = Math.max(1, Math.round(d * (1 - .2 * gearLack())));
+  const S = stat(), crit = Math.random() < S.crit; d = Math.max(1, Math.round(d * (1 - .2 * gearLack()) * (guarded(e) ? .15 : 1)));
   if (crit) d = Math.round(d * S.critD);
   if (S.six === 1 || S.six === 6) setDot(e, 3, Math.max(1, Math.round(S.atk * .2)), S.six === 1 ? '#b0f040' : '#ff9040');  // 중독 / 화상
   if (S.six === 2) e.slow = 2;
@@ -79,16 +79,18 @@ function kill(e) {
     if (!P.qa) { P.qa = 1; P.qn = 0; msg(`퀘스트 시작: ${QUESTS[P.q].n}`); }
     P.qn++; if (P.qn === QUESTS[P.q].need && !e.boss) msg('퀘스트 완료! 안내인에게 보상을 받자');
   }
+  if (st.hb && !e.boss) huntKill();
+  if (e.hb && En.some(o => o.hb && o !== e && o.hp > 0)) return msg('하나 남았다!');
   if (e.boss && MAPS[P.map].tower) return clearFloor(e);
   const t = MAPS[P.map].tier;
-  if (!e.sum) { const gd = e.boss ? 150 * (t + 1) * (/^[mn]\d/.test(e.k) ? 1 : 2) : e.L * 2 + 3 + rnd(5); P.gold += gd; float(e.x, e.y + 6, `+${gd} 골드`, '#ffe066', 8); }  // 소환수는 골드 없음 (무한 벌이 방지)
+  if (!e.sum) { const gd = e.boss ? 150 * (t + 1) * (/^[hmn]\d/.test(e.k) ? 1 : 2) : e.L * 2 + 3 + rnd(5); P.gold += gd; float(e.x, e.y + 6, `+${gd} 골드`, '#ffe066', 8); }  // 소환수는 골드 없음 (무한 벌이 방지)
   if (e.boss) addBag(dropItem(t)); else if (!e.sum && Math.random() < .1) addBag(dropItem(t, SLOTS[rnd(6)]));
 
   if (e.boss) {
     P.bosses[e.k] = 1; if (e.final) P.bossDead = 1;
     for (let k = 0; k < 5; k++) st.pend.push({t:k * .12, f:() => { FX.push({k:'boom', x:e.x + rnd(40) - 20, y:e.y - rnd(30), r:16, t:.35, max:.35}); sfx('boom'); }});
     st.shake = .5; freeze = .25; En = En.filter(m => !m.sum);  // 우두머리가 쓰러지면 소환수도 흩어짐
-    const q = QUESTS[P.q]; msg(`${e.n} 격파!` + (e.next ? ' ' + e.next : q && q.mon === e.k ? ' 안내인에게 보고하자' : '')); save();
+    const q = QUESTS[P.q]; msg(`${e.n} 격파!` + (e.next ? ' ' + e.next : q && q.mon === e.k ? ' 안내인에게 보고하자' : '')); if (e.hb) huntDone(e); save();
   }
 }
 function explode(x, y, r, d) {
@@ -102,7 +104,7 @@ function hurtPlayer(a) {
   P.hp -= d; st.inv = .7; st.shake = .15; st.punch = .6; st.hAt = performance.now(); float(P.x, P.y - 14, d, '#f44'); sfx('hurt'); freeze = Math.max(freeze, .05);
   if (P.hp <= 0) {
     const tw = MAPS[P.map].tower; if (!tw) P.xp = Math.floor(P.xp * .8); const S = stat(); P.hp = S.mhp; P.mp = S.mmp;
-    goHome(P.home); say('시스템', tw ? `심연의 탑 ${P.fl}층에서 쓰러졌다... (잃은 것은 없다. 이동술사에게 말하면 다시 도전할 수 있다)` : '쓰러지고 말았다... 가까운 거점에서 눈을 떴다. (경험치 일부 손실)');
+    const nm = MAPS[P.map].nm; goHome(P.home); say('시스템', nm ? '악몽에서 깨어났다... (잃은 것은 없다. 이동술사에게 말하면 다시 도전할 수 있다)' : tw ? `심연의 탑 ${P.fl}층에서 쓰러졌다... (잃은 것은 없다. 이동술사에게 말하면 다시 도전할 수 있다)` : '쓰러지고 말았다... 가까운 거점에서 눈을 떴다. (경험치 일부 손실)');
   }
 }
 // 구르기: 가던 쪽(서 있으면 보는 쪽)으로 짧게 굴러 그동안 무적. 휘두르던 중에도 끊고 구를 수 있음
@@ -119,13 +121,13 @@ function attack() {
   st.ci = st.ciT > 0 ? (st.ci + 1) % 4 : 0; st.ciT = .7;
   const mo = MOT[CLS[P.cls].mode][st.ci], S = stat();
   st.cd = mo.cd; st.sw = .15; st.atk = .24; st.mo = mo; sfx(P.cls < 2 ? 'swing' : 'shot');
-  const a = aim(range()), far = P.cls === 3 ? 1.75 : 1;  // 궁수는 화살이 빠르고 멀리 감
+  const R = mo.r * (P.cls ? 1 : 1.25), a = aim(range()), far = P.cls === 3 ? 1.75 : 1;  // 궁수는 화살이 빠르고 멀리 감
   const sw = {}, dmg = () => Math.max(1, Math.round(S.atk * mo.m * (.9 + Math.random() * .2)));
   if (P.cls < 2) {
-    FX.push({k:'slash', x:P.x, y:P.y - 3, fx:st.ax, fy:st.ay, r:mo.r * (P.cls ? 1 : 1.25), arc:mo.arc, big:!!mo.kb, c:wcol(), t:.2, max:.2});
+    FX.push({k:'slash', x:P.x, y:P.y - 3, fx:st.ax, fy:st.ay, r:R, arc:mo.arc, big:!!mo.kb, c:wcol(), t:.2, max:.2});
     for (const e of En) {
       const dx = e.x - P.x, dy = e.y - P.y, L = hyp(dx, dy) || 1, kb = mo.kb || 1;
-      if (L < mo.r + e.r && (L < e.r || dx / L * st.ax + dy / L * st.ay >= mo.arc)) { gainMp(sw); hit(e, dmg(), dx / L * kb, dy / L * kb); }
+      if (L < R + e.r && (L < e.r || dx / L * st.ax + dy / L * st.ay >= mo.arc)) { gainMp(sw); hit(e, dmg(), dx / L * kb, dy / L * kb); }
     }
   } else {
     const v = mo.v || 140, eu = P.cls === 4, one = mo.shots.length < 2 && !mo.boom;

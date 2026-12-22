@@ -49,7 +49,7 @@ function morph(e, f) {  // 체력이 줄면 다음 모습으로 변신하며 기
   st.banner = {s:e.fn[f], t:2.4}; st.flash = .3; st.shake = .5; sfx('boss');
   for (const r of [120, 80, 45]) FX.push({k:'ring', x:e.x, y:e.y, r, c:e.scol, t:.7, max:.7});
 }
-const push2 = (x, y) => { if (st.roll > 0) return; if (free(P.x + x, P.y, 4)) P.x += x; if (free(P.x, P.y + y, 4)) P.y += y; };
+const push2 = (x, y) => { if (st.roll > 0 || linkAt(P.x + x, P.y + y)) return; if (free(P.x + x, P.y, 4)) P.x += x; if (free(P.x, P.y + y, 4)) P.y += y; };
 Object.assign(PAT, {
   beams: (e, R) => { const X = P.x, Y = P.y, d = Math.random() < .5 ? 1 : -1;  // 하늘에서 내리는 빛기둥 줄: 차례로 떨어지는 사이로 피함
     for (let i = -3; i <= 3; i++) gazeBeam(e, Math.PI / 2, .8 + (i * d + 3) * .13, .25, 0, 340, {x:X + i * 42, y:Y - 170});

@@ -62,9 +62,10 @@ function clearFloor(e) {
   st.shake = .5; freeze = .25;
   if (En.some(o => o.boss && !o.ghost && o.hp > 0)) return msg('하나 남았다!');
   En = En.filter(o => !o.sum);
+  if (MAPS[P.map].nm) return clearNight();
   const s = floorS(P.fl), end = P.fl === TOP, ab = abyss(P.fl), sh = s.shard * (ab ? 2 : 1); P.bosses.tw = 1; if (end) P.bosses.ab9 = 1; P.tw = Math.max(P.tw, P.fl); P.gold += s.gold; P.shard += sh;
   const t = ab || P.fl > 10 && Math.random() < .25 ? 8 : 7, it = dropItem(t);
   addBag(it); rest(); msg(`${P.fl}층 돌파! 파편 +${sh} · ${t === 8 ? nm(it) + ' 획득!' : s.gold + '골드'} · 동쪽 문${end ? ' 너머에 새 대륙이 보인다!' : '이 열렸다'}`);
 }
 // 이동술사 목록: 가 본 거점 + 탑 (막히면 5층 아래부터 다시 올라 파편을 모을 수 있음)
-const warpList = () => (P.tw >= TOP && !P.hubs.includes('sky') ? [{s:'새 대륙 아스테라로!', c:'#80ffd0', f:() => goHome('sky')}] : []).concat(P.hubs.map(h => ({s:MAPS[h].name, f:() => goHome(h)}))).concat(P.bossDead ? [Math.min(TOP, P.tw + 1)].concat(P.tw > 5 ? Math.min(TOP, P.tw) - 4 : []).map((f, i) => ({s:`심연의 탑 ${f}층${i ? '부터 다시' : P.tw < TOP ? ' 도전' : ' 다시'}`, c:'#d8a0ff', f:() => enterFloor(f)})).concat(mercRow()) : []);
+const warpList = () => st.nmL ? nmList() : (P.tw >= TOP && !P.hubs.includes('sky') ? [{s:'새 대륙 아스테라로!', c:'#80ffd0', f:() => goHome('sky')}] : []).concat(P.hubs.map(h => ({s:MAPS[h].name, f:() => goHome(h)}))).concat(P.bossDead ? nmRow() : []).concat(P.bossDead ? [Math.min(TOP, P.tw + 1)].concat(P.tw > 5 ? Math.min(TOP, P.tw) - 4 : []).map((f, i) => ({s:`심연의 탑 ${f}층${i ? '부터 다시' : P.tw < TOP ? ' 도전' : ' 다시'}`, c:'#d8a0ff', f:() => enterFloor(f)})).concat(mercRow()) : []);

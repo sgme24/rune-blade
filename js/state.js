@@ -69,7 +69,7 @@ const upUnit = it => Math.max(4, 14 * (it.t + 1)), upCost = it => upUnit(it) * (
 const worth = it => 5 * (it.t + 2) + (upUnit(it) * it.up * (it.up + 1) >> 2);  // 기본 + 강화비 절반
 const price = it => worth(it) - (upUnit(it) * (it.inh || 0) * ((it.inh || 0) + 1) >> 2);  // 판매가: 공짜로 이어받은 강화는 뺌
 function dropItem(t, slot = needSlot(t)) {  // 심연부터의 장비는 지금 낀 장비의 강화를 이어받음
-  const it = mkItem(slot, t); if (t >= 8) it.up = P.eq[slot]?.up || 0; if (t > 8 && it.up) it.inh = it.up; return it;
+  const it = mkItem(slot, t); if (t >= 8) it.up = P.eq[slot]?.up || 0; if (it.up) it.inh = it.up; return it;
 }
 
 const needSlot = t => { const own = SLOTS.map(s => P.eq[s]).concat(P.bag), no = SLOTS.filter(s => !own.some(i => i && i.t === t && i.slot === s)); return no.length ? no[rnd(no.length)] : SLOTS[rnd(6)]; };  // 아직 없는 부위 우선
@@ -121,11 +121,12 @@ let mapN = 0;  // 맵에 들어올 때마다 +1: 쓰러져 옮겨진 뒤 이전 
 function enterMap(id) {
   mapN++;
   P.map = id; En = []; Sh = []; FX = []; Tx = []; st.pend = []; st.fade = .3;  // 이전 맵의 예약 공격이 따라오지 않게
-  const m = MAPS[id]; merc = m.tower ? callMerc() : null;
+  const m = MAPS[id]; merc = m.tower || m.tier > 8 ? callMerc() : null; st.hb = null; st.nmL = 0;
   if (m.spawn) { P.home = id; if (!P.hubs.includes(id)) { P.hubs.push(id); if (m.intro) say('안내인', m.intro); } }  // 거점: 쓰러지면 돌아오는 곳 + 빠른 이동 목록
-  if (m.tower) fillFloor(m);
+  if (m.nm) fillNight(m); else if (m.tower) fillFloor(m);
   else if (!m.safe) {
-    if (m.mobs) for (let i = 0; i < m.mobs.n; i++) spawnMob();
+    if (m.mobs && (!huntOn(m) || MON[m.hb].rule === 'hunt')) for (let i = 0; i < m.mobs.n; i++) spawnMob();
+    if (huntOn(m)) startHunt(m);
     if (m.boss && !P.bosses[m.boss.k]) En.push(mkMon(m.boss.k, 1, m.boss.x * TS + 8, m.boss.y * TS + 8));
     const q = gearLack(); if (q >= .5) st.pend.push({t:.6, f:() => msg(`${SETS[m.need].n} 세트 권장! 주는 피해 -${Math.round(q * 20)}% 받는 피해 +${Math.round(q * 30)}%`)});
   }

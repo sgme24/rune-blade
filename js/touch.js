@@ -6,13 +6,13 @@ if (typeof matchMedia === 'function') (() => {
   if (matchMedia('(hover:none) and (pointer:coarse)').matches) enable();
   addEventListener('touchstart', enable, {passive:true});  // 터치 되는 노트북은 화면을 만졌을 때만 켬
 
-  // 누르고 있으면: 공격은 연타, 메뉴에서 방향은 반복 이동
+  // 메뉴에서 방향을 누르고 있으면 반복 이동 (공격 연타는 play.js의 update)
   const timers = {};
   const down = k => {
     keys[k] = 1; press(k); clearInterval(timers[k]); let n = 0;
     timers[k] = setInterval(() => {
       n++;
-      if (k === 'A' ? mode === 'play' && !nearNpc() : 'UD'.includes(k) && mode !== 'play' && mode !== 'title' && n > 2) press(k);
+      if ('UD'.includes(k) && mode !== 'play' && mode !== 'title' && n > 2) press(k);
     }, 130);
   };
   const up = k => { keys[k] = 0; clearInterval(timers[k]); };
