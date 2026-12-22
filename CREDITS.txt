@@ -1,0 +1,28 @@
+그림 출처 (CC-BY 3.0: https://creativecommons.org/licenses/by/3.0/)
+- 주인공·주민: "Twelve 16x18 RPG sprites" by Antifarea, CC-BY 3.0
+  https://opengameart.org/content/antifareas-rpg-sprite-set-1-enlarged-w-transparent-background
+  변경: 원래 크기로 줄여 한 장으로 묶음
+- 보스 (드래곤·이무기·비룡): "RPG Enemies: 11 Dragons" by Stephen "Redshrike" Challener, MrBeast, Surt, Blarumyrran, Sharm, Zabin, CC-BY 3.0
+  https://opengameart.org/content/rpg-enemies-11-dragons
+- 보스 (촉수 여왕·망령 군주·감시자·사제·사도·미친 과학자·심연의 탑 보스와 촉수): "Bosses and monsters spritesheets (Ars Notoria)" by Balmer, Stephen "Redshrike" Challener, CC-BY 3.0
+  https://opengameart.org/content/bosses-and-monsters-spritesheets-ars-notoria
+- 보스 (마왕): "Biomech Dragon Splice" by MetaShinryu (Redshrike 외의 11 Dragons 바탕), CC-BY 3.0
+  https://opengameart.org/content/biomech-dragon-splice
+- 보스 (거신·거인·코일 로봇): "LPC Golem", 보스 (늑대): "LPC wolf animation" by Stephen "Redshrike" Challener (그림), William.Thompsonj (기여), CC-BY 3.0
+  https://opengameart.org/content/lpc-golem  https://opengameart.org/content/lpc-wolf-animation
+  변경: 보스 그림은 잘라 내고 일부 색을 바꿈
+- 보스 (별을 삼킨 자): "3-Form RPG Boss: Harlequin Epicycle" by Stephen "Redshrike" Challener, CC-BY 3.0  변경: 색
+  https://opengameart.org/content/3-form-rpg-boss-harlequin-epicycle
+- 보스 (별뿔 투사): "Animated Minotaur" by Calciumtrice, CC-BY 3.0  변경: 색, 좌우 뒤집음
+  https://opengameart.org/content/animated-minotaur
+- 보스 (천공룡·성운룡·드레이크·갑주룡: 위 11 Dragons / 크라켄·대군주: 위 Ars Notoria)  변경: 색, 크라켄은 촉수와 몸을 합침
+- 주인공 천재공학자: 위 Antifarea 그림에 강화복·고글을 덧그림 / 드론: 직접 그림 (tools/atlas.py)
+- 몬스터·검·로봇: Dungeon Crawl Stone Soup 타일 (Dungeon Crawl 32x32 tiles), CC0 1.0  변경: 바닥 그림자 제거
+- 연구소 바닥·코일·수조·서버·칠판, 심해·별의 묘지 바닥: 직접 그림 (tools/atlas.py)
+- 맵·효과·아이콘: "Ninja Adventure Asset Pack" by Pixel-Boy & AAA, CC0 1.0
+  https://pixel-boy.itch.io/ninja-adventure-asset-pack
+  변경: 테마별 색 변경
+- 글꼴: Galmuri (SIL OFL 1.1)
+그림 묶기: tools/atlas.py
+
+three.js r159 (MIT) - js/lib/three.min.js, https://threejs.org

@@ -1,0 +1,236 @@
+'use strict';
+// ---------- NPC / 장비 ----------
+const at = (x, y) => ({x:x * TS + 8, y:y * TS + 8});
+const rest = () => { const S = stat(); P.hp = S.mhp; P.mp = S.mmp; save(); };
+function inn() { rest(); say('여관주인', '푹 쉬셨나요? HP와 MP가 모두 회복되었어요! 진행 상황도 저장해 두었답니다.'); }
+function warpNpc() {
+  if (P.hubs.length < 2) return say('이동술사', '가 본 거점이라면 어디든 보내 드리지요. 먼저 새로운 땅을 밟고 오십시오.');
+  mode = 'warp'; st.cur = P.hubs.indexOf(P.map); sfx('sel');
+}
+const NPCS = {
+  village:[{n:'촌장', ...at(12, 10), s:'folk_m', talk:() => talkQ('촌장')},
+           {n:'여관주인', ...at(24, 7), s:'folk_f', talk:inn},
+           {n:'이동술사', ...at(19, 10), s:'healer_f', talk:warpNpc}],
+  oasis:  [{n:'장로', ...at(12, 10), s:'healer_m', talk:() => talkQ('장로')},
+           {n:'여관주인', ...at(24, 7), s:'folk_f', talk:inn},
+           {n:'이동술사', ...at(19, 10), s:'healer_f', talk:warpNpc}],
+};
+function campNpc(t) {  // 테마 입구 야영지: 안내인(퀘스트+회복)과 이동술사
+  const y = MAPS[t.id].ey;
+  NPCS[t.id] = [{n:'안내인', ...at(5, y - 2), s:'ranger_f', talk:() => { rest(); talkQ('안내인'); }}, {n:'이동술사', ...at(8, y - 2), s:'healer_f', talk:warpNpc}];
+}
+THEMES.forEach(campNpc);
+function talkQ(who) {  // 퀘스트는 어느 거점에서나 받고 보고할 수 있음
+  const q = QUESTS[P.q];
+  if (!q) return say(who, `그대는 이 세상의 영웅이오! 두 대륙 모두 그대를 기억할 것이오.`);
+  if (P.qa && prog() >= q.need) { const nx = QUESTS[P.q + 1]; say(who, `[${q.n}] 완료! 보상: ${q.rs || ''}. ${nx ? `다음 의뢰는 [${nx.n}]이오!` : ''}`); P.q++; P.qa = nx ? 1 : 0; P.qn = 0; q.rw(); }  // 다음 의뢰는 바로 받음
+  else if (!P.qa) { P.qa = 1; P.qn = 0; say(who, `[${q.n}] ${q.d}${q.rs ? ` 보상: ${q.rs}` : ''}`); }
+  else say(who, `[${q.n}] ${q.d} (${prog()}/${q.need})`);
+  save();
+}
+const nearNpc = () => (NPCS[P.map] || []).find(n => hyp(n.x - P.x, n.y - P.y) < 20);
+function equip(i) {
+  const it = P.bag.splice(i, 1)[0], old = P.eq[it.slot];
+  P.eq[it.slot] = it; if (old) P.bag.push(old);
+}
+function unequip(s) {
+  if (!P.eq[s]) return;
+  if (P.bag.length >= 16) return msg('가방이 가득 찼다!');
+  P.bag.push(P.eq[s]); P.eq[s] = null;
+}
+// ---------- 업데이트 ----------
+const linkAt = (px, py) => MAPS[P.map].links.find(l => { const m = MAPS[P.map], x = Math.abs(l.x * TS + 8 - px), y = Math.abs(l.y * TS + 8 - py); return l.y === 0 || l.y === m.h - 1 ? y < 11 && x < 15 : x < 11 && y < 15; });  // 포탈은 길 폭만큼 넉넉하게
+function tickSt(dt) {  // 재사용 대기·지속시간·예약된 동작
+  const m = MAPS[P.map];
+  for (const k of ['cd','sw','inv','buff','guard','focus','swift','shT','hitT','shake','ciT','dark','flash','aimT','fade','atk','dust','roll','rollCd','fly']) st[k] = Math.max(0, st[k] - dt);
+  st.scd = st.scd.map(v => Math.max(0, v - dt));
+  if (st.hitT <= 0) st.hits = 0;
+  if (st.shT <= 0) st.shield = 0;
+  for (const p of st.pend) p.t -= dt;
+  const due = st.pend.filter(p => p.t <= 0); st.pend = st.pend.filter(p => p.t > 0);
+  for (const p of due) { p.f(); if (MAPS[P.map] !== m || mode !== 'play') return true; }  // 실행 중 쓰러져 맵이 바뀌면 중단
+  tickBots(dt);
+}
+function update(dt) {
+  const S = stat(), m = MAPS[P.map];
+  if (tickSt(dt)) return;
+  if (st.toast && (st.toast.t -= dt) <= 0) st.toast = null;
+
+  let dx = (keys.R ? 1 : 0) - (keys.L ? 1 : 0), dy = (keys.D ? 1 : 0) - (keys.U ? 1 : 0);
+  if (st.roll > 0) { dx = st.rx; dy = st.ry; }
+  st.walk = !!(dx || dy);
+  if (st.walk && !st.dust && FX.length < 200) { st.dust = st.roll > 0 ? .05 : .13; FX.push({k:'dust', x:P.x - st.fx * 5 + rnd(5) - 2, y:P.y + 4 - st.fy * 3, vx:-st.fx * 10, t:.4, max:.4}); }  // 발밑 흙먼지
+  if (st.walk) {
+    const L = hyp(dx, dy), sp = (st.roll > 0 ? ROLL.v : S.spd * (st.sw > 0 ? .5 : 1)) * dt; dx /= L; dy /= L; st.fx = dx; st.fy = dy;
+    if (free(P.x + dx * sp, P.y, 4)) P.x += dx * sp;
+    if (free(P.x, P.y + dy * sp, 4)) P.y += dy * sp;
+  }
+  const lk = linkAt(P.x, P.y);
+  if (lk && st.roll > 0 && En.some(e => e.boss && e.seen)) { P.x -= st.fx * 6; P.y -= st.fy * 6; }  // 보스전 중 구르다 방 밖으로 나가지 않게
+  else if (lk) {
+    if (!lk.gate || P.bosses[lk.gate]) return lk.go ? enterFloor(P.fl + 1) : goMap(lk.to, lk.tx, lk.ty);
+    P.x -= st.fx * 6; P.y -= st.fy * 6; if (!st.toast) msg(`${lk.go ? '이 층의 보스' : MON[lk.gate].n}을(를) 쓰러뜨려야 지나갈 수 있다!`);  // 막힌 출구: 살짝 밀어냄
+  }
+  if (st.ult && (st.ult.t -= dt) <= 0) st.ult = null;
+  if (st.banner && (st.banner.t -= dt) <= 0) st.banner = null;
+  P.hp = Math.min(S.mhp, P.hp + dt * (m.safe ? 8 : S.six === 0 ? S.mhp * .012 : .4));
+  P.mp = Math.min(S.mmp, P.mp + dt * (m.safe ? 8 + S.mmp * .1 : 1 + S.mmp * .008));
+  if (merc) mercAI(dt);
+
+  const n0 = mapN;
+  for (const s of Sh) {
+    s.x += s.vx * dt; s.y += s.vy * dt; s.l -= dt; if (s.f) by(s, () => s.f(s, dt));
+    if (solid(s.x, s.y)) s.l = 0;
+    if (s.mine) {
+      for (const e of En) if (e.hp > 0 && s.l > 0 && !s.hs.includes(e) && hyp(e.x - s.x, e.y - s.y) < e.r + 4) {
+        s.hs.push(e);
+        by(s, () => { if (s.sw) gainMp(s.sw); if (s.boom) s.l = 0; else { hit(e, s.d, s.vx / 140, s.vy / 140); if (s.on) s.on(e); if (!s.pierce) s.l = 0; } });
+      }
+    } else if (st.inv <= 0 && hyp(P.x - s.x, P.y - s.y) < 7) { s.l = 0; hurtPlayer(s.d); if (mapN !== n0) return; }
+    if (s.l <= 0 && s.boom && !s.done) { s.done = 1; by(s, () => explode(s.x, s.y, s.boom, s.d)); }
+  }
+  Sh = Sh.filter(s => s.l > 0);
+
+  for (const e of En) {
+    if (e.ghost || e.hp <= 0) continue;
+    e.t -= dt; e.cd -= dt;
+    const ex = P.x - e.x, ey = P.y - e.y, d = hyp(ex, ey) || 1, sp = e.sp * (e.slow > 0 ? .55 : 1) * dt;
+    e.slow -= dt;
+    if (e.dot && e.hp > 0) {
+      e.dot.t -= dt;
+      if ((e.dot.n -= dt) <= 0) { e.dot.n = .5; e.hp -= e.dot.d; float(e.x + 8, e.y - 4, `${e.dot.d}`, e.dot.c, 8); if (e.hp <= 0) { kill(e); continue; } }
+      if (e.dot.t <= 0) e.dot = null;
+    }
+    if (!e.boss && d < 70 && !e.ag) { e.ag = 1; e.agAt = performance.now(); } else if (d > 120) e.ag = 0;  // 알아챔
+    if (e.boss) { const busy = bossAI(e, d, dt); if (mapN !== n0) return; if (busy) continue; }
+    if (d < (e.boss ? 120 : 70)) moveE(e, ex / d * sp, ey / d * sp);
+    else {
+      if ((e.wt -= dt) <= 0) { e.wt = 1 + Math.random() * 2; const a = Math.random() * 7, go = Math.random() < .6; e.wx = go ? Math.cos(a) : 0; e.wy = go ? Math.sin(a) : 0; }
+      moveE(e, e.wx * sp * .4, e.wy * sp * .4);
+    }
+    if (d < e.r + 6 && e.cd <= 0 && st.inv <= 0) { e.cd = .9; hurtPlayer(e.atk * (e.boss ? .65 : 1)); if (mapN !== n0) return; }  // 보스는 예고 있는 기술이 진짜, 스친 건 약하게
+  }
+  En = En.filter(e => e.hp > 0);
+  if (m.mobs && (st.spawn -= dt) <= 0) { st.spawn = 2; if (En.length < m.mobs.n) spawnMob(); }
+
+  for (const f of FX) { f.t -= dt; if (f.u) { by(f, () => f.u(f, dt)); if (MAPS[P.map] !== m) return; } } FX = FX.filter(f => f.t > 0);
+  for (const x of Tx) { x.t -= dt; x.y -= 18 * dt; } Tx = Tx.filter(x => x.t > 0);
+}
+
+// ---------- 입력 ----------
+// 창(메뉴·대화·타이틀)에서는 늘 UIK, 게임 중에는 설정에서 바꾼 binds. ALT는 덤으로 되는 키라 다른 동작에 쓰면 그쪽이 우선
+const UIK = {ArrowUp:'U', KeyW:'U', ArrowDown:'D', KeyS:'D', ArrowLeft:'L', KeyA:'L', ArrowRight:'R', KeyD:'R',
+  KeyJ:'A', Space:'A', KeyK:'K', Digit1:'1', Digit2:'2', Digit3:'3', Numpad1:'1', Numpad2:'2', Numpad3:'3', KeyQ:'Q', Enter:'M', Escape:'M'};  // e.code 기준이라 한글 입력 상태여도 동작
+const ALT = {ArrowUp:'U', ArrowDown:'D', ArrowLeft:'L', ArrowRight:'R', Space:'A', KeyK:'E', Mouse2:'E', Numpad1:'1', Numpad2:'2', Numpad3:'3', Enter:'M', Escape:'M'};
+const ACTS = [['1', '스킬 1', 'Digit1'], ['2', '스킬 2', 'Digit2'], ['3', '스킬 3', 'Digit3'], ['E', '구르기', 'KeyE'], ['A', '공격', 'KeyJ'], ['U', '위로', 'KeyW'], ['D', '아래로', 'KeyS'], ['L', '왼쪽', 'KeyA'], ['R', '오른쪽', 'KeyD'], ['N', '지도', 'KeyM']];
+const binds = {}, resetBinds = () => ACTS.forEach(([k, , c]) => { binds[k] = c; });
+resetBinds(); try { const d = JSON.parse(localStorage.getItem('xion-keys')); if (ACTS.every(([k]) => typeof d[k] === 'string') && new Set(ACTS.map(([k]) => d[k])).size === ACTS.length) for (const [k] of ACTS) binds[k] = d[k]; } catch (e) {}
+const gameKey = c => (ACTS.find(([k]) => binds[k] === c) || [ALT[c]])[0];
+const KEYN = {ArrowUp:'↑', ArrowDown:'↓', ArrowLeft:'←', ArrowRight:'→', ShiftLeft:'Shift', ShiftRight:'Shift', Mouse1:'휠클릭', Mouse2:'우클릭', Mouse3:'옆버튼1', Mouse4:'옆버튼2', Semicolon:';', Quote:"'", Comma:',', Period:'.', Slash:'/', Backslash:'\\', BracketLeft:'[', BracketRight:']', Minus:'-', Equal:'=', Backquote:'`'};
+const keyName = k => KEYN[binds[k]] || binds[k].replace(/^(Key|Digit)/, '').replace('Numpad', 'Num');
+function setBind(c) {
+  const k = st.bind, nm = q => ACTS.find(a => a[0] === q)[1]; st.bind = null; sfx('sel');
+  if (c === 'Escape' || c === 'Enter') return msg('바꾸지 않았다');
+  if (!c || /^(Control|Alt|Meta|F\d|Caps|Lang|Context|Unid)/.test(c)) return msg('그 키는 쓸 수 없다');
+  const o = ACTS.find(([q]) => q !== k && binds[q] === c); if (o) binds[o[0]] = binds[k];  // 이미 쓰던 키면 서로 맞바꿔 빈 동작이 없게
+  binds[k] = c; store('xion-keys', JSON.stringify(binds)); msg(`${nm(k)}: ${keyName(k)}${o ? ` · ${o[1]}: ${keyName(o[0])}` : ''}`);
+}
+const heldKey = {};  // 누를 때의 동작을 기억했다가 뗄 때 그 동작을 놓음 (중간에 창이 열리거나 키를 바꿔도 안전)
+function keyDown(c, repeat) {  // 쓰는 키면 true
+  if (st.bind) { if (!repeat) setBind(c); return true; }
+  const k = mode === 'play' ? gameKey(c) : UIK[c] || gameKey(c); if (!k) return false;
+  if (repeat) return true;
+  heldKey[c] = k; keys[k] = 1; if (k === 'A' && !c.startsWith('Mouse')) mouse = null; press(k); return true;
+}
+const keyUp = c => { if (heldKey[c]) keys[heldKey[c]] = 0; delete heldKey[c]; };
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey || e.altKey) && !st.bind) return; if (keyDown(e.code, e.repeat)) e.preventDefault(); });
+addEventListener('keyup', e => keyUp(e.code));
+addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
+
+function loadGame(i) {
+  slot = i; P = SAVES[i]; st = newSt(); mode = 'play'; oneWeapon();
+  if (P.v !== 3) {  // 예전 등급제 장비 → 레벨대에 맞는 테마 세트로 변환
+    const T = clamp((P.lv - 1) / 6 | 0, 0, 6), cv = it => it && mkItem(it.slot, Math.max(-1, T - 2 + (it.gr || 0)));
+    for (const s of SLOTS) P.eq[s] = cv(P.eq[s]); P.bag = P.bag.map(cv); P.gold = 0;
+  }
+  if (!P.qr) { P.qr = 1; const n = Math.min(P.q, 24), s = (n / 3 | 0) * 2; if (n) { P.sp = (P.sp || 0) + n; P.pts += s; later(.1, () => msg(`퀘스트 보상이 늘었다! 지난 몫: 스킬P +${n}, 스탯P +${s}`)); } }
+  if (P.rs == null) { P.rs = 0; if (P.lv > 1) later(0, () => msg('스탯 효과가 바뀌었다! 메뉴 → 스탯에서 1회 무료 초기화')); }
+  P.tw = P.tw || 0; if (P.tw >= TOP) P.bosses.ab9 = 1; P.shard = P.shard || 0; if (P.bossDead && !P.tw) later(0, () => msg('이동술사에게 말하면 심연의 탑에 오를 수 있다!'));
+  if (P.tw >= TOP && !P.hubs.includes('sky')) later(0, () => msg('새 대륙 아스테라가 열렸다! 이동술사에게 말해 보자'));
+  const old = P.v; P.v = 3; if (!P.sk) initSkills(P); P.sk = SKLV.map((l, i) => P.lv < l ? 0 : P.sk[i] || 0);  // 스킬 개편 전 세이브: 레벨만큼 포인트 지급
+  if (!P.lab) { P.lab = 1; if (P.q === 22) P.q = 21; }  // 연구소가 생기기 전에 다 깬 세이브: 새 퀘스트부터 이어서
+  const pd = st.pend;  // 안내 문구는 맵에 들어간 뒤에
+  if (old >= 2 && MAPS[P.map].tower) enterFloor(P.fl + (P.bosses.tw ? 1 : 0));  // 깬 층에서 저장했으면 다음 층 입구부터
+  else if (old >= 2) { enterMap(P.map); if (!free(P.x, P.y, 4)) goHome(MAPS[P.map].spawn ? P.map : P.home); } else { Object.assign(P, {q:0, qa:0, qn:0, bosses:{}, bossDead:0, hubs:[], home:'village'}); goHome('village'); msg('세계가 새로워졌다! 레벨과 장비는 그대로'); }  // 이전 세이브: 지도·퀘스트만 처음부터
+  st.pend.push(...pd);
+}
+function titleKey(k) {
+  const n = st.pick ? CLS.length : SAVES.length, del = st.del; st.del = null; sfx('sel');
+  if (k === 'U' || k === 'D') st.tc = (st.tc + (k === 'D' ? 1 : n - 1)) % n;
+  if (st.pick) {
+    if (k === 'L' || k === 'R') st.hc = (st.hc + (k === 'R' ? 1 : HAIR.length - 1)) % HAIR.length;
+    if (k === 'A' || k === 'M') { if (SAVES[slot]) slot = Math.max(0, SAVES.indexOf(null)); newGame(st.tc, HAIR[st.hc]); }
+    if (k === 'T') { if (SAVES[slot]) slot = Math.max(0, SAVES.indexOf(null)); trialGame(st.tc, HAIR[st.hc]); }
+    if (k === 'Q' && SAVES.some(d => d)) st = titleSt();
+  } else if (k === 'A' || k === 'M') { if (SAVES[st.tc]) loadGame(st.tc); else { slot = st.tc; st = {pick:1, tc:0, hc:0}; } }
+  else if (k === 'Q' && SAVES[st.tc]) { if (del !== st.tc) st.del = st.tc; else { SAVES[st.tc] = null; store(SLOTK[st.tc], null); if (!SAVES.some(d => d)) { slot = 0; st = titleSt(); } } }  // 두 번 눌러야 지워짐
+}
+function toTitle() { save(); for (const k in keys) keys[k] = 0; mode = 'title'; st = titleSt(); }
+
+function press(k) {
+  if (mode === 'title') return titleKey(k);
+  if (mode === 'talk') { if (k === 'A' && st.talk.more) { st.talk.p += 3; st.talk.more = 0; sfx('sel'); } else if (k === 'A' || k === 'M') mode = 'play'; return; }
+  if (mode === 'clear') { if (k === 'A') mode = 'play'; return; }
+  if (mode === 'menu') return menuKey(k);
+  if (mode === 'warp') {
+    const n = warpList().length; sfx('sel');
+    if (k === 'U' || k === 'D') st.cur = (st.cur + (k === 'D' ? 1 : n - 1)) % n;
+    if (k === 'M' || k === 'Q') mode = 'play';
+    if (k === 'A') { mode = 'play'; warpList()[st.cur].f(); }
+    return;
+  }
+  if (k === 'A') { const n = nearNpc(); if (n) n.talk(); else attack(); }
+  else if ('123'.includes(k)) useSkill(+k - 1);
+  else if (k === 'E') roll();
+  else if (k === 'M') { mode = 'menu'; st.cur = 0; }
+  else if (k === 'N') st.mini = !st.mini;
+}
+
+// ---------- 메뉴 ----------
+const TABS = ['스탯', '장비', '스킬', '퀘스트', '설정'];
+
+function rows() {
+  const t = st.tab;
+  if (t === 0) return [['str','공격력'], ['def','방어력'], ['spi','정신력']].map(([k, n]) => ({s:`${n}  ${P[k]}${CLS[P.cls].main === k ? ' ★' : ''}`, d:statD(k), plus:P.pts > 0, act:() => { if (P.pts > 0) { P[k]++; P.pts--; } }}))
+    .concat({s:`스탯 초기화 (${resetCost() ? resetCost() + '골드' : '1회 무료'})`, c:'#ffe080', d:'찍은 포인트를 모두 돌려받는다', go:1, act:resetStats}, {s:`스킬 초기화 (${P.lv * 20}골드)`, c:'#ffe080', d:'찍은 스킬 포인트를 모두 돌려받는다', go:1, act:resetSkills}, spare() ? {s:`남는 스킬P ${spare()}점 → 스탯P`, c:'#80ffb0', d:'다 찍고 남은 스킬P를 스탯P로 (1:1)', go:1, act:spToStat} : [], SETS.map((o, i) => ({s:`[세트] ${o.n} ${stat().cnt[i]}/6`, c:stat().cnt[i] >= 3 ? o.c : '#777', d:`3개: ${o.d3} · 6개: ${o.d6}`})));
+  if (t === 1) return SLOTS.map(s => ({s:`${SLOTN[s]}: ${P.eq[s] ? nm(P.eq[s]) : '-'}`, c:P.eq[s] && icol(P.eq[s]), it:P.eq[s], act:() => unequip(s), k:() => P.eq[s] && enhance(P.eq[s])}))
+    .concat(P.bag.map((it, i) => ({s:`  ${nm(it)} (${SLOTN[it.slot]})`, c:icol(it), it, act:() => equip(i), k:() => enhance(it), q:() => sell(i)})));
+  if (t === 2) return mySkills().map((k, i) => ({act:() => upSkill(i), n:x => setSlot(i, x)}));  // 그림은 drawTree
+  if (t === 4) return [{s:'저장하고 타이틀로 (캐릭터 바꾸기)', c:'#ffe080', act:toTitle}].concat(TOUCH ? [] : ACTS.map(([k, n]) => ({s:n, v:st.bind === k ? '키 입력…' : keyName(k), act:() => { st.bind = k; }})), TOUCH ? [] : [{s:'키 설정 처음으로', act:() => { resetBinds(); store('xion-keys', null); msg('처음 키로 되돌렸다'); }}]);
+  const q = QUESTS[P.q]; if (!q) return [{s:'모든 퀘스트 완료!'}, {s:`심연의 탑  최고 ${P.tw}층`, c:'#d8a0ff', d:'이동술사에게 말을 걸면 오를 수 있다'}, {s:`심연의 파편  ${P.shard}개`, c:'#d8a0ff', d:'장비를 +11부터 끝없이 강화하는 재료'}];
+  return [P.qa ? {s:`${q.n}  ${prog()}/${q.need}`, d:q.d} : {s:`촌장·장로·안내인에게 말을 걸어보자`}, ...q.rs ? q.rs.split(', ').map((s, i) => ({s:`${i ? '      ' : '보상: '}${s}`, c:'#ffe080'})) : [], {s:prog() >= q.need && P.qa ? '완료! 촌장·장로·안내인에게 보고하자' : '', c:'#9f9'}];
+}
+// 스킬트리 칸의 가운데 위치 (216x236 나무 그림 안)와, 방향마다 커서가 옮겨 갈 가장 가까운 칸
+const TPOS = [[108, 190], [62, 156], [156, 150], [34, 106], [186, 100], [110, 32], [109, 142], [104, 90], [20, 152], [60, 64], [200, 146], [154, 56]];
+const TNAV = {}; for (const [k, X, Y] of [['U', 0, -1], ['D', 0, 1], ['L', -1, 0], ['R', 1, 0]]) TNAV[k] = TPOS.map(([x, y], i) => TPOS.reduce((b, [u, v], j) => {
+  const f = (u - x) * X + (v - y) * Y, s = Math.abs((u - x) * Y) + Math.abs((v - y) * X), c = f + s * 2; return j !== i && f > 4 && s < f * 1.6 && c < b[1] ? [j, c] : b; }, [-1, 1e9])[0]);
+function wheelMenu(d) {  // 목록이나 나무를 굴림
+  if (st.tab === 2) { st.tyT = st.ty = clamp(st.tyT + d * 24, 0, TH - TV); return; }
+  st.top = clamp((st.top || 0) + d, 0, Math.max(0, rows().length - 8)); st.cur = clamp(st.cur, st.top, st.top + 7);
+}
+function menuKey(k) {
+  if (st.cur !== 3 && st.cur !== 4 || k !== 'A') st.rsOk = 0;  // 초기화 확인은 바로 이어서 눌렀을 때만
+  sfx('sel'); st.toast = st.bind = null;
+  if (k === 'M') { mode = 'play'; save(); return; }
+  if (st.tab === 2 && 'UDLR'.includes(k)) { const n = TNAV[k][st.cur]; if (n >= 0) { st.cur = n; return; } if (k === 'U' || k === 'D') return; }  // 트리 끝에서 좌우로 더 가면 탭 이동
+  if (k === 'L' || k === 'R') { st.tab = (st.tab + (k === 'R' ? 1 : TABS.length - 1)) % TABS.length; st.cur = 0; return; }
+  const R = rows();
+  if (k === 'U') st.cur = Math.max(0, st.cur - 1);
+  if (k === 'D') st.cur = Math.min(R.length - 1, st.cur + 1);
+  const r = R[st.cur];
+  if (r && k === 'A' && r.act) r.act();
+  if (r && k === 'K' && r.k) r.k();
+  if (r && k === 'Q' && r.q) r.q();
+  if (r && '123'.includes(k) && r.n) r.n(+k - 1);
+  st.cur = clamp(st.cur, 0, Math.max(0, rows().length - 1));
+}
