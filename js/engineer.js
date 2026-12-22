@@ -15,7 +15,7 @@ const laser = (b, e, d, w = 2) => {
 function addBot(k, c, m, o) {  // 자리가 없으면 가장 오래된 것이 물러남
   const old = st.bots.filter(b => b.k === k && b.t > 0); if (old.length >= BOTCAP[k]) old[0].t = 0;
   const up = st.buff > 0 ? 1.3 : 1, a = c.a + (old.length - 1) * 1.2, b = {k, x:P.x + Math.cos(a) * 20, y:P.y + Math.sin(a) * 20, a, t:BOTT, cd:.3, fx:1, s:1, d:() => c.d(m) * (st.buff > 0 ? 1.3 : 1) / up, ...o};  // 과부하 중이면 로봇도 +30%
-  st.bots.push(b); FX.push({k:'poof', x:b.x, y:b.y, t:.3, max:.3}); return b;
+  st.bots.push(b); pix('warp', b.x, b.y + 3, {s:k === 'drone' ? .4 : .65, t:.6}); FX.push({k:'poof', x:b.x, y:b.y, t:.3, max:.3}); return b;
 }
 function botGone(b, e) {
   FX.push({k:'poof', x:b.x, y:b.y - 14, t:.3, max:.3}); if (!b.bomb || !e) return;
@@ -90,11 +90,11 @@ function drawBot(b, cx, cy, now) {
   if (b.p) drawRig(b.k === 'guard' ? 'r_guard' : 'r_sold', x, y, .85 * b.s, flip, {...b.p, h:b.h || 0}, now);
 }
 const ENGINEER = {
-  palm(c, k = 1) { sfx('crit'); st.shake = .2; beam(P.x, P.y, c.a, 180, 13 * k, () => c.d(2.3 * k), '#ff9a30'); ringFx(P.x + Math.cos(c.a) * 12, P.y + Math.sin(c.a) * 12, 18, '#ffe0a0', .25); },
+  palm(c, k = 1) { sfx('crit'); st.shake = .2; pix('thrust', P.x, P.y - 8, {s:1.4 * k, t:.45, rot:c.a, c:'#ffa040'}); beam(P.x, P.y, c.a, 180, 13 * k, () => c.d(2.3 * k), '#ff9a30'); ringFx(P.x + Math.cos(c.a) * 12, P.y + Math.sin(c.a) * 12, 18, '#ffe0a0', .25); },
   drones(c) { for (let i = 0; i < 2; i++) addBot('drone', c, .32); },
-  over(c) { st.buff = 10 * c.t; ringFx(P.x, P.y, 34, '#ffa040', .5); for (const b of st.bots) burst(b.x, b.y - 12, '#ffb040', 5, 60); },
+  over(c) { st.buff = 10 * c.t; pix('thunder', P.x, P.y + 3, {s:.7, t:.9, c:'#ffa040'}); ringFx(P.x, P.y, 34, '#ffa040', .5); for (const b of st.bots) burst(b.x, b.y - 12, '#ffb040', 5, 60); },
   guard(c) { return addBot('guard', c, .75); },
-  missiles(c, n, x = P.x, y = P.y) { for (let i = 0; i < n; i++) later(i * .05, () => { sfx('shot'); shotAt(c.a + (i & 1 ? 1 : -1) * (.7 + i * .2), 150, c.d(.75), {x, y:y - 3, l:1.8, boom:15, col:'#ffa040', f:seek(i, botFoe)}); }); },
+  missiles(c, n, x = P.x, y = P.y) { pix('smoke', x, y + 4, {s:.3, t:1, a:.7}); for (let i = 0; i < n; i++) later(i * .05, () => { sfx('shot'); shotAt(c.a + (i & 1 ? 1 : -1) * (.7 + i * .2), 150, c.d(.75), {x, y:y - 3, l:1.8, boom:15, col:'#ffa040', f:seek(i, botFoe)}); }); },
   legion(c) {  // 병사 12대가 표적을 에워싸고 떨어져 번갈아 쏨. 표적이 쓰러지면 다음 적으로
     const m = mouse && mouseAim()?.e, [X, Y] = aimSpot(50, 150); let e = botOk(m) ? m : botFoe(), n = 1.35, j = 0;
     const p = e || {x:X, y:Y, r:8}, bots = Array.from({length:12}, (_, i) => ({k:'sold', t:9, x:0, y:0, h:200, s:.8, fx:0, q:i * .5236, in:.1 + i * .07}));
@@ -108,6 +108,6 @@ const ENGINEER = {
       }
       if ((n -= dt) <= 0 && f.t > .35) { n = .09; const b = bots[j++ * 5 % 12]; if (e) laser(b, e, c.d(.9), 2.5); }
     }, dr() {}});
-    if (!e) later(1.2, () => explode(X, Y, 40, c.d(3)));
+    pix('emp', p.x, p.y + 4, {s:.9, t:1.6}); if (!e) later(1.2, () => explode(X, Y, 40, c.d(3)));
   },
 };

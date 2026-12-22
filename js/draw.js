@@ -148,8 +148,8 @@ function drawCircle(f, cx, cy) {  // 시전 마법진: 바닥에 눕힌 육각�
   }
   g.restore();
 }
-// 구운 이펙트(js/fxpng.js) 재생. o: s 배율, t 길이(초), c 물들일 색, a 진하기, at 따라다닐 대상
-const FXIMG = new Image(); FXIMG.src = FXPNG;
+// 구운 이펙트(js/fxpng.js) 재생. o: s 배율, t 길이(초), c 물들일 색, a 진하기, at 따라다닐 대상, lp 반복 주기(초), rot 돌릴 각도
+const FXIMG = FXPNG.map(s => Object.assign(new Image(), {src:s}));
 const pix = (n, x, y, o) => FX.length < 220 && FX.push({k:'px', n, x, y, s:1, a:1, max:o.t, ...o});
 const PIX = {  // 효과가 생기면 play.js가 한 번 불러 어울리는 그림을 얹음 (기존 효과보다 오래 남는 연기·불티까지)
   boom:f => pix('boom', f.x, f.y + 2, {s:clamp(f.r / 60, .32, 1), t:.85, a:.9}),
@@ -160,13 +160,13 @@ const PIX = {  // 효과가 생기면 play.js가 한 번 불러 어울리는 그
 };
 const FXTINT = new Map();
 function drawPix(f, cx, cy) {
-  if (f.at) { f.x = f.at.x; f.y = f.at.y + 3; }
-  const [Y, w, h, n, ox, oy, per] = FXAT[f.n], p = 1 - f.t / f.max, i = Math.min(n - 1, p * n | 0); let im = FXIMG, top = Y;
+  if (f.at) { f.x = f.at.x; f.y = f.at.y + (f.dy ?? 3); }
+  const [Y, w, h, n, ox, oy, per, no] = FXAT[f.n], p = 1 - f.t / f.max, i = f.lp ? ((f.max - f.t) / f.lp % 1) * n | 0 : Math.min(n - 1, p * n | 0); let im = FXIMG[no], top = Y;
   if (f.c) {
     const H = Math.ceil(2 * n / per) * h; im = FXTINT.get(f.n + f.c); top = 0;
-    if (!im) { im = document.createElement('canvas'); im.width = per * w; im.height = H; const q = im.getContext('2d'), put = () => q.drawImage(FXIMG, 0, Y, per * w, H, 0, 0, per * w, H); put(); q.globalCompositeOperation = 'multiply'; q.fillStyle = f.c; q.fillRect(0, 0, per * w, H); q.globalCompositeOperation = 'destination-in'; put(); FXTINT.set(f.n + f.c, im); }
+    if (!im) { im = document.createElement('canvas'); im.width = per * w; im.height = H; const q = im.getContext('2d'), put = () => q.drawImage(FXIMG[no], 0, Y, per * w, H, 0, 0, per * w, H); put(); q.globalCompositeOperation = 'multiply'; q.fillStyle = f.c; q.fillRect(0, 0, per * w, H); q.globalCompositeOperation = 'lighter'; q.globalAlpha = .12; put(); q.globalAlpha = 1; q.globalCompositeOperation = 'destination-in'; put(); FXTINT.set(f.n + f.c, im); }
   }
-  g.save(); g.translate(f.x - cx, f.y - cy); g.scale(((f.flip ??= rnd(2)) ? -1 : 1) * f.s, f.s); g.globalAlpha = f.a * Math.min(1, (1 - p) * 4);
+  g.save(); g.translate(f.x - cx, f.y - cy); if (f.rot != null) g.rotate(Math.atan2(Math.sin(f.rot) * (W3.on ? Math.sin(PITCH) : 1), Math.cos(f.rot))); else f.flip ??= rnd(2); g.scale((f.flip ? -1 : 1) * f.s, f.s); g.globalAlpha = f.a * (f.lp ? Math.min(1, f.t * 4, (f.max - f.t) * 6) : Math.min(1, (1 - p) * 4));
   for (const j of [i, i + n]) { if (j >= n) g.globalCompositeOperation = 'lighter'; g.drawImage(im, j % per * w, top + (j / per | 0) * h, w, h, -ox, -oy, w, h); }
   g.restore();
 }

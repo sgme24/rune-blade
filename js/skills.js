@@ -10,6 +10,7 @@ const ringFx = (x, y, r, c, t = .4) => FX.push({k:'ring', x, y, r, c, t, max:t})
 const area = (x, y, r, d, kb = 1, on) => { for (const e of foes(x, y, r)) { const L = hyp(e.x - x, e.y - y) || 1; hit(e, d(), (e.x - x) / L * kb, (e.y - y) / L * kb); if (on) on(e); } };
 const shotAt = (a, v, d, o) => Sh.push({x:P.x, y:P.y - 3, vx:Math.cos(a) * v, vy:Math.sin(a) * v, d, l:.8, mine:1, hs:[], ...o});
 const dash = n => { const x = P.x, y = P.y, dx = (st.walk ? st.fx : st.ax) * 2, dy = (st.walk ? st.fy : st.ay) * 2; for (let k = 0; k < n && free(P.x + dx, P.y + dy, 4) && !linkAt(P.x + dx, P.y + dy); k++) { P.x += dx; P.y += dy; } return [x, y]; };
+const cutFx = (e, s = .6, c = '#c090ff') => pix('cut', e.x, e.y - 8, {s, t:.42, c});
 const strike = (e, d, c, drop) => { FX.push({k:'pillar', x:e.x, y:e.y, c, drop, t:.45, max:.45}); burst(e.x, e.y, c, 6, 80); hit(e, d, 0, 0); };
 
 // f(c): c.d(배율) = 피해량, c.a = 공격 각도, c.t = 강화 배수 (지속시간용)
@@ -29,23 +30,23 @@ const SKILLS = [
     }},
   ],
   [ // 도적: 돌진, 독, 치명타
-    {n:'그림자 질주', ic:'질', m:1.9, d:'돌진하며 베기, 잠깐 무적', f:c => { const [x, y] = dash(25); st.inv = Math.max(st.inv, .4); FX.push({k:'trail', x, y, x2:P.x, y2:P.y, t:.3, max:.3}); for (const e of En.slice()) if (e.hp > 0 && segD(e.x, e.y, x, y, P.x, P.y) < 12 + e.r) hit(e, c.d(1.9), st.ax, st.ay); }},
-    {n:'독 단검', ic:'독', m:.9, d:'독 묻은 단검 5개 투척', f:c => { for (let k = -2; k <= 2; k++) shotAt(c.a + k * .16, 190, c.d(.9), {arrow:1, col:'#a0ff50', on:e => { setDot(e, 4, c.d(.12), '#b0f040'); }}); }},
-    {n:'그림자 숨기', ic:'숨', buff:5, d:'치명타 +40%. 처음 절반은 무적', f:c => { st.inv = Math.min(2.5 * c.t, st.scd[2] / 2); st.focus = 5 * c.t; FX.push({k:'poof', x:P.x, y:P.y, t:.4, max:.4}); ringFx(P.x, P.y, 20, '#a070ff'); }},
-    {n:'난무', ic:'난', m:.7, d:'가까운 적 하나를 8번 연속 베기', f:c => { for (let i = 0; i < 8; i++) later(i * .07, () => { const e = foes(P.x, P.y, 60).sort((a, b) => hyp(a.x - P.x, a.y - P.y) - hyp(b.x - P.x, b.y - P.y))[0]; if (e) { const a = Math.random() * 7; FX.push({k:'slash', x:e.x, y:e.y - 6, fx:Math.cos(a), fy:Math.sin(a), r:18, arc:.3, c:wcol(), t:.12, max:.12}); hit(e, c.d(.7), 0, 0); } }); }},
-    {n:'연막 폭탄', ic:'폭', m:2, d:'앞쪽에 폭탄 3개, 적을 둔화', f:c => { const {x, y} = P, a = c.a; for (let i = 1; i < 4; i++) later(i * .15, () => { const X = x + Math.cos(a) * i * 26, Y = y + Math.sin(a) * i * 26; explode(X, Y, 28, c.d(2)); for (const e of foes(X, Y, 28)) e.slow = 3; }); }},
-    {n:'그림자 분신', ic:'분', m:1.6, d:'분신들이 무적으로 12번 난도질', f:c => { st.inv = Math.max(st.inv, 1.4); for (let i = 0; i < 12; i++) later(i * .1, () => { const t = foes(P.x, P.y, 130); if (!t.length) return; const e = t[i % t.length], a = Math.random() * 7, X = Math.cos(a) * 26, Y = Math.sin(a) * 26; FX.push({k:'trail', x:e.x - X, y:e.y - 6 - Y, x2:e.x + X, y2:e.y - 6 + Y, up:6, t:.3, max:.3}); hit(e, c.d(1.6), 0, 0); }); }},
+    {n:'그림자 질주', ic:'질', m:1.9, d:'돌진하며 베기, 잠깐 무적', f:c => { const [x, y] = dash(25); st.inv = Math.max(st.inv, .4); FX.push({k:'trail', x, y, x2:P.x, y2:P.y, t:.3, max:.3}); for (const e of En.slice()) if (e.hp > 0 && segD(e.x, e.y, x, y, P.x, P.y) < 12 + e.r) { cutFx(e); hit(e, c.d(1.9), st.ax, st.ay); } }},
+    {n:'독 단검', ic:'독', m:.9, d:'독 묻은 단검 5개 투척', f:c => { for (let k = -2; k <= 2; k++) shotAt(c.a + k * .16, 190, c.d(.9), {arrow:1, col:'#a0ff50', on:e => { setDot(e, 4, c.d(.12), '#b0f040'); pix('acid', e.x, e.y + 4, {s:.45, t:1}); }}); }},
+    {n:'그림자 숨기', ic:'숨', buff:5, d:'치명타 +40%. 처음 절반은 무적', f:c => { st.inv = Math.min(2.5 * c.t, st.scd[2] / 2); st.focus = 5 * c.t; pix('dark', P.x, P.y + 4, {s:.5, t:1.3}); FX.push({k:'poof', x:P.x, y:P.y, t:.4, max:.4}); ringFx(P.x, P.y, 20, '#a070ff'); }},
+    {n:'난무', ic:'난', m:.7, d:'가까운 적 하나를 8번 연속 베기', f:c => { for (let i = 0; i < 8; i++) later(i * .07, () => { const e = foes(P.x, P.y, 60).sort((a, b) => hyp(a.x - P.x, a.y - P.y) - hyp(b.x - P.x, b.y - P.y))[0]; if (e) { const a = Math.random() * 7; if (i % 3 === 0) pix('flurry', e.x, e.y - 8, {s:.7, t:.5}); FX.push({k:'slash', x:e.x, y:e.y - 6, fx:Math.cos(a), fy:Math.sin(a), r:18, arc:.3, c:wcol(), t:.12, max:.12}); hit(e, c.d(.7), 0, 0); } }); }},
+    {n:'연막 폭탄', ic:'폭', m:2, d:'앞쪽에 폭탄 3개, 적을 둔화', f:c => { const {x, y} = P, a = c.a; for (let i = 1; i < 4; i++) later(i * .15, () => { const X = x + Math.cos(a) * i * 26, Y = y + Math.sin(a) * i * 26; explode(X, Y, 28, c.d(2)); pix('smoke', X, Y + 6, {s:.45, t:1.8, a:.85}); for (const e of foes(X, Y, 28)) e.slow = 3; }); }},
+    {n:'그림자 분신', ic:'분', m:1.6, d:'분신들이 무적으로 12번 난도질', f:c => { st.inv = Math.max(st.inv, 1.4); pix('hands', P.x, P.y + 4, {s:1.1, t:1.7}); for (let i = 0; i < 12; i++) later(i * .1, () => { const t = foes(P.x, P.y, 130); if (!t.length) return; const e = t[i % t.length], a = Math.random() * 7, X = Math.cos(a) * 26, Y = Math.sin(a) * 26; FX.push({k:'trail', x:e.x - X, y:e.y - 6 - Y, x2:e.x + X, y2:e.y - 6 + Y, up:6, t:.3, max:.3}); if (i % 2) cutFx(e); hit(e, c.d(1.6), 0, 0); }); }},
   ],
   [ // 마법사: 원소 광역
     {n:'메테오', ic:'운', m:2.6, d:'앞쪽 지점에 운석', f:c => meteor(P.x + st.ax * 40, P.y + st.ay * 40, 30, c.d(2.6))},
-    {n:'얼음 창', ic:'빙', m:1.2, d:'관통하는 창 3개, 적을 둔화', f:c => { for (let k = -1; k <= 1; k++) shotAt(c.a + k * .14, 200, c.d(1.2), {pierce:1, arrow:1, col:'#a0e8ff', on:e => { e.slow = 3; }}); }},
-    {n:'마나 보호막', ic:'막', sh:40, d:'12초간 피해 흡수 (최대 HP 비율)', f:c => { st.shield = Math.round(stat().mhp * .4 * c.t); st.shT = 12; ringFx(P.x, P.y, 22, '#60b0ff', .5); }},
+    {n:'얼음 창', ic:'빙', m:1.2, d:'관통하는 창 3개, 적을 둔화', f:c => { for (let k = -1; k <= 1; k++) shotAt(c.a + k * .14, 200, c.d(1.2), {pierce:1, arrow:1, col:'#a0e8ff', on:e => { e.slow = 3; pix('flake', e.x, e.y + 3, {s:.5, t:.9}); }}); }},
+    {n:'마나 보호막', ic:'막', sh:40, d:'12초간 피해 흡수 (최대 HP 비율)', f:c => { st.shield = Math.round(stat().mhp * .4 * c.t); st.shT = 12; pix('dome', P.x, P.y, {s:.75, a:.75, t:12, lp:2.4, at:P, c:'#80c8ff', u:f => { if (st.shield <= 0) f.t = 0; }}); ringFx(P.x, P.y, 22, '#60b0ff', .5); }},
     {n:'연쇄 번개', ic:'번', m:1.1, d:'적 사이를 6번 튀는 번개', f:c => {
-      let x = P.x, y = P.y - 8, last = null;
+      let x = P.x, y = P.y - 8, last = null; pix('thunder', x, P.y + 3, {s:.5, t:.7, c:'#80c0ff'});
       for (let i = 0; i < 6; i++) later(i * .07, () => { const t = foes(x, y, 80).sort((a, b) => (a === last) - (b === last) || hyp(a.x - x, a.y - y) - hyp(b.x - x, b.y - y))[0]; if (!t) return; FX.push({k:'bolt', x, y, x2:t.x, y2:t.y - 6, c:'#a0d8ff', t:.22, max:.22}); x = t.x; y = t.y - 6; last = t; hit(t, c.d(1.1), 0, 0); });
     }},
     {n:'눈보라', ic:'눈', m:.6, d:'3초간 주변에 눈보라, 적을 둔화', f:c => { pix('nova', P.x, P.y, {s:.66, t:3.1, at:P}); for (let i = 0; i < 10; i++) later(i * .3, () => { ringFx(P.x, P.y, 70, '#d0f0ff', .3); for (let k = 0; k < 5; k++) FX.push({k:'pillar', x:P.x + rnd(120) - 60, y:P.y + rnd(100) - 50, c:'#c0ecff', t:.25, max:.25}); area(P.x, P.y, 68, () => c.d(.6), .2, e => { e.slow = 2; }); }); }},
-    {n:'유성우', ic:'유', m:2, d:'주변에 운석 12개가 쏟아짐', f:c => { for (let i = 0; i < 12; i++) later(i * .13, () => { const t = foes(P.x, P.y, 110), e = i % 3 < 2 && t[rnd(t.length)]; e ? meteor(e.x, e.y, 26, c.d(2)) : meteor(P.x + rnd(160) - 80, P.y + rnd(120) - 60, 26, c.d(2)); }); }},
+    {n:'유성우', ic:'유', m:2, d:'주변에 운석 12개가 쏟아짐', f:c => { pix('column', P.x, P.y + 3, {s:.8, t:1.4, c:'#ff9050'}); for (let i = 0; i < 12; i++) later(i * .13, () => { const t = foes(P.x, P.y, 110), e = i % 3 < 2 && t[rnd(t.length)]; e ? meteor(e.x, e.y, 26, c.d(2)) : meteor(P.x + rnd(160) - 80, P.y + rnd(120) - 60, 26, c.d(2)); }); }},
   ],
   [ // 궁수: 가장 먼 사거리, 거리 벌리기 (내용은 evolve.js)
     {n:'관통 사격', ic:'관', m:2.4, d:'빛줄기 한 발. 뒤의 적일수록 아픔', f:c => ARCHER.pierce(c)},
@@ -107,7 +108,7 @@ SKILLS.forEach((l, c) => l.forEach((k, i) => { if (i < 6) k.d = times(k.d, BAL[c
 SKILLS.forEach(l => l.forEach((k, i) => Object.assign(k, {lv:SKLV[i], mp:SKMP[i], cd:SKCD[i]})));
 const skMax = i => i < 6 ? SKMAX : 5;
 const pas = k => { const i = mySkills().findIndex(s => s.pk === k); return i < 0 ? 0 : PASK[k][1] * P.sk[i]; };
-function meteor(x, y, r, d) { FX.push({k:'meteor', x, y, r, t:.45, max:.45}); later(.45, () => { explode(x, y, r, d); st.shake = .25; }); }
+function meteor(x, y, r, d) { FX.push({k:'meteor', x, y, r, t:.45, max:.45}); later(.45, () => { explode(x, y, r, d); pix('mete', x, y + 4, {s:r / 45, t:1.2}); st.shake = .25; }); }
 
 const mySkills = () => SKILLS[P.cls], mpCost = (i, r = P.sk[i] || 1) => Math.round(SKMP[i] * (1 + .2 * (r - 1)));  // 스킬 레벨만큼 세지고 MP도 더 듦 (Lv10이면 2.8배)
 function useSkill(slot) {

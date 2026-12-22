@@ -115,7 +115,7 @@ const E_DIG = '271828182845904523536'; let eDig = 0;
 const digit = () => +E_DIG[eDig++ % E_DIG.length];  // 기본 공격은 e의 숫자들
 const EULER = {
   spin(c) {  // e^iθ = cosθ + i·sinθ: 단위원을 도는 점과 그 반대편 점을 잇는 지름이 적을 훑음
-    const seen = new Map(), at = f => { const r = (c.R || 58) * Math.min(1, (f.max - f.t) * 6); return [Math.cos(f.th) * r, Math.sin(f.th) * r, r]; };
+    if (!c.R) pix('mana', P.x, P.y + 6, {s:.8, t:1, c:'#40ffd0'}); const seen = new Map(), at = f => { const r = (c.R || 58) * Math.min(1, (f.max - f.t) * 6); return [Math.cos(f.th) * r, Math.sin(f.th) * r, r]; };
     mathFx({x:P.x, y:P.y, t:1.75, th:c.a, c:'#40e8d0', u:(f, dt) => {
       f.x = P.x; f.y = P.y; f.th += dt * (c.w || 7.2); const [X, Y] = at(f), t = f.max - f.t;
       for (const e of En.slice()) if (e.hp > 0 && !(seen.get(e) > t) && segD(e.x, e.y, P.x - X, P.y - Y, P.x + X, P.y + Y) < e.r + 5) { seen.set(e, t + .34); const L = hyp(e.x - P.x, e.y - P.y) || 1; hit(e, c.d(.6), (e.x - P.x) / L * .5, (e.y - P.y) / L * .5); }
@@ -125,28 +125,28 @@ const EULER = {
     }});
   },
   fourier(c) {  // Σ sin((2n-1)x)/(2n-1): 다섯 사인파와, 그 합이 만드는 네모파
-    const N = [1, 3, 5, 7, 9], A = 24, K = .045, {x, y} = P, ux = Math.cos(c.a), uy = Math.sin(c.a);
+    const N = [1, 3, 5, 7, 9], A = 24, K = .045, {x, y} = P, ux = Math.cos(c.a), uy = Math.sin(c.a); pix('thrust', x, y - 8, {s:1, t:.45, rot:c.a, c:'#ffe080'});
     N.forEach((n, i) => shotAt(c.a, 170, c.d(.6), {pierce:1, l:1, col:['#ff6070', '#ffc040', '#80f060', '#50c0ff', '#c080ff'][i], dg:n, f:sinePath(A / n, K * n)}));
     mathFx({x, y, t:1, c:'#ffe080', dr:f => { const q = (f.max - f.t) * 170; line2(Array.from({length:60}, (_, i) => { const s = q * i / 59, o = A * Math.min(1, s / 20) * N.reduce((a, n) => a + Math.sin(K * n * s) / n, 0); return [x + ux * s - uy * o, y - 3 + uy * s + ux * o]; }), '#fff0a0', 3, f.t * 1.6); }});
   },
-  exp(c) { st.buff = st.expo = 10 * c.t; ringFx(P.x, P.y, 26, '#40e8d0', .5); },  // 공격력이 e^0.06t로 자람 (stat)
+  exp(c) { st.buff = st.expo = 10 * c.t; pix('column', P.x, P.y + 3, {s:.7, t:1.3, c:'#40ffd0', at:P}); ringFx(P.x, P.y, 26, '#40e8d0', .5); },  // 공격력이 e^0.06t로 자람 (stat)
   spiral(c) {  // 로그 나선 r = a·e^bθ
-    const {x, y} = P, D = c.dir || 1; for (let w = 0; w < 3; w++) later(w * .13, () => { sfx('shot'); for (let k = 0; k < 5; k++) { let t = 0; const o = c.a + k * 1.2566; shotAt(o, 100, c.d(.9), {pierce:1, l:1.35, col:'#ffb0f0', dg:digit(), f:(s, dt) => { t += dt; const q = 4.4 * t, r = 9 * Math.exp(.42 * q); s.x = x + Math.cos(o + q * D) * r; s.y = y + Math.sin(o + q * D) * r; }}); } });
+    const {x, y} = P, D = c.dir || 1; pix('mana', x, y + 6, {s:1, t:1.1, c:D < 0 ? '#ffd860' : '#ff80e0'}); for (let w = 0; w < 3; w++) later(w * .13, () => { sfx('shot'); for (let k = 0; k < 5; k++) { let t = 0; const o = c.a + k * 1.2566; shotAt(o, 100, c.d(.9), {pierce:1, l:1.35, col:'#ffb0f0', dg:digit(), f:(s, dt) => { t += dt; const q = 4.4 * t, r = 9 * Math.exp(.42 * q); s.x = x + Math.cos(o + q * D) * r; s.y = y + Math.sin(o + q * D) * r; }}); } });
     mathFx({x, y, t:1.5, c:'#ff80e0', dr:f => { const m = Math.min(5.9, (f.max - f.t) * 4.4); for (let k = 0; k < 5; k++) line2(Array.from({length:24}, (_, i) => { const q = m * i / 23, r = 9 * Math.exp(.42 * q); return [x + Math.cos(c.a + k * 1.2566 + q * D) * r, y + Math.sin(c.a + k * 1.2566 + q * D) * r]; }), '#ff80e0', 1.5, f.t); }});
   },
   vortex(c) {  // 적을 휘감아 모으는 소용돌이 (보스는 끌려오지 않고 피해만)
-    const e = foes(P.x, P.y, 120).sort((a, b) => hyp(a.x - P.x, a.y - P.y) - hyp(b.x - P.x, b.y - P.y))[0], D = e && !st.drag && !mouse ? hyp(e.x - P.x, e.y - P.y) : 55; let n = 0;
+    const e = foes(P.x, P.y, 120).sort((a, b) => hyp(a.x - P.x, a.y - P.y) - hyp(b.x - P.x, b.y - P.y))[0], D = e && !st.drag && !mouse ? hyp(e.x - P.x, e.y - P.y) : 55; let n = 0; pix('tornado', P.x + st.ax * D, P.y + st.ay * D + 4, {s:.75, a:.85, t:3.1, lp:.9});
     mathFx({x:P.x + st.ax * D, y:P.y + st.ay * D, t:3.1, G:3000, R:78, dir:1, c:'#40ffd0', u:(f, dt) => {
       for (const e of foes(f.x, f.y, f.R)) if (!e.boss) { const [a, b, nx, ny, r] = swirl(f, e.x, e.y); moveE(e, (a - nx * Math.min(60, r * 3)) * dt, (b - ny * Math.min(60, r * 3)) * dt); }
       if ((n -= dt) <= 0) { n = .3; area(f.x, f.y, f.R - 14, () => c.d(.5), 0); }
     }, dr:drawSwirl('#40ffd0')});
   },
   identity(c) {  // e^iπ + 1 = 0: 반원을 돌아 -1에 닿는 순간, 1을 더해 모두 0으로
-    const R = 115, T = 1.35; let n = 0;
+    const R = 115, T = 1.35; let n = 0; pix('implode', P.x, P.y - 6, {s:1.3, t:2.05, c:'#ffd860', at:P, dy:-9});
     mathFx({x:P.x, y:P.y, t:1.9, c:'#fff0a0', u:(f, dt) => {
       const a = f.max - f.t; f.x = P.x; f.y = P.y;
       if (a < T) { if ((n -= dt) <= 0) { n = .135; area(P.x, P.y, R, () => c.d(1.1), 0); } }
-      else if (!f.go) { f.go = 1; st.flash = .35; st.shake = .6; freeze = .1; sfx('boom'); for (let i = 0; i < 6; i++) ringFx(P.x, P.y, R * (1.2 - i * .16), i & 1 ? '#ffffff' : '#ffd860', .6); area(P.x, P.y, R + 12, () => c.d(8), .5); float(P.x, P.y - 44, '= 0', '#ffffff', 28); }
+      else if (!f.go) { f.go = 1; st.flash = .35; st.shake = .6; freeze = .1; sfx('boom'); pix('plasma', P.x, P.y - 6, {s:1.5, t:1, c:'#ffd860'}); for (let i = 0; i < 6; i++) ringFx(P.x, P.y, R * (1.2 - i * .16), i & 1 ? '#ffffff' : '#ffd860', .6); area(P.x, P.y, R + 12, () => c.d(8), .5); float(P.x, P.y - 44, '= 0', '#ffffff', 28); }
     }, dr:(f, now) => {
       const p = Math.min(1, (f.max - f.t) / T), th = -Math.PI * p, a = Math.min(1, f.t * 2.5); line2([[f.x - R, f.y], [f.x + R, f.y]], '#ffffff', 1, a * .6); line2([[f.x, f.y - R], [f.x, f.y + R]], '#ffffff', 1, a * .6); line2(arc2(f.x, f.y, R, 0, 6.283, 60), '#40e8d0', 2, a * .5);
       line2(arc2(f.x, f.y, R, 0, th, 40), '#ffd860', 9, a * .6); line2(arc2(f.x, f.y, R, 0, th, 40), '#ffffff', 3, a); const X = f.x + Math.cos(th) * R, Y = f.y + Math.sin(th) * R; line2([[f.x, f.y], [X, Y]], '#fff0a0', 3, a); dot2(X, Y, 26, '#ffffff', a);
@@ -165,14 +165,14 @@ const EINSTEIN = {
   photo(c) {  // 빛알이 맞은 곳에서 전자가 튀어나옴
     for (const k of [-1, 0, 1]) shotAt(c.a + k * .13, 240, c.d(.8), {pierce:1, big:1, col:['#ff80ff', '#a080ff', '#60c0ff'][k + 1], f:sinePath(5, .3, k), on:e => {
       for (let i = 0; i < 2; i++) { const a = c.a + (Math.random() - .5) * 2.6; Sh.push({x:e.x, y:e.y - 3, vx:Math.cos(a) * 170, vy:Math.sin(a) * 170, d:c.d(.4), l:.45, mine:1, hs:[e], col:'#60ffff'}); }
-      burst(e.x, e.y - 6, '#80ffff', 5, 90);
+      burst(e.x, e.y - 6, '#80ffff', 5, 90); pix('plasma', e.x, e.y - 8, {s:.3, t:.5, c:'#c080ff'});
     }});
   },
   brown(c) {  // 브라운 운동: 매 순간 표준편차 √(2D·dt)만큼 무작위로 밀림
-    for (let i = 0; i < 12; i++) shotAt(c.a + gauss() * .3, 55, c.d(.7), {pierce:1, l:1.9, col:['#ffd060', '#ff9040', '#fff0c0'][i % 3], f:(s, dt) => { const q = Math.sqrt(1400 * dt); s.x += gauss() * q; s.y += gauss() * q; }});
+    for (let i = 0; i < 12; i++) shotAt(c.a + gauss() * .3, 55, c.d(.7), {pierce:1, l:1.9, col:['#ffd060', '#ff9040', '#fff0c0'][i % 3], f:(s, dt) => { const q = Math.sqrt(1400 * dt); s.x += gauss() * q; s.y += gauss() * q; }, on:e => pix('firew', e.x, e.y - 8, {s:.22, t:.5, c:'#ffc060'})});
   },
   dilate(c) {  // 시간 지연: 원 안의 적과 적 탄만 느리게 흐름
-    const R = 95; st.buff = 8 * c.t;
+    const R = 95; st.buff = 8 * c.t; pix('clock', P.x, P.y - 18, {s:.8, t:2.6, flip:0});
     mathFx({x:P.x, y:P.y, t:8 * c.t, c:'#ffc060', u:(f, dt) => {
       f.x = P.x; f.y = P.y; for (const e of foes(P.x, P.y, R)) e.slow = Math.max(e.slow, .1);
       for (const s of Sh) if (!s.mine && hyp(s.x - P.x, s.y - P.y) < R) { s.x -= s.vx * dt * .55; s.y -= s.vy * dt * .55; }
@@ -183,12 +183,12 @@ const EINSTEIN = {
     }});
   },
   mc2(c) {  // 질량이 줄어드는 만큼 밝아지다가 통째로 에너지로
-    const [x, y] = aimSpot(50, 110);
+    const [x, y] = aimSpot(50, 110); pix('implode', x, y - 6, {s:.6, t:.82, c:'#ffc060'});
     mathFx({x, y, t:.55, c:'#fff0a0', dr:(f, now) => { const m = f.t / f.max; dot2(x, y, 14 + 34 * (1 - m), '#ffb040', 1 - m * .6); line2(arc2(x, y, 46 * m + 4, 0, 6.283), '#ffffff', 2, 1 - m); const [X, Y, k] = S2(x, y, 8); disc(g, Math.round(X), Math.round(Y), Math.max(1, Math.round(6 * m * k)), '#ffffff'); }});
-    later(.55, () => { st.flash = Math.max(st.flash, .15); st.shake = .35; ringFx(x, y, 60, '#fff0a0', .5); explode(x, y, 46, c.d(4)); });
+    later(.55, () => { st.flash = Math.max(st.flash, .15); st.shake = .35; ringFx(x, y, 60, '#fff0a0', .5); pix('plasma', x, y - 6, {s:.9, t:.9, c:'#ffe080'}); explode(x, y, 46, c.d(4)); });
   },
   worm(c) {  // 아인슈타인-로젠 다리: 목의 반지름 r² = b² + l²
-    const [x, y] = dash(45), X = P.x, Y = P.y, L = hyp(X - x, Y - y) || 1, nx = (y - Y) / L, ny = (X - x) / L; let n = 0; st.inv = Math.max(st.inv, .5);
+    const [x, y] = dash(45), X = P.x, Y = P.y, L = hyp(X - x, Y - y) || 1, nx = (y - Y) / L, ny = (X - x) / L; let n = 0; st.inv = Math.max(st.inv, .5); for (const [u, v] of [[x, y], [X, Y]]) pix('portal', u, v + 4, {s:.75, t:1.55, lp:1.2});
     mathFx({x, y, t:1.55, c:'#a060ff', u:(f, dt) => { if ((n -= dt) <= 0) { n = .26; for (const e of new Set([...foes(x, y, 40), ...foes(X, Y, 40)])) hit(e, c.d(.7), 0, 0); } }, dr:(f, now) => {
       const a = Math.min(1, f.t * 2.5);
       for (let k = -3; k <= 3; k++) line2(Array.from({length:17}, (_, i) => { const l = i / 8 - 1, w = k * 5 * Math.sqrt(.12 + l * l); return [(x + X) / 2 + (X - x) / 2 * l + nx * w, (y + Y) / 2 + (Y - y) / 2 * l + ny * w, 26 * (1 - l * l)]; }), k & 1 ? '#6080ff' : '#c080ff', 1.5, a * .8);
@@ -196,7 +196,7 @@ const EINSTEIN = {
     }});
   },
   gravity(c) {  // 질량이 자라며 시공간이 꺼지고, 마지막에 중력파가 퍼져 나감
-    const [x, y] = aimSpot(60, 130), R = 165, T = 2.7; let n = .3;
+    const [x, y] = aimSpot(60, 130), R = 165, T = 2.7; let n = .3; pix('implode', x, y - 6, {s:1.7, a:.8, t:4.1, c:'#80c0ff'});
     mathFx({x, y, t:T + 1, M:0, c:'#ff9040', u:(f, dt) => {
       const a = f.max - f.t;
       if (a < T) {
@@ -206,7 +206,7 @@ const EINSTEIN = {
         if ((n -= dt) <= 0) { n = .3; area(x, y, R, () => c.d(1.2), 0); }
       } else {
         f.M = Math.max(0, 1 - (a - T) * 3);
-        if (!f.go) { f.go = 1; st.flash = .35; st.shake = .7; freeze = .1; sfx('boom'); for (let i = 0; i < 4; i++) ringFx(x, y, R * (1.15 - i * .22), i & 1 ? '#ffffff' : '#80c0ff', .7); area(x, y, R + 15, () => c.d(7), .6); }
+        if (!f.go) { f.go = 1; st.flash = .35; st.shake = .7; freeze = .1; sfx('boom'); pix('plasma', x, y - 6, {s:1.9, t:1.1, c:'#80c0ff'}); for (let i = 0; i < 4; i++) ringFx(x, y, R * (1.15 - i * .22), i & 1 ? '#ffffff' : '#80c0ff', .7); area(x, y, R + 15, () => c.d(7), .6); }
       }
     }, dr:(f, now) => {
       const a = f.max - f.t, al = Math.min(1, a * 3, f.t * 2), wave = a > T ? (a - T) * 260 : -99;
