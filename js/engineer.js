@@ -44,8 +44,36 @@ function tickBots(dt) {
   });
   const out = st.bots.filter(b => b.t <= 0); if (out.length) { st.bots = st.bots.filter(b => b.t > 0); for (const b of out) botGone(b, e); }
 }
+// 합체 거신병: 병사 그림을 머리·몸통·팔·허벅지·정강이로 나눠 관절마다 돌림
+// 자세 한 줄: 시각, 높이, 무릎 굽힘, 몸 기울기, 앞팔, 뒷팔, 조각이 흩어진 정도, 가속(없으면 부드럽게)
+const TITAN = [
+  [0, 6, .3, 0, -.7, .7, 1], [.35, 8, .1, 0, -.3, .3, 0, 3], [.56, 20, .8, -.3, -2.7, .9, 0], [.63, 21, .85, -.34, -2.8, 1, 0],  // 합체, 주먹을 치켜듦
+  [.75, 0, .9, .42, -.5, 1.4, 0, 2], [.83, 0, 1.25, .56, -.3, 1.7, 0], [1.1, 0, 1.15, .5, -.35, 1.5, 0],  // 내리꽂고 웅크림
+  [1.42, 0, 0, -.12, .2, -.2, 0], [1.6, 0, .25, .02, -.1, .1, 0], [1.8, 0, .2, 0, 0, 0, 0],  // 일어섬
+  [1.98, 0, 1, .2, .7, -.5, 0], [2.08, 14, 0, -.05, .1, -.1, 0, 2], [2.4, 340, .1, 0, .25, -.25, 0, 2],  // 도약
+];
+function titanPose(T) {
+  const i = Math.max(1, TITAN.findIndex(k => k[0] >= T)), a = TITAN[T > 2.4 ? TITAN.length - 1 : i - 1], b = TITAN[T > 2.4 ? TITAN.length - 1 : i], u = clamp((T - a[0]) / (b[0] - a[0] || 1), 0, 1), k = b[7] ? u ** b[7] : u * u * (3 - 2 * u);
+  return a.slice(1, 7).map((v, j) => v + (b[j + 1] - v) * k);
+}
+function drawTitan(b, x, y, now) {
+  const [h, q, lean, R, L, sep] = titanPose(b.T), [X, Y] = AT.r_sold, s = 2.5, breath = Math.sin(now / 260) * .03;
+  const part = (sx, sy, w, h, px, py, x, y, rot, ox, oy, sub) => { g.save(); g.translate(x + ox * sep, y + oy * sep); g.rotate(rot + sep * ox * .06); g.drawImage(ART, X + sx, Y + sy, w, h, sx - px, sy - py, w, h); sub?.(); g.restore(); };  // (px, py)가 관절
+  shadow(x, y, 22 * (1 - Math.min(.6, h / 200)));
+  g.save(); g.translate(x, y + 6 - h); g.scale(b.fx < 0 ? -s : s, s);
+  const hip = -13 + 6.5 * (2 - Math.cos(q) - Math.cos(q * .7)) * (h > 0 ? .4 : 1);  // 굽힌 만큼 골반이 내려가 발이 땅에 붙어 있음
+  if (h > 0 && !sep) for (const k of [-5, 6]) glow(k, 1, 6 + Math.sin(now / 40 + k) * 1.5, '#ff9030', .9);
+  part(6, 18, 10, 8, 13, 19, -3, hip, q, -26, 18, () => part(5, 25, 11, 7, 11, 25, -2, 6, -q * 1.7, 0, 0));
+  part(17, 18, 7, 8, 19, 19, 3, hip, -q, 26, 18, () => part(20, 25, 10, 7, 23, 25, 4, 6, q * 1.7, 0, 0));
+  g.translate(0, hip); g.rotate(lean + breath);
+  part(0, 6, 11, 13, 10, 9, -6, -10, L - breath, -34, -4);
+  part(10, 6, 14, 15, 16, 19, 0, 0, 0, 0, 0); glow(-.5, -7, 6 + Math.sin(now / 90), '#ff9030', .7);
+  part(12, 0, 10, 8, 17, 8, 1, -11, -lean * .6, 0, -30);  // 머리는 몸이 숙여져도 앞을 봄
+  part(23, 6, 9, 17, 25, 9, 9, -10, R + breath, 34, -4);
+  g.restore();
+}
 function drawBot(b, cx, cy, now) {
-  const x = b.x - cx, y = b.y - cy, flip = b.fx < 0; if (b.t < 3 && (now / 90 | 0) % 2) return;  // 배터리가 다 되어 가면 깜빡임
+  const x = b.x - cx, y = b.y - cy, flip = b.fx < 0; if (b.k === 'titan') return drawTitan(b, x, y, now); if (b.t < 3 && (now / 90 | 0) % 2) return;  // 배터리가 다 되어 가면 깜빡임
   if (b.k === 'drone') { const h = 22 + Math.sin(now / 200 + b.a) * 2; shadow(x, y, 4); glow(x, y - h + 8, 7 + Math.sin(now / 60) * 1.5, '#ff9030', .8); glow(x, y - h, 14, '#50c8ff', .35); return cel('r_drone', now / 260 % 2, x, y - h, {rot:Math.sin(now / 420 + b.a) * .07}); }  // 아래로 이온 분사, 둘레에 푸른 역장
   shadow(x, y, 7 * b.s);
   const lunge = (b.hit || 0) * 30 * (flip ? -1 : 1);

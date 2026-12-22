@@ -111,9 +111,14 @@ const EVO = [
     ['비행 모드', '1.6초 동안 날아올라 무적', () => { st.fly = 1.6; st.inv = Math.max(st.inv, 1.6); }],
     ['거대 로봇', '두 배로 커지고 더 세게 내려찍음', c => { const b = st.bots.findLast(b => b.k === 'guard'); if (b) { b.s = 1.9; b.d = (d => () => d() * 1.7)(b.d); st.shake = .3; ringFx(b.x, b.y, 50, '#ffb060', .5); } }],
     ['미사일 폭풍', '4발 더, 로봇도 두 발씩 쏨', c => { later(.4, () => ENGINEER.missiles(c, 4)); for (const b of st.bots) ENGINEER.missiles(c, 2, b.x, b.y - 10); }],
-    ['합체! 거신병', '합체한 거대 로봇의 마무리(7배)', c => { let e = botFoe(); const [x, y] = aimSpot(50, 150), b = {k:'sold', t:9, x, y, h:260, s:3.6, fx:1};
-      later(2.9, () => { if (!botOk(e)) e = botFoe(); mathFx({x, y, t:1.1, bots:[b], c:'#ff9a30', u:(f, dt) => { if (e) { b.x = e.x; b.y = e.y + e.r * .6; } b.h = f.t < .3 ? b.h + 700 * dt : Math.max(0, b.h - 900 * dt); }, dr() {}}); });
-      later(3.2, () => { st.flash = .35; st.shake = .9; ringFx(b.x, b.y, 80, '#ffc070', .6); explode(b.x, b.y, 46, c.d(7)); });
+    ['합체! 거신병', '합체한 거대 로봇의 마무리(7배)', c => { let e = botFoe(); const [x, y] = aimSpot(50, 150), b = {k:'titan', T:0, t:9, x, y, fx:1}, p = {x, y};
+      const dust = n => { for (let i = 0; i < n; i++) FX.push({k:'poof', x:b.x + Math.cos(i * 6.28 / n) * 34, y:b.y + Math.sin(i * 6.28 / n) * 14, t:.4, max:.4}); };
+      later(2.85, () => { if (!botOk(e)) e = botFoe(); b.fx = (e ? e.x : x) < P.x ? -1 : 1; mathFx({x, y, t:2.4, bots:[b], c:'#ff9a30', u:(f, dt) => {
+        b.T += dt; if (e && b.T < .63) { p.x = e.x; p.y = e.y + e.r * .6; } b.x = p.x - b.fx * 28; b.y = p.y; f.x = p.x; f.y = p.y;  // 주먹이 표적에 닿는 자리에 섬
+      }, dr() {}}); });
+      later(3.2, () => { sfx('crit'); st.flash = .15; st.shake = .2; });  // 합체
+      later(3.6, () => { st.flash = .35; st.shake = .9; ringFx(p.x, p.y, 80, '#ffc070', .6); dust(8); explode(p.x, p.y, 46, c.d(7)); });
+      later(4.93, () => dust(6));
     }],
   ],
 ];
