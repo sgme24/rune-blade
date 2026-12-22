@@ -42,7 +42,7 @@ function hit(e, d, kx, ky) {
   if (e.hp <= 0) return;
   if (e.ghost || e.psi > 0) { if (merc && merc.on) return; e = observe(e); if (!e) return; }
   if (merc && merc.on) d = Math.max(1, Math.round(d * MERC));
-  const S = stat(), crit = Math.random() < S.crit;
+  const S = stat(), crit = Math.random() < S.crit; d = Math.max(1, Math.round(d * (1 - .2 * gearLack())));
   if (crit) d = Math.round(d * S.critD);
   if (S.six === 1 || S.six === 6) setDot(e, 3, Math.max(1, Math.round(S.atk * .2)), S.six === 1 ? '#b0f040' : '#ff9040');  // 중독 / 화상
   if (S.six === 2) e.slow = 2;
@@ -97,7 +97,7 @@ function explode(x, y, r, d) {
   for (const e of En) { const L = hyp(e.x - x, e.y - y) || 1; if (L < r + e.r) hit(e, d, (e.x - x) / L, (e.y - y) / L); }
 }
 function hurtPlayer(a) {
-  let d = Math.max(1, Math.round((a - stat().def * .5) * (st.guard > 0 ? .6 : 1) * (stat().six === 10 ? .75 : 1)));
+  let d = Math.max(1, Math.round((a - stat().def * .5) * (st.guard > 0 ? .6 : 1) * (stat().six === 10 ? .75 : 1) * (1 + .3 * gearLack())));
   if (st.shield > 0) { const b = Math.min(st.shield, d); st.shield -= b; d -= b; if (!d) { st.inv = .5; float(P.x, P.y - 14, '막음', '#80c0ff'); return; } }
   P.hp -= d; st.inv = .7; st.shake = .15; st.punch = .6; st.hAt = performance.now(); float(P.x, P.y - 14, d, '#f44'); sfx('hurt'); freeze = Math.max(freeze, .05);
   if (P.hp <= 0) {

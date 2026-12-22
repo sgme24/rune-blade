@@ -115,6 +115,8 @@ function trialGame(ci, hair) {  // 체험용: Lv40, 스킬 전부 만렙, 유적
 }
 const goHome = id => goMap(id, ...MAPS[id].spawn);
 function goMap(id, tx, ty) { P.x = tx * TS + 8; P.y = ty * TS + 8; enterMap(id); }
+// 장비 등급: 1부에서 권장 세트보다 평균 몇 단계 낡았는지 (0~3). 한 단계마다 주는 피해 -20%, 받는 피해 +30%
+const gearLack = () => { const m = MAPS[P.map]; return m.tower || m.need == null ? 0 : clamp(m.need - SLOTS.reduce((a, s) => a + (P.eq[s] ? P.eq[s].t : -1), 0) / 6, 0, 3); };
 let mapN = 0;  // 맵에 들어올 때마다 +1: 쓰러져 옮겨진 뒤 이전 맵의 계산이 이어지지 않게
 function enterMap(id) {
   mapN++;
@@ -125,6 +127,7 @@ function enterMap(id) {
   else if (!m.safe) {
     if (m.mobs) for (let i = 0; i < m.mobs.n; i++) spawnMob();
     if (m.boss && !P.bosses[m.boss.k]) En.push(mkMon(m.boss.k, 1, m.boss.x * TS + 8, m.boss.y * TS + 8));
+    const q = gearLack(); if (q >= .5) st.pend.push({t:.6, f:() => msg(`${SETS[m.need].n} 세트 권장! 주는 피해 -${Math.round(q * 20)}% 받는 피해 +${Math.round(q * 30)}%`)});
   }
   save();
 }
@@ -141,7 +144,7 @@ function spawnMob() {
     if (hyp(x - P.x, y - P.y) < 135) continue;
     if (m.spawn && hyp(tx - m.spawn[0], ty - m.spawn[1]) < 9) continue;  // 야영지는 안전
     const [a, b] = m.mobs.L, L = Math.min(b, a + Math.round(tx / m.w * (b - a)) + rnd(2));  // 동쪽으로 갈수록 강해짐
-    En.push(mkMon(m.mobs.a[rnd(m.mobs.a.length)], L, x, y));
+    const e = mkMon(m.mobs.a[rnd(m.mobs.a.length)], L, x, y), h = m.hard || 0; e.atk += 8 * h; e.hp = e.mh = Math.round(e.hp * (1 + .09 * h)); En.push(e);
     return;
   }
 }

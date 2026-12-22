@@ -102,12 +102,12 @@ const THEMES = [
   {id:'lab',    name:'폐연구소',  mob:['bot', 'goo', 'exp'], sub:['배양실 복도', '수조 갈림길', '실험체 격리실'],     mn:'전자기 실험실',  bn:'미분방정식 강당', boss:'mad'},
 ];
 THEMES.forEach((t, i) => {  // 예상 공격력에 맞춘 보스 체력 (중간보스 < 보스)
-  const A = 43 + i * 22;
+  const A = (43 + i * 22) * [1, 1.3, 1.6, 1.9, 2.2, 2.6, 2.9, 3.1][i];  // 뒤 테마로 갈수록 성큼 단단해짐
   t.mid = 'm' + i; t.L = [1 + i * 6, 6 + i * 6];
   Object.assign(MON[t.mid],  {hp:Math.round(A * (36 + i * 6) * 1.35), atk:20 + i * 17,  xp:40 + i * 110});
   Object.assign(MON[t.boss], {hp:Math.round(A * (68 + i * 17) * 1.35), atk:25 + i * 22, xp:80 + i * 220});
 });
-Object.assign(MON.demon, {hp:230 * 340, atk:195});
+Object.assign(MON.demon, {hp:230 * 340 * 2.8, atk:195});
 
 const QUESTS = THEMES.flatMap((t, i) => {
   const x = 30 + i * 90, gift = k => ({

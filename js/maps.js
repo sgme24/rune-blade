@@ -102,7 +102,8 @@ const buildTheme = (t, i) => {
   for (const k of ['', '_1', '_2', '_s', '_m', '_b']) MAPS[t.id + k].tier = i;
 };
 THEMES.forEach(buildTheme);
-MAPS.castle = arena('castle', '마왕성', 4444, 46, 34, 14, 'demon', 'n'); MAPS.castle.tier = 7;
+MAPS.castle = arena('castle', '마왕성', 4444, 46, 34, 14, 'demon', 'n'); MAPS.castle.tier = MAPS.castle.need = 7;
+THEMES.forEach((t, i) => { for (const k of ['', '_1', '_2', '_s', '_m', '_b']) Object.assign(MAPS[t.id + k], {need:i - 1, hard:i}); });  // need: 권장 세트(바로 앞 테마), hard: 졸개가 세지는 정도
 // 사냥터들 → 중간보스맵 → 보스맵 → 다음 테마 ... → 마왕성. 사막 앞에는 오아시스 마을이 끼어 있음
 const join = (a, ya, b, yb, gate) => {
   MAPS[a].links.push({x:MAPS[a].m[0].length - 1, y:ya, to:b, tx:1, ty:yb, gate});
