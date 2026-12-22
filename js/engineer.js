@@ -46,7 +46,7 @@ function tickBots(dt) {
 }
 function drawBot(b, cx, cy, now) {
   const x = b.x - cx, y = b.y - cy, flip = b.fx < 0; if (b.t < 3 && (now / 90 | 0) % 2) return;  // 배터리가 다 되어 가면 깜빡임
-  if (b.k === 'drone') { const h = 22 + Math.sin(now / 200 + b.a) * 2; shadow(x, y, 4); glow(x, y - h, 9, '#ff9030', .5); return cel('r_drone', now / 50 % 2, x, y - h, {rot:flip ? -.12 : .12}); }
+  if (b.k === 'drone') { const h = 22 + Math.sin(now / 200 + b.a) * 2; shadow(x, y, 4); glow(x, y - h + 8, 7 + Math.sin(now / 60) * 1.5, '#ff9030', .8); glow(x, y - h, 14, '#50c8ff', .35); return cel('r_drone', now / 260 % 2, x, y - h, {rot:Math.sin(now / 420 + b.a) * .07}); }  // 아래로 이온 분사, 둘레에 푸른 역장
   shadow(x, y, 7 * b.s);
   const lunge = (b.hit || 0) * 30 * (flip ? -1 : 1);
   if (b.k === 'guard') { glow(x + (flip ? -10 : 10) * b.s, y - 8 * b.s, 13 * b.s, b.blk > 0 ? '#ffffff' : '#40a0ff', b.blk > 0 ? .9 : .4); }
