@@ -117,7 +117,7 @@ const EVO = [
         b.T += dt; if (e && b.T < .63) { p.x = e.x; p.y = e.y + e.r * .6; } b.x = p.x - b.fx * 28; b.y = p.y; f.x = p.x; f.y = p.y;  // 주먹이 표적에 닿는 자리에 섬
       }, dr() {}}); });
       later(3.2, () => { sfx('crit'); st.flash = .15; st.shake = .2; });  // 합체
-      later(3.6, () => { st.flash = .35; st.shake = .9; ringFx(p.x, p.y, 80, '#ffc070', .6); dust(8); explode(p.x, p.y, 46, c.d(7)); });
+      later(3.6, () => { st.flash = .35; st.shake = .9; ringFx(p.x, p.y, 80, '#ffc070', .6); pix('slam', p.x, p.y + 4, {s:.85, t:1.3}); explode(p.x, p.y, 46, c.d(7)); });
       later(4.93, () => dust(6));
     }],
   ],

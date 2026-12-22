@@ -21,8 +21,8 @@ const SKILLS = [
     }},
     {n:'회오리 베기', ic:'회', m:1.2, d:'움직이며 5번 회전 베기', f:c => { for (let i = 0; i < 5; i++) later(i * .15, () => { FX.push({k:'slash', x:P.x, y:P.y - 3, fx:Math.cos(i * 1.3), fy:Math.sin(i * 1.3), r:40, c:wcol(), arc:-1, big:1, t:.15, max:.15}); sfx('swing'); area(P.x, P.y, 32, () => c.d(1.2), .4); }); }},
     {n:'철벽의 외침', ic:'벽', buff:10, d:'공격 +30%, 받는 피해 -40%', f:c => { st.buff = st.guard = 10 * c.t; ringFx(P.x, P.y, 26, '#ffcc44', .5); }},
-    {n:'도약 강타', ic:'도', m:5.5, d:'앞으로 뛰어들어 내려찍기', f:c => { dash(30); st.inv = Math.max(st.inv, .4); st.shake = .3; explode(P.x, P.y, 40, c.d(5.5)); }},
-    {n:'대지진', ic:'진', m:2.2, d:'3번 퍼지는 지진, 적을 둔화', f:c => { const {x, y} = P; [32, 56, 80].forEach((r, i) => later(i * .25, () => { ringFx(x, y, r, '#ff9030', .5); for (let k = 0; k < 8; k++) FX.push({k:'wave', x:x + Math.cos(k * .785) * (r - 14), y:y + Math.sin(k * .785) * (r - 14), fx:Math.cos(k * .785), fy:Math.sin(k * .785), n:2, t:.4, max:.4}); ringFx(x, y, r - 8, '#ffe0a0'); st.shake = .3; sfx('boom'); area(x, y, r, () => c.d(2.2), 1, e => { e.slow = 3; }); })); }},
+    {n:'도약 강타', ic:'도', m:5.5, d:'앞으로 뛰어들어 내려찍기', f:c => { dash(30); st.inv = Math.max(st.inv, .4); st.shake = .3; pix('slam', P.x, P.y + 4, {s:.55, t:1}); explode(P.x, P.y, 40, c.d(5.5)); }},
+    {n:'대지진', ic:'진', m:2.2, d:'3번 퍼지는 지진, 적을 둔화', f:c => { const {x, y} = P; pix('slam', x, y + 4, {s:.8, t:1.3}); [32, 56, 80].forEach((r, i) => later(i * .25, () => { ringFx(x, y, r, '#ff9030', .5); for (let k = 0; k < 8; k++) FX.push({k:'wave', x:x + Math.cos(k * .785) * (r - 14), y:y + Math.sin(k * .785) * (r - 14), fx:Math.cos(k * .785), fy:Math.sin(k * .785), n:2, t:.4, max:.4}); ringFx(x, y, r - 8, '#ffe0a0'); st.shake = .3; sfx('boom'); area(x, y, r, () => c.d(2.2), 1, e => { e.slow = 3; }); })); }},
     {n:'천벌의 검', ic:'천', m:3, d:'하늘의 검 8자루 + 대폭발(6배)', f:c => {
       for (let i = 0; i < 8; i++) later(i * .12, () => { const t = foes(P.x, P.y, 120); if (t.length) strike(t[rnd(t.length)], c.d(3), '#ffe070', 'sword'); });
       later(1.1, () => { st.shake = .5; st.flash = .3; explode(P.x, P.y, 90, c.d(6)); });
@@ -44,7 +44,7 @@ const SKILLS = [
       let x = P.x, y = P.y - 8, last = null;
       for (let i = 0; i < 6; i++) later(i * .07, () => { const t = foes(x, y, 80).sort((a, b) => (a === last) - (b === last) || hyp(a.x - x, a.y - y) - hyp(b.x - x, b.y - y))[0]; if (!t) return; FX.push({k:'bolt', x, y, x2:t.x, y2:t.y - 6, c:'#a0d8ff', t:.22, max:.22}); x = t.x; y = t.y - 6; last = t; hit(t, c.d(1.1), 0, 0); });
     }},
-    {n:'눈보라', ic:'눈', m:.6, d:'3초간 주변에 눈보라, 적을 둔화', f:c => { for (let i = 0; i < 10; i++) later(i * .3, () => { ringFx(P.x, P.y, 70, '#d0f0ff', .3); for (let k = 0; k < 5; k++) FX.push({k:'pillar', x:P.x + rnd(120) - 60, y:P.y + rnd(100) - 50, c:'#c0ecff', t:.25, max:.25}); area(P.x, P.y, 68, () => c.d(.6), .2, e => { e.slow = 2; }); }); }},
+    {n:'눈보라', ic:'눈', m:.6, d:'3초간 주변에 눈보라, 적을 둔화', f:c => { pix('nova', P.x, P.y, {s:.66, t:3.1, at:P}); for (let i = 0; i < 10; i++) later(i * .3, () => { ringFx(P.x, P.y, 70, '#d0f0ff', .3); for (let k = 0; k < 5; k++) FX.push({k:'pillar', x:P.x + rnd(120) - 60, y:P.y + rnd(100) - 50, c:'#c0ecff', t:.25, max:.25}); area(P.x, P.y, 68, () => c.d(.6), .2, e => { e.slow = 2; }); }); }},
     {n:'유성우', ic:'유', m:2, d:'주변에 운석 12개가 쏟아짐', f:c => { for (let i = 0; i < 12; i++) later(i * .13, () => { const t = foes(P.x, P.y, 110), e = i % 3 < 2 && t[rnd(t.length)]; e ? meteor(e.x, e.y, 26, c.d(2)) : meteor(P.x + rnd(160) - 80, P.y + rnd(120) - 60, 26, c.d(2)); }); }},
   ],
   [ // 궁수: 가장 먼 사거리, 거리 벌리기 (내용은 evolve.js)
@@ -117,7 +117,7 @@ function useSkill(slot) {
   if (P.mp < mpCost(i)) { st.noMp = performance.now(); return msg('MP가 부족하다! 평타를 맞히면 회복된다'); }
   FX.push({k:'circle', x:P.x, y:P.y, r:i === 5 ? 60 : 26, c:CCOL[P.cls], t:i === 5 ? 1.4 : .6, max:i === 5 ? 1.4 : .6}); burst(P.x, P.y, CCOL[P.cls], i === 5 ? 24 : 8, 60, -50);
   if (i === 5) { st.dark = 2; st.flash = .3; st.shake = .3; st.ult = {n:skName(i), t:.9}; }  // 궁극기 연출
-  P.mp -= mpCost(i); st.scd[i] = sk.cd * (S.six === 5 ? .7 : 1) * S.cdr * (1 + pas('cd') / 100); sfx('skill');
+  P.mp -= mpCost(i); st.skAt = performance.now(); st.scd[i] = sk.cd * (S.six === 5 ? .7 : 1) * S.cdr * (1 + pas('cd') / 100); sfx('skill');
   const t = skMul(P.sk[i]), pow = S.pow * t * (1 + pas('skd') / 100);
   const evo = evolved(i), c = {t, evo, x:P.x, y:P.y, a:aim(P.cls < 2 ? 70 : range()), d:m => Math.max(1, Math.round(pow * m * bal(i) * (.9 + Math.random() * .2)))};
   if (evo) { FX.push({k:'circle', x:P.x, y:P.y, r:i === 5 ? 84 : 42, c:'#ffe070', t:.8, max:.8}); ringFx(P.x, P.y, 48, '#fff0a0', .5); burst(P.x, P.y, '#ffe070', 14, 90, -60); float(P.x, P.y - (sk.eq ? 44 : 32), skName(i) + '!', '#ffe070', 12); }  // 진화한 기술은 금빛

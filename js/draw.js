@@ -82,15 +82,15 @@ function moveFx(f) {  // 위 그림들의 지금 위치
 let lean = 0;
 function drawPlayer(cx, cy, now) {
   // 몸놀림: 걸을 때 통통 튀며 기울고, 공격할 때 앞으로 내딛고, 맞으면 움찔하고, 서 있을 때 숨을 쉼
-  const X0 = P.x - cx, Y0 = P.y - cy, q = st.atk > 0 ? 1 - st.atk / .24 : 1, go = st.atk > 0 ? Math.sin(Math.min(1, q * 1.5) * Math.PI) * (P.cls < 2 ? 7 : -3) : 0, hu = Math.max(0, 1 - (now - (st.hAt || -999)) / 260), step = st.walk ? Math.abs(Math.sin(now / 110)) : 0;
-  lean += ((st.walk ? st.fx * .16 : 0) + (st.atk > 0 ? st.ax * .22 * (P.cls < 2 ? 1 : -.5) : 0) - lean) * .25;
-  const sy = 1 + (st.walk ? step * .07 - .03 : .025 * Math.sin(now / 380)) - hu * .18 + (st.atk > 0 ? .1 * Math.sin(q * 6.283) : 0);
+  const X0 = P.x - cx, Y0 = P.y - cy, q = st.atk > 0 ? 1 - st.atk / .24 : 1, snap = st.atk > 0 ? Math.min(1, q * 6) * (1 - Math.max(0, q - .3) / .7) ** 2 : 0, go = snap * (P.cls < 2 ? 9 : -4), ca = clamp((now - (st.skAt || -999)) / 420, 0, 1), cast = ca < 1 ? ca < .25 ? -Math.sin(ca * 6.283) : Math.sin((ca - .25) * 4.19) : 0, hu = Math.max(0, 1 - (now - (st.hAt || -999)) / 260), step = st.walk ? Math.abs(Math.sin(now / 110)) : 0;
+  lean += ((st.walk ? st.fx * .16 : 0) + (st.atk > 0 ? st.ax * .22 * (P.cls < 2 ? 1 : -.5) : 0) + cast * .16 * (st.ax < 0 ? -1 : 1) - lean) * .25;
+  const sy = 1 + (st.walk ? step * .07 - .03 : .025 * Math.sin(now / 380)) - hu * .18 + snap * (P.cls < 2 ? -.1 : .06) + cast * .2;  // cast: 웅크렸다가(-) 몸을 펴며(+) 내지름
   if (st.roll > 0) {  // 몸을 말아 한 바퀴
     const p = 1 - st.roll / ROLL.t, dir = st.rx < -.1 ? -1 : 1;
     shadow(X0, Y0, 7); g.save(); g.translate(X0, Y0 - 3 - Math.sin(p * Math.PI) * 7); g.rotate(dir * p * 6.283); g.scale(1.05, .82); g.translate(0, 4);
     cell(heroKey(P), 1, Math.abs(st.rx) > .4 ? (st.rx < 0 ? 3 : 1) : st.ry < 0 ? 0 : 2, 16, 18, -8, -13); g.restore(); return;
   }
-  g.save(); g.translate(X0 + st.ax * go + Math.sin(now / 18) * hu * 2, Y0 + st.ay * go * .6 + 5 - step * 2.5 - Math.min(1, st.fly * 4, (1.6 - st.fly) * 5) * 20); g.rotate(lean); g.scale(2 - sy, sy); g.translate(0, -5);
+  g.save(); g.translate(X0 + st.ax * go + Math.sin(now / 18) * hu * 2, Y0 + st.ay * go * .6 + 5 - step * 2.5 - Math.min(1, st.fly * 4, (1.6 - st.fly) * 5) * 20 - Math.max(0, cast) * 5); g.rotate(lean); g.scale(2 - sy, sy); g.translate(0, -5);
   drawBody(P.x, P.y, now); g.restore();
 }
 function drawBody(cx, cy, now) {
@@ -115,7 +115,9 @@ function drawMon(e, cx, cy, now) {
     if (e.aura) glow(x, y - k[3] * s * .4, k[3] * s * .7, e.aura, .5);
     if (e.raged) glow(x, y - k[3] * s * .4, k[3] * s * .75, '#ff2010', .4 + .15 * Math.sin(now / 90));
     if ((e.ghost || e.psi > 0) && ((now / 45 | 0) + (e.x | 0)) % 3 === 0) return;  // 중첩 상태: 있다 없다 함
-    const at = ['b_' + e.k, e.forms ? e.form | 0 : (now / (e.raged ? 80 : 130) | 0) % k[4], x + (e.cast > 0 ? rnd(5) - 2 : 0), y + 8 - lift], o = {s, ay:1, sy:1 + .035 * Math.sin(ph * 3) - hq * .05 + (e.cast > 0 ? .06 * Math.sin(now / 45) : 0), sx:1 + hq * .04, flip:dx < 0, rot:(e.dash > 0 ? Math.sign(e.dvx) * .16 : 0) + (e.kx || 0) * hq * .05 + .012 * Math.sin(ph * 1.7)};
+    if (e.cast > 0) { e.wind = Math.min(1, (e.wind || 0) + .07); e.relAt = now; } else e.wind = 0;
+    const wu = e.wind, re = Math.max(0, 1 - (now - (e.relAt || -999)) / 380) ** 2 * (wu ? 0 : 1), sd = dx < 0 ? -1 : 1;
+    const at = ['b_' + e.k, e.forms ? e.form | 0 : (now / (e.raged ? 80 : 130) | 0) % k[4], x + (e.cast > 0 ? rnd(3) - 1 : 0) + sd * (re * 14 - wu * 6), y + 8 - lift + re * 3], o = {s, ay:1, sy:1 + .035 * Math.sin(ph * 3) - hq * .05 + (e.cast > 0 ? .025 * Math.sin(now / 45) : 0) - wu * .09 + re * .08, sx:1 + hq * .04 + wu * .06 - re * .04, flip:dx < 0, rot:(e.dash > 0 ? Math.sign(e.dvx) * .16 : 0) + (e.kx || 0) * hq * .05 + .012 * Math.sin(ph * 1.7) + sd * (re * .13 - wu * .08)};
     cel(...at, o); if (hurt) { g.globalAlpha = .4; cel(...at, {...o, w:1}); g.globalAlpha = 1; } return;  // 덩치가 커서 완전히 하얘지면 눈이 부심
   }
   const run = d < 70, lunge = e.cd > .6 ? Math.sin((.9 - e.cd) / .3 * Math.PI) * 15 : 0, al = Math.max(0, 1 - (now - (e.agAt || -999)) / 300), hop = (e.fly ? 9 + Math.sin(ph * 7) * 4 : Math.abs(Math.sin(ph * (run ? 11 : 6))) * (run ? 5 : 2)) + Math.sin(al * Math.PI) * 14;  // 한 장짜리 그림: 들썩임 + 덤벼들기
@@ -146,7 +148,30 @@ function drawCircle(f, cx, cy) {  // 시전 마법진: 바닥에 눕힌 육각�
   }
   g.restore();
 }
+// 구운 이펙트(js/fxpng.js) 재생. o: s 배율, t 길이(초), c 물들일 색, a 진하기, at 따라다닐 대상
+const FXIMG = new Image(); FXIMG.src = FXPNG;
+const pix = (n, x, y, o) => FX.length < 220 && FX.push({k:'px', n, x, y, s:1, a:1, max:o.t, ...o});
+const PIX = {  // 효과가 생기면 play.js가 한 번 불러 어울리는 그림을 얹음 (기존 효과보다 오래 남는 연기·불티까지)
+  boom:f => pix('boom', f.x, f.y + 2, {s:clamp(f.r / 60, .32, 1), t:.85, a:.9}),
+  spark:f => f.crit ? pix('crit', f.x, f.y + 14, {s:.6, t:.42}) : pix('spark', f.x, f.y + 12, {s:.62, t:.26}),
+  pillar:f => f.c !== '#c0ecff' && pix('smite', f.x, f.y + 3, {s:.5, t:.7, c:f.c}),
+  bolt:f => pix('zap', f.x2, f.y2 - 4, {s:.55, t:.34}),
+  poof:f => pix('poof', f.x, f.y + 4, {s:.42, t:.5}),
+};
+const FXTINT = new Map();
+function drawPix(f, cx, cy) {
+  if (f.at) { f.x = f.at.x; f.y = f.at.y + 3; }
+  const [Y, w, h, n, ox, oy, per] = FXAT[f.n], p = 1 - f.t / f.max, i = Math.min(n - 1, p * n | 0); let im = FXIMG, top = Y;
+  if (f.c) {
+    const H = Math.ceil(2 * n / per) * h; im = FXTINT.get(f.n + f.c); top = 0;
+    if (!im) { im = document.createElement('canvas'); im.width = per * w; im.height = H; const q = im.getContext('2d'), put = () => q.drawImage(FXIMG, 0, Y, per * w, H, 0, 0, per * w, H); put(); q.globalCompositeOperation = 'multiply'; q.fillStyle = f.c; q.fillRect(0, 0, per * w, H); q.globalCompositeOperation = 'destination-in'; put(); FXTINT.set(f.n + f.c, im); }
+  }
+  g.save(); g.translate(f.x - cx, f.y - cy); g.scale(((f.flip ??= rnd(2)) ? -1 : 1) * f.s, f.s); g.globalAlpha = f.a * Math.min(1, (1 - p) * 4);
+  for (const j of [i, i + n]) { if (j >= n) g.globalCompositeOperation = 'lighter'; g.drawImage(im, j % per * w, top + (j / per | 0) * h, w, h, -ox, -oy, w, h); }
+  g.restore();
+}
 function drawFx(f, cx, cy) {
+  if (f.k === 'px') return drawPix(f, cx, cy);
   const x = f.x - cx, y = f.y - cy, p = 1 - f.t / f.max, q = 1 - p, now = performance.now();
   if (SPRITE_FX[f.k]) return;
   if (f.k === 'dust') { const c = THC[MAPS[P.map].th]; g.globalAlpha = q * .55; for (const [o, r] of [[0, 3], [3, 2]]) disc(g, Math.round(x + f.vx * p + o), Math.round(y - p * 5 - o), Math.round(r * (.6 + p)), shade(c.p, 1.15)); g.globalAlpha = 1; return; }
@@ -166,7 +191,7 @@ function drawFx(f, cx, cy) {
       for (let i = 0; i < 3; i++) crescent(x, y, a - .5 + p - i * .22, f.r * (1.08 - i * .08), f.r * .34, c, 1.1 * q * (1 - i * .3) + .1);
     }
   }
-  if (f.k === 'spark') { const R = (f.crit ? 34 : 18) * (.6 + p * .6); glow(x, y, R * 1.3, f.crit ? '#ffa030' : '#3080ff', q); star(x, y, R, f.a, 1); if (f.crit) rays(x, y, R * 1.7, '#ffe080', q, 10, f.a); }
+  if (f.k === 'spark') glow(x, y, f.crit ? 34 : 18, f.crit ? '#ffa030' : '#3080ff', q);
   if (f.k === 'wave') {  // 땅이 갈라지며 솟는 바위 + 틈새의 불빛
     const a = Math.atan2(f.fy, f.fx);
     for (let i = 1; i < (f.n || 5); i++) if (p * 5 > i - 1) for (const o of i > 1 ? [-.45, 0, .45] : [0]) { const X = x + Math.cos(a + o) * i * 14, Y = y + 6 + Math.sin(a + o) * i * 14; glow(X, Y - 4, 16, '#ff7010', q, .7); cel('f_spike', 1 + clamp(p * 9 - i, 0, 8), X, Y, {s:.75 + i * .08, ay:1}); }
@@ -183,8 +208,6 @@ function drawFx(f, cx, cy) {
   }
   if (f.k === 'boom') {  // 섬광 → 불덩이 → 충격파
     glow(x, y, f.r * (1.2 + p), '#ff6a18', q * 1.2); if (p < .35) { glow(x, y, f.r * 1.5, '#fff0c0', 1 - p * 2.8); rays(x, y, f.r * 2, '#ffd070', 1 - p * 2.8, 12, f.x % 3); }
-    const s = clamp(f.r / 15, 1, 3); cel('f_boom', 1 + p * 8, x, y, {s});
-    if (f.r > 24) for (let i = 0, n = f.r > 60 ? 9 : 5; i < n; i++) { const u = i * 6.283 / n + f.x, l = .06 + i % 3 * .07; if (p > l) cel('f_boom', 1 + (p - l) * 9, x + Math.cos(u) * f.r * (.55 + i % 2 * .25), y + Math.sin(u) * f.r * (.45 + i % 2 * .2), {s:s * .6}); }
     g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = q; g.strokeStyle = '#ffb060'; g.lineWidth = 4 * q; g.beginPath(); g.ellipse(x, y, f.r * (.5 + p), f.r * (.35 + p * .7), 0, 0, 7); g.stroke(); g.restore();
   }
   if (f.k === 'ring') { glow(x, y, f.r * p * 1.2, f.c, q * .6); g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = q; for (const [c, w, k] of [[f.c, 7 * q, 1], ['#ffffff', 2 * q, 1], [f.c, 2, .8]]) { g.strokeStyle = c; g.lineWidth = w + .5; circ(x, y, f.r * p * k); g.stroke(); } g.restore(); }
@@ -193,7 +216,7 @@ function drawFx(f, cx, cy) {
     else {  // 하늘에서 내리꽂히는 빛기둥
       const w = 15 * q + 1; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, q * 1.5);
       for (const [c, k] of [[f.c + '50', 1.5], [f.c + '90', .9], ['#ffffff', .35]]) { g.fillStyle = c; g.fillRect(x - w * k, y - WH, w * k * 2, WH + 2); g.beginPath(); g.ellipse(x, y + 2, w * k * 1.6, w * k * .6, 0, 0, 7); g.fill(); }
-      g.restore(); glow(x, y, 30, f.c, q); cel('f_star', fr('f_star'), x, y - 6, {s:1.5});
+      g.restore(); glow(x, y, 30, f.c, q);
       if (f.drop) { const h = Math.max(0, 1 - p * 2.5) * 100; f.drop === 'sword' ? cel('sword', 4, x, y - 14 - h, {s:1.5, rot:Math.PI * .75}) : cel('f_arrow', 0, x, y - 6 - h, {s:1.6, rot:Math.PI / 2}); }
     }
   }
@@ -201,10 +224,9 @@ function drawFx(f, cx, cy) {
     const X = f.x2 - cx, Y = f.y2 - cy; glow(X, Y, 26, '#4090ff', q * 1.3); g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, q * 2);
     for (const j of [7, 14]) { const P2 = Array.from({length:7}, (_, i) => i % 6 ? [x + (X - x) * i / 6 + rnd(j) - j / 2, y + (Y - y) * i / 6 + rnd(j) - j / 2] : i ? [X, Y] : [x, y]);
       for (const [c, w] of j < 9 ? [['#3070ff', 7], [f.c, 3], ['#ffffff', 1.2]] : [['#5080ff', 1.5]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); P2.forEach(v => g.lineTo(...v)); g.stroke(); } }
-    g.restore(); cel('f_bolt', fr('f_bolt'), X, Y - 4, {s:1.4});
+    g.restore();
   }
   if (f.k === 'trap') { glow(x, y, 12, '#ff5030', .35 + .2 * Math.sin(now / 150), .6); g.globalAlpha = 1; g.fillStyle = '#1a1222'; g.fillRect(x - 5, y - 1, 10, 4); for (let k = 0; k < 4; k++) { g.fillStyle = '#c8ccd8'; g.fillRect(x - 4 + k * 2.5, y - 3 + (k % 2), 1, 4); } }
-  if (f.k === 'poof') cel('f_smoke', fr('f_smoke'), x, y - 6, {s:1.5});
   g.globalAlpha = 1; g.lineWidth = 1;
 }
 function drawShot(s, cx, cy) {

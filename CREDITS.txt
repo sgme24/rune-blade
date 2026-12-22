@@ -22,6 +22,8 @@
 - 맵·효과·아이콘: "Ninja Adventure Asset Pack" by Pixel-Boy & AAA, CC0 1.0
   https://pixel-boy.itch.io/ninja-adventure-asset-pack
   변경: 테마별 색 변경
+- 폭발·타격·치명타·빛기둥·번개·연기·서리·땅울림 효과: pixelfx (Patch, MIT License), 일부는 Sprite Fusion VFX (Copyright (c) 2026 Hugo Duprez, MIT License)를 바탕으로 함
+  https://github.com/patch-gg/pixelfx  https://www.spritefusion.com/pixel-art-vfx  변경: 색, 칸 수 (tools/fx.mjs, 라이선스 전문: LICENSE-pixelfx.txt)
 - 글꼴: Galmuri (SIL OFL 1.1)
 그림 묶기: tools/atlas.py
 

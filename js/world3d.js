@@ -332,7 +332,7 @@ const pen3 = {
   drawImage(im, ...a) {
     const [sx, sy, sw, sh, dx, dy, dw, dh] = a.length > 4 ? a : [0, 0, im.width, im.height, ...a], add = this.globalCompositeOperation === 'lighter';
     let m = W3.batch.get(im); if (!m) W3.batch.set(im, m = batch3(im, add));
-    if (m.n >= 120) return; if (!m.n) m.o.renderOrder = 10 + W3.ord++;
+    if (m.n >= m.N) return; if (!m.n) m.o.renderOrder = 10 + W3.ord++;
     const [A, B, C, D, E, F] = this.t, z = this.y + 5 + this.n++ * .03, W = im.width, H = im.height, al = clamp(this.globalAlpha, 0, 1);
     [[0, 0], [0, 1], [1, 1], [1, 0]].forEach(([u, v], i) => {
       const X = dx + dw * u, Y = dy + dh * v, k = m.n * 4 + i;
@@ -344,7 +344,7 @@ const pen3 = {
 };
 const DOT3 = new Map(), dot3 = c => { if (!DOT3.has(c)) DOT3.set(c, paint3(1, 1, q => { q.fillStyle = c; q.fillRect(0, 0, 1, 1); })); return DOT3.get(c); };
 function batch3(im, add, flat) {
-  const N = 120, geo = new THREE.BufferGeometry(), A = (n) => new THREE.BufferAttribute(new Float32Array(N * 4 * n), n).setUsage(THREE.DynamicDrawUsage), p = A(3), u = A(2), c = A(4), f = A(3), ix = [];
+  const N = im === ART ? 400 : 120, geo = new THREE.BufferGeometry(), A = (n) => new THREE.BufferAttribute(new Float32Array(N * 4 * n), n).setUsage(THREE.DynamicDrawUsage), p = A(3), u = A(2), c = A(4), f = A(3), ix = [];
   for (let i = 0; i < N; i++) ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
   geo.setAttribute('position', p); geo.setAttribute('uv', u); geo.setAttribute('color', c); geo.setAttribute('foot', f); geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N * 12).map((_, i) => i % 3 === 1 ? 1 : 0), 3)); geo.setIndex(ix);
   const lit = !add && !flat, m = new THREE[lit ? 'MeshLambertMaterial' : 'MeshBasicMaterial']({map:spriteTex(im), vertexColors:true, side:THREE.DoubleSide, fog:false, ...(lit ? {alphaTest:.4, emissive:'#ffffff', emissiveMap:spriteTex(im), emissiveIntensity:.16} : {transparent:true, depthWrite:false, ...(add ? {blending:THREE.AdditiveBlending} : {})})});
@@ -352,7 +352,7 @@ function batch3(im, add, flat) {
   // 햇빛·그늘은 발이 닿은 곳을 기준으로 그림 전체에 한 번에 받음 (제 그림자에 얼룩지지 않게 해 쪽으로 10만큼 띄워서 잼)
   if (!flat) m.onBeforeCompile = s => { if (lit) FACE3(s); if (lit) s.vertexShader = 'attribute vec3 foot;\n' + s.vertexShader.replace('#include <shadowmap_vertex>', 'worldPosition = vec4(foot + vec3(-5.3, 8., 3.1), 1.);\n#include <shadowmap_vertex>'); s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 nq = projectionMatrix * vec4(mvPosition.xyz * (1. - 11. / -mvPosition.z), 1.); gl_Position.z = nq.z / nq.w * gl_Position.w;'); };
   const o = new THREE.Mesh(geo, m); o.frustumCulled = false; o.castShadow = o.receiveShadow = lit; W3.sc.add(o);
-  return {o, p, u, c, f, n:0};
+  return {o, p, u, c, f, N, n:0};
 }
 // 게임 좌표 ↔ 화면(g 좌표)
 function proj3(x, y, h = 0) { const v = W3.v.set(x, h, y).applyMatrix4(W3.cam.matrixWorldInverse), d = -v.z; v.applyMatrix4(W3.cam.projectionMatrix); return [(v.x + 1) / 2 * W3.w, (1 - v.y) / 2 * W3.h, W3.dist / d]; }

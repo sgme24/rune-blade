@@ -113,7 +113,7 @@ function update(dt) {
   En = En.filter(e => e.hp > 0);
   if (m.mobs && (st.spawn -= dt) <= 0) { st.spawn = 2; if (En.length < m.mobs.n) spawnMob(); }
 
-  for (const f of FX) { f.t -= dt; if (f.u) { by(f, () => f.u(f, dt)); if (MAPS[P.map] !== m) return; } } FX = FX.filter(f => f.t > 0);
+  for (const f of FX) { if (!f.px && PIX[f.k]) { f.px = 1; PIX[f.k](f); } f.t -= dt; if (f.u) { by(f, () => f.u(f, dt)); if (MAPS[P.map] !== m) return; } } FX = FX.filter(f => f.t > 0);
   for (const x of Tx) { x.t -= dt; x.y -= 18 * dt; } Tx = Tx.filter(x => x.t > 0);
 }
 
