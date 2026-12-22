@@ -8,6 +8,7 @@ const CLS = [
   {n:'오일러', main:'spi', str:2, def:2, spi:6, mode:'ranged', col:'#2ba', d:'원거리 · 공식대로 나가는 스킬'},
   {n:'아인슈타인', main:'spi', str:2, def:2, spi:6, mode:'ranged', col:'#e90', d:'원거리 · 시공간을 휘는 스킬'},
   {n:'천재공학자', main:'spi', str:2, def:1, spi:7, mode:'ranged', col:'#d72', d:'원거리 · 로봇을 거느림, 약한 몸'},
+  {n:'화학자', main:'spi', str:2, def:2, spi:6, mode:'ranged', col:'#7b3', d:'원거리 · 시약을 섞어 반응 폭발'},
 ];
 const HAIR = ['남', '여'];  // 캐릭터 모습 (예전 세이브의 머리색 값은 '남'으로 취급)
 const SLOTS = ['weapon', 'helm', 'armor', 'boots', 'neck', 'ring'];

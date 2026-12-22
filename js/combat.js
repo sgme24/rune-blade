@@ -42,7 +42,7 @@ function hit(e, d, kx, ky) {
   if (e.hp <= 0) return;
   if (e.ghost || e.psi > 0) { if (merc && merc.on) return; e = observe(e); if (!e) return; }
   if (merc && merc.on) d = Math.max(1, Math.round(d * MERC));
-  const S = stat(), crit = Math.random() < S.crit; d = Math.max(1, Math.round(d * (1 - .2 * gearLack()) * (guarded(e) ? .15 : 1)));
+  const S = stat(), crit = Math.random() < S.crit; d = Math.max(1, Math.round(d * (1 - .2 * gearLack()) * (guarded(e) ? .15 : 1) * (e.corr > 0 ? 1.2 : 1) * engMul(e)));
   if (crit) d = Math.round(d * S.critD);
   if (S.six === 1 || S.six === 6) setDot(e, 3, Math.max(1, Math.round(S.atk * .2)), S.six === 1 ? '#b0f040' : '#ff9040');  // 중독 / 화상
   if (S.six === 2) e.slow = 2;
@@ -50,7 +50,7 @@ function hit(e, d, kx, ky) {
   if (S.six === 8 && Math.random() < .25) { d += Math.round(S.atk * 1.5); P.mp = Math.min(S.mmp, P.mp + S.mmp * .02); if (FX.length < 200) tent(e.x + rnd(16) - 8, e.y + 4); }  // 심연의 촉수
   if (S.six === 9 && Math.random() < .25) { d += Math.round(S.atk * 1.9); if (FX.length < 200) FX.push({k:'pillar', x:e.x, y:e.y, c:'#ffe070', t:.4, max:.4}); }  // 천공의 빛기둥
   if (S.six === 11 && Math.random() < .3) { d += Math.round(S.atk * 2.4); if (FX.length < 200) FX.push({k:'boom', x:e.x + rnd(16) - 8, y:e.y - 14, r:13, t:.3, max:.3}); }  // 별의 폭발
-  P.hp = Math.min(S.mhp, P.hp + d * ((S.six === 4 ? .03 : S.six === 10 ? .02 : 0) + pas('leech') / 100));
+  P.hp = Math.min(S.mhp, P.hp + d * ((S.six === 4 ? .03 : S.six === 10 ? .02 : 0) + (pas('leech') + eng('leech')) / 100));
   e.hp -= d; if (!e.boss) e.t = .12; e.hAt = performance.now(); e.kx = kx; e.ky = ky; e.kd = e.boss ? 0 : crit ? 9 : 5;  // 맞은 반동 (그림만)
   st.hits++; st.hitT = 1.5;
   float(e.x + rnd(13) - 6, e.y - (e.boss ? 20 : 10) - rnd(6), d, merc && merc.on ? '#9fe8d0' : '#fd4', crit ? 12 : 9);  // 연타 숫자가 겹치지 않게 살짝 흩뿌림
@@ -82,7 +82,7 @@ function kill(e) {
   if (e.hb && En.some(o => o.hb && o !== e && o.hp > 0)) return msg('하나 남았다!');
   if (e.boss && MAPS[P.map].tower) return clearFloor(e);
   const t = MAPS[P.map].tier;
-  if (!e.sum) { const gd = e.boss ? 150 * (t + 1) * (/^[hmn]\d/.test(e.k) ? 1 : 2) : e.L * 2 + 3 + rnd(5); P.gold += gd; float(e.x, e.y + 6, `+${gd} 골드`, '#ffe066', 8); }  // 소환수는 골드 없음 (무한 벌이 방지)
+  if (!e.sum) { const gd = e.boss ? 150 * (t + 1) * (/^[hmn]\d/.test(e.k) ? 1 : 2) : e.L * 2 + 3 + rnd(5), ge = Math.round(gd * (1 + eng('gold') / 100)); P.gold += ge; float(e.x, e.y + 6, `+${ge} 골드`, '#ffe066', 8); }  // 소환수는 골드 없음 (무한 벌이 방지)
   if (e.boss) addBag(dropItem(t)); else if (!e.sum && Math.random() < .1) addBag(dropItem(t, SLOTS[rnd(6)]));
 
   if (e.boss) {
@@ -98,7 +98,7 @@ function explode(x, y, r, d) {
   for (const e of En) { const L = hyp(e.x - x, e.y - y) || 1; if (L < r + e.r) hit(e, d, (e.x - x) / L, (e.y - y) / L); }
 }
 function hurtPlayer(a) {
-  let d = Math.max(1, Math.round((a - stat().def * .5) * (st.guard > 0 ? .6 : 1) * (stat().six === 10 ? .75 : 1) * (1 + .3 * gearLack())));
+  let d = Math.max(1, Math.round((a - stat().def * .5) * (st.guard > 0 ? .6 : 1) * (stat().six === 10 ? .75 : 1) * (1 + .3 * gearLack()) * (1 + eng('cut') / 100)));
   if (st.shield > 0) { const b = Math.min(st.shield, d); st.shield -= b; d -= b; if (!d) { st.inv = .5; float(P.x, P.y - 14, '막음', '#80c0ff'); return; } }
   P.hp -= d; st.inv = .7; st.shake = .15; st.punch = .6; st.hAt = performance.now(); float(P.x, P.y - 14, d, '#f44'); sfx('hurt'); freeze = Math.max(freeze, .05);
   if (P.hp <= 0) {
@@ -112,9 +112,9 @@ function roll() {
   if (st.rollCd > 0) return;
   const dx = (keys.R ? 1 : 0) - (keys.L ? 1 : 0), dy = (keys.D ? 1 : 0) - (keys.U ? 1 : 0), L = hyp(dx, dy);
   [st.rx, st.ry] = L ? [dx / L, dy / L] : [st.fx, st.fy];
-  st.roll = ROLL.t; st.rollCd = ROLL.cd; st.inv = Math.max(st.inv, ROLL.t + .03); st.sw = st.atk = st.aimT = 0; sfx('roll');
+  st.roll = ROLL.t; st.rollCd = ROLL.cd * (1 + eng('roll') / 100); st.after = 2 + ROLL.t; st.inv = Math.max(st.inv, ROLL.t + .03); st.sw = st.atk = st.aimT = 0; sfx('roll');
 }
-const gainMp = w => { if (w.on) return; w.on = 1; const m = stat().mmp; P.mp = Math.min(m, P.mp + m * .012); };  // 평타가 맞으면 MP 회복 (한 번 휘두를 때 한 번만)
+const gainMp = w => { if (w.on) return; w.on = 1; const m = stat().mmp; P.mp = Math.min(m, P.mp + m * .012 * (1 + eng('mpr') / 100)); };  // 평타가 맞으면 MP 회복 (한 번 휘두를 때 한 번만)
 function attack() {
   if (st.cd > 0 || st.roll > 0) return;
   st.ci = st.ciT > 0 ? (st.ci + 1) % 4 : 0; st.ciT = .7;
@@ -132,7 +132,7 @@ function attack() {
     const v = mo.v || 140, eu = P.cls === 4, one = mo.shots.length < 2 && !mo.boom;
     if (eu && one) for (const s of [1, -1]) Sh.push({x:P.x, y:P.y - 3, vx:st.ax * v, vy:st.ay * v, d:Math.max(1, Math.round(dmg() / 2)), l:.8, mine:1, hs:[], sw, col:wcol(), dg:digit(), f:sinePath(9 * s, .09)});  // sin과 -sin 한 쌍
     else for (const o of mo.shots) Sh.push({x:P.x, y:P.y - 3, vx:Math.cos(a + o) * v * far, vy:Math.sin(a + o) * v * far, d:dmg(), l:.8, mine:1, hs:[], sw,
-      boom:mo.boom, arrow:P.cls === 3, f:P.cls === 5 && one ? sinePath(4, .25) : null, dg:eu && !mo.boom ? digit() : null, col:wcol()});
+      boom:mo.boom, fl:P.cls === 7, arrow:P.cls === 3, f:P.cls === 5 && one ? sinePath(4, .25) : null, dg:eu && !mo.boom ? digit() : null, col:wcol()});
   }
 }
 function segD(px, py, ax, ay, bx, by) {

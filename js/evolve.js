@@ -121,6 +121,14 @@ const EVO = [
       later(4.93, () => dust(6));
     }],
   ],
+  [
+    ['왕수', '산 웅덩이가 4초 동안 남아 녹임', c => { const [x, y] = aimSpot(60, 130); let n = .5; mathFx({x, y, t:4.3, c:'#a0f040', u:(f, dt) => { if (f.max - f.t > .3 && (n -= dt) <= 0) { n = .5; if (rnd(2)) pix('acid', x + rnd(30) - 15, y + rnd(16) - 4, {s:.4, t:1}); area(x, y, 36, () => c.d(.4), 0, e => dope(e, 'acid', c)); } }, dr:(f, now) => { if (f.max - f.t < .3) return; const a = Math.min(1, f.t * 2); for (let i = 0; i < 26; i++) { const r = 34 * Math.sqrt(hs(i, 1, 6)), q = i * 2.4; tile2(x + Math.cos(q) * r, y + Math.sin(q) * r, 13, i % 4 ? '#5cb820' : '#d0ff70', a * (.28 + .12 * Math.sin(now / 200 + i))); } }}); }],
+    ['초강염기', '잠시 뒤 세 병을 더 던짐', c => later(.3, () => CHEM.base(c))],
+    ['백금 촉매', '켜는 순간 둘레의 적이 모두 반응', c => { for (const e of foes(P.x, P.y, 110)) { e.el = null; e.rx = .6; REACT['acid-base'](e, c, 1); } }],
+    ['테르밋', '남은 분말에 불이 붙어 폭발(3배)', c => { const x = P.x + Math.cos(c.a) * 46, y = P.y + Math.sin(c.a) * 46; later(.75, () => { pix('fpillar', x, y + 6, {s:.6, t:1.1}); explode(x, y, 48, c.d(3)); }); }],
+    ['방탄 섬유', '끝날 때 사슬이 조여 터짐(4배)', c => { const [x, y] = aimSpot(60, 130); later(3.3, () => { pix('plasma', x, y - 6, {s:.9, t:.9, c:'#60ffd0'}); ringFx(x, y, 62, '#60ffd0', .5); area(x, y, 66, () => c.d(4), .4); }); }],
+    ['초우라늄 원소', '무거운 원소가 붕괴해 한 번 더(8배)', c => { const [x, y] = aimSpot(60, 130); for (let i = 0; i < 4; i++) later(3 + i * .15, () => ringFx(x, y, 30 + i * 16, '#80ff60', .4)); later(3.7, () => { st.flash = .3; st.shake = .4; sfx('boom'); pix('dark', x, y + 20, {s:.8, t:1.4}); pix('plasma', x, y - 6, {s:1.6, t:1, c:'#80ff60'}); area(x, y, 115, () => c.d(8), .5); }); }],
+  ],
 ];
 const evolved = i => i < 6 && P.sk[i] >= SKMAX, skName = i => evolved(i) ? EVO[P.cls][i][0] : mySkills()[i].n;
 EVO.forEach((l, c) => l.forEach((e, i) => { e[1] = times(e[1], bal(i, c, true)); }));

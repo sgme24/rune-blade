@@ -87,6 +87,14 @@ const SKILLS = [
     {n:'유도 미사일', ic:'미', m:.75, d:'표적을 쫓아가 터지는 미사일 8발', f:c => ENGINEER.missiles(c, 8)},
     {n:'군단 소집', ic:'군', m:.9, d:'로봇 12대가 한 적을 집중 공격', f:c => ENGINEER.legion(c)},
   ],
+  [ // 화학자: 산·염기·금속을 번갈아 묻히면 반응이 일어남 (내용은 chemist.js)
+    {n:'염산 투척', ic:'산', m:2, eq:'HCl → H⁺ + Cl⁻', d:'산을 묻힘. 염기와 만나면 폭발', f:c => CHEM.acid(c)},
+    {n:'강염기 플라스크', ic:'염', m:.9, eq:'NaOH → Na⁺ + OH⁻', d:'세 병. 염기를 묻히고 둔화', f:c => CHEM.base(c)},
+    {n:'촉매', ic:'촉', buff:10, eq:'k = A·e^(−Eₐ/RT)', d:'공격 +30%, 반응 피해 +40%', f:c => CHEM.cat(c)},
+    {n:'금속 분말', ic:'금', m:.65, eq:'Al → Al³⁺ + 3e⁻', d:'5번 뿜음. 산과 부식, 염기와 연쇄', f:c => CHEM.metal(c)},
+    {n:'중합 반응', ic:'중', m:.75, eq:'n CH₂=CH₂ → (CH₂–CH₂)ₙ', d:'고분자 사슬로 적을 모아 묶음', f:c => CHEM.poly(c)},
+    {n:'주기율표', ic:'주', m:.55, eq:'Z = 1, 2, 3 … 118', d:'원소가 쏟아진 뒤 대폭발(7배)', f:c => CHEM.table(c)},
+  ],
 ];
 // 패시브 (트리 6~11번 칸, Lv5까지): 종류 → [이름, 1레벨당 수치, 단위]
 const PASK = {atk:['공격력', 3, '%'], crit:['치명타', 2, '%'], hp:['최대 HP', 4, '%'], def:['방어력', 5, '%'], spd:['속도', 2, ''], cd:['스킬 대기', -3, '%'], mp:['최대 MP', 8, '%'], leech:['피해 흡혈', .5, '%'], skd:['스킬 피해', 4, '%']};
@@ -98,6 +106,7 @@ const PASK = {atk:['공격력', 3, '%'], crit:['치명타', 2, '%'], hp:['최대
   ['공리의 힘:atk', '수학적 직관:crit', '무한급수:mp', '미적분:skd', '위상 방패:def', '암산:cd'],
   ['광속 불변:atk', '사고 실험:crit', '우주 상수:mp', '통일장 이론:skd', '관성:def', '상대성:cd'],
   ['동력로 출력:atk', '조준 보정:crit', '예비 배터리:mp', '로봇 공학:skd', '합금 장갑:def', '빠른 재장전:cd'],
+  ['고농도:atk', '정밀 계량:crit', '증류:mp', '반응 수율:skd', '실험복:def', '예비 시약:cd'],
 ].forEach((l, c) => l.forEach(x => { const [n, pk] = x.split(':'); SKILLS[c].push({n, pk, d:'패시브 (항상 적용)'}); }));
 // 직업 밸런스: 스킬마다의 피해 배수(액티브 6개) + 마지막은 진화했을 때 직업 전체에 더 곱하는 배수. 화면의 배율·"n배" 설명에도 같이 적용됨
 const BAL = [
@@ -108,6 +117,7 @@ const BAL = [
   [1, 1, 1, 1, 1, 1, 1],
   [1, .85, 1, 1.2, 1.4, 1.3, 1],
   [1, 1, 1, 1, 1, 1, 1],
+  [1, 1, 1, 1, 1, 1, 1],
 ];
 const bal = (i, c = P.cls, evo = evolved(i)) => i > 5 ? 1 : BAL[c][i] * (evo ? BAL[c][6] : 1);
 const times = (s, q) => s.replace(/(\d+)배/g, (_, n) => Math.round(n * q) + '배');
@@ -117,7 +127,7 @@ const skMax = i => i < 6 ? SKMAX : 5;
 const pas = k => { const i = mySkills().findIndex(s => s.pk === k); return i < 0 ? 0 : PASK[k][1] * P.sk[i]; };
 function meteor(x, y, r, d) { FX.push({k:'meteor', x, y, r, t:.45, max:.45}); later(.45, () => { explode(x, y, r, d); pix('mete', x, y + 4, {s:r / 45, t:1.2}); }); }
 
-const mySkills = () => SKILLS[P.cls], mpCost = (i, r = P.sk[i] || 1) => Math.round(SKMP[i] * (1 + .2 * (r - 1)));  // 스킬 레벨만큼 세지고 MP도 더 듦 (Lv10이면 2.8배)
+const mySkills = () => SKILLS[P.cls], mpCost = (i, r = P.sk[i] || 1) => Math.round(SKMP[i] * (1 + .2 * (r - 1)) * (1 + eng('mpc') / 100));  // 스킬 레벨만큼 세지고 MP도 더 듦 (Lv10이면 2.8배)
 function useSkill(slot) {
   const i = P.sl[slot], sk = mySkills()[i], S = stat();
   if (!P.sk[i]) return msg(`${sk.n}: 메뉴 → 스킬트리에서 먼저 배우자`);
@@ -125,8 +135,8 @@ function useSkill(slot) {
   if (P.mp < mpCost(i)) { st.noMp = performance.now(); return msg('MP가 부족하다! 평타를 맞히면 회복된다'); }
   FX.push({k:'circle', x:P.x, y:P.y, r:i === 5 ? 60 : 26, c:CCOL[P.cls], t:i === 5 ? 1.4 : .6, max:i === 5 ? 1.4 : .6}); burst(P.x, P.y, CCOL[P.cls], i === 5 ? 24 : 8, 60, -50);
   if (i === 5) { st.dark = 2; st.flash = .3; st.shake = .3; st.ult = {n:skName(i), t:.9}; }  // 궁극기 연출
-  P.mp -= mpCost(i); st.skAt = performance.now(); st.scd[i] = sk.cd * (S.six === 5 ? .7 : 1) * S.cdr * (1 + pas('cd') / 100); sfx('skill');
-  const t = skMul(P.sk[i]), pow = S.pow * t * (1 + pas('skd') / 100);
+  P.mp -= mpCost(i); st.skAt = performance.now(); st.scd[i] = sk.cd * (S.six === 5 ? .7 : 1) * S.cdr * (1 + (pas('cd') + eng('cd')) / 100); sfx('skill');
+  const t = skMul(P.sk[i]), pow = S.pow * t * (1 + (pas('skd') + eng('skd')) / 100);
   const evo = evolved(i), c = {t, evo, x:P.x, y:P.y, a:aim(P.cls < 2 ? 70 : range()), d:m => Math.max(1, Math.round(pow * m * bal(i) * (.9 + Math.random() * .2)))};
   if (evo) { FX.push({k:'circle', x:P.x, y:P.y, r:i === 5 ? 84 : 42, c:'#ffe070', t:.8, max:.8}); ringFx(P.x, P.y, 48, '#fff0a0', .5); burst(P.x, P.y, '#ffe070', 14, 90, -60); float(P.x, P.y - (sk.eq ? 44 : 32), skName(i) + '!', '#ffe070', 12); }  // 진화한 기술은 금빛
   if (sk.eq) { float(P.x, P.y - 30, sk.eq, '#d0fff0', 12); Tx.at(-1).t = 1.4; }

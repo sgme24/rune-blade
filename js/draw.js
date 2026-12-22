@@ -21,10 +21,11 @@ function mbtn(n, x, y, w, f, c = '#2b6ea8', h = 13) {
 const fullBtn = (x, y) => { if (!TOUCH && document.fullscreenEnabled) mbtn(document.fullscreenElement ? '창으로' : '전체화면', x, y, 44, fullTgl, '#123a5c'); };
 function panel(x, y, w, h) { g.fillStyle = '#0d2b4dee'; g.fillRect(x, y, w, h); g.strokeStyle = '#7fd4ff'; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, w - 1, h - 1); }
 
-const heroKey = p => 'c_' + ['warrior', 'ninja', 'mage', 'ranger', 'euler', 'einstein', 'engineer'][p.cls] + (p.hair === '여' ? '_f' : '_m');
-const HELD = ['sword', 'sword', 'staff', 'bow', 'staff', 'staff', 'palm'];
+const heroKey = p => 'c_' + ['warrior', 'ninja', 'mage', 'ranger', 'euler', 'einstein', 'engineer', 'chemist'][p.cls] + (p.hair === '여' ? '_f' : '_m');
+const HELD = ['sword', 'sword', 'staff', 'bow', 'staff', 'staff', 'palm', 'flask'];
 function drawWeapon(x, y, o, side, back, flip, s) {
   if (o.w === 'palm') { if (o.swing) { const L = hyp(o.fx, o.fy) || 1; glow(x + o.fx / L * 9 * s, y - 3 * s + o.fy / L * 5 * s, 10 * s, o.wc, 1 - o.p * .6); } return; }  // 손바닥에서 나가는 빛
+  if (o.w === 'flask') { const l = flip || back ? -1 : 1, q = o.swing ? o.p : 0; return flaskAt(x + (l * 6 + o.fx * 6 * q) * s, y + (1 - 9 * Math.sin(q * 3.14)) * s, l * .2 + q * 2, o.wc, .75 * s); }
   const a = Math.atan2(o.fy, o.fx), sword = o.w === 'sword';
   let ang, px, py;
   if (o.w === 'bow') {
@@ -60,7 +61,7 @@ function drawHero(x, y, o) {
   cell(o.k, o.walk ? [0, 1, 2, 1][(performance.now() / 110 | 0) % 4] : 1, back ? 0 : side ? (flip ? 3 : 1) : 2, 16, 18, x - 8 * s, y - 13 * s, s);
   if (o.w && !back) drawWeapon(x, y, wo, side, back, flip, s);
 }
-const CCOL = ['#ff9a30', '#a050ff', '#4a90ff', '#50e080', '#40e8d0', '#ffb040', '#ff8a30'];  // 직업별 기운 색
+const CCOL = ['#ff9a30', '#a050ff', '#4a90ff', '#50e080', '#40e8d0', '#ffb040', '#ff8a30', '#a0f040'];  // 직업별 기운 색
 const heroLook = () => {
   const w = P.eq.weapon, held = HELD[P.cls];
   return {k:heroKey(P), fx:st.aimT > 0 ? st.ax : st.fx, fy:st.aimT > 0 ? st.ay : st.fy, w:held, wt:w ? w.t + 1 : 0, up:w ? w.up : 0, wc:held === 'sword' ? wcol() : w ? icol(w) : '#998877', wood:w && w.t >= 0 ? icol(w) : '#8a5a2e', big:P.cls === 0,
@@ -234,6 +235,7 @@ function drawShot(s, cx, cy) {
   const x = s.x - cx, y = s.y - cy, rot = Math.atan2(s.vy, s.vx), t = performance.now() / 70 % 4, ux = Math.cos(rot), uy = Math.sin(rot);
   for (let i = 1; i < 5; i++) glow(x - ux * i * 5, y - uy * i * 5, 7 - i, s.col, .8 - i * .17);
   if (s.dg != null) { glow(x, y, 11, s.col, .9); return blit(DIG[s.dg], {a:'#ffffff', b:shade(s.col, 1.5), c:s.col}, x - 2.5, y - 3.5); }  // 오일러의 숫자탄
+  if (s.fl) { glow(x, y, 9, s.col, .7); return flaskAt(x, y, t * 1.57, s.col, s.boom ? 1.2 : .85); }
   if (s.arrow) { const ice = s.col === '#a0e8ff'; return cel(ice ? 'f_isp' : P.cls === 1 ? 'f_kunai' : 'f_arrow', ice ? t : 0, x, y, {rot, s:ice ? 1.4 : 1}); }
   if (s.mine) return cel(s.boom ? 'f_fire' : 'f_orb', t, x, y, {rot:rot - (s.boom ? 0 : Math.PI / 2), s:s.big ? 1.6 : 1});
   glow(x, y, 12, s.col, .8); const X = Math.round(x), Y = Math.round(y); disc(g, X, Y, 7, '#1a0410'); disc(g, X, Y, 5, s.col); disc(g, X, Y, 2 + (t & 1), '#ffffff');  // 보스 탄: 색으로 구분
@@ -305,15 +307,15 @@ function drawHud(S, now) {
 function drawMenu(S) {
   frame(VW - 240 >> 1, VH - 160 >> 1);
   panel(8, 6, 224, 148);
-  TABS.forEach((t, i) => { g.fillStyle = i === st.tab ? '#2b6ea8' : '#123a5c'; g.fillRect(10 + i * 41, 8, 39, 13); tx(t, 29 + i * 41, 18, i === st.tab ? '#fff' : '#8ab', 9, 'center'); hot(t, 10 + i * 41, 6, 41, 16, () => { st.tab = i; st.cur = 0; st.toast = st.bind = null; sfx('sel'); }); });
+  TABS.forEach((t, i) => { g.fillStyle = i === st.tab ? '#2b6ea8' : '#123a5c'; g.fillRect(10 + i * 41, 8, 39, 13); tx(t, 29 + i * 41, 18, i === st.tab ? '#fff' : '#8ab', 9, 'center'); hot(t, 10 + i * 41, 6, 41, 16, () => { st.tab = i; st.cur = 0; st.eng = null; st.toast = st.bind = null; sfx('sel'); }); });
   mbtn('X', 216, 8, 14, () => press('M'), '#7a3030', 13);
   if (st.tab === 2) return drawTree();
-  tx(['Lv' + P.lv + '   남은 포인트: ' + P.pts, S.cnt.map((c, i) => c > 1 ? `${SETS[i].n} ${c}/6` : '').filter(x => x).join(' · ') || '세트 없음', '', '퀘스트', TOUCH ? '설정' : '조작 키'][st.tab], 14, 32, '#8df', 8);
+  tx(['Lv' + P.lv + '   남은 포인트: ' + P.pts, S.cnt.map((c, i) => c > 1 ? `${SETS[i].n} ${c}/6` : '').filter(x => x).join(' · ') || '세트 없음', st.eng ? `${SLOTN[st.eng]} 각인 · 하나만` : '', '퀘스트', TOUCH ? '설정' : '조작 키'][st.tab], 14, 32, '#8df', 8);
   const R = rows(), top = st.top = clamp(clamp(st.top || 0, st.cur - 7, st.cur), 0, Math.max(0, R.length - 8));
   R.slice(top, top + 8).forEach((r, j) => {
     const i = top + j, y = 46 + j * 11;
     if (i === st.cur) { g.fillStyle = '#2b6ea888'; g.fillRect(12, y - 9, 216, 11); }
-    tx(r.s, 16, y, r.c || '#fff', 9); if (r.v) tx(r.v, 150, y, '#ffe080', 9, 'center');
+    tx(r.s, 16, y, r.c || '#fff', 9); if (r.v) tx(r.v, 150, y, '#ffe080', 9, 'center'); if (r.e) tx(r.e, 226, y, '#ffb0ff', 8, 'right');
     hot('row' + i, 12, y - 9, 216, 11, () => { st.cur = i; st.toast = st.bind = null; st.tab === 4 || r.go ? press('A') : sfx('sel'); });
     if (r.plus) mbtn('+', 100, y - 9, 15, () => { st.cur = i; press('A'); }, undefined, 11);
   });
@@ -324,12 +326,14 @@ function drawMenu(S) {
   g.fillStyle = '#0006'; g.fillRect(12, 131, 216, 21);
   tx(st.toast ? st.toast.s : r ? r.d || (r.it ? itemD(r.it) + (upShard(r.it) && r.it.up < maxUp() ? ` · 강화 ${upCost(r.it)}골드` : '') : '') : '', 16, 139, st.toast ? '#9f9' : '#ff8', 8);
   const it = st.tab === 1 && r && r.it;
-  if (st.tab === 1) tx((P.bossDead ? `파편 ${P.shard} · ` : '') + `${P.gold} 골드`, 226, 32, '#ffe066', 8, 'right');
+  if (st.tab === 1) tx((P.rune || st.eng ? `각인석 ${P.rune} · ` : '') + (P.bossDead ? `파편 ${P.shard} · ` : '') + `${P.gold} 골드`, 226, 32, '#ffe066', 8, 'right');
   const K = s => TOUCH ? '' : ' ' + s;
-  if (it) { mbtn((r.q ? '장착' : '해제') + K('J'), 13, 141, 36, () => press('A')); mbtn(it.up < maxUp() ? upShard(it) ? `강화${K('K')} (파편 ${upShard(it)})` : `강화${K('K')} ${upCost(it)} (${RATE[it.up] * 100 | 0}%)` : '최대강화', 51, 141, 96, () => press('K'), '#2f7a50'); if (r.q) mbtn(`판매${K('Q')} ${price(it)}`, 149, 141, 78, () => press('Q'), '#8a5a20'); }
+  if (st.tab === 1 && r && r.slot) mbtn('각인' + K('Q'), 149, 141, 78, () => press('Q'), '#7a3a8a');
+  if (it) { mbtn((r.slot ? '해제' : '장착') + K('J'), 13, 141, 36, () => press('A')); mbtn(it.up < maxUp() ? upShard(it) ? `강화${K('K')} (파편 ${upShard(it)})` : `강화${K('K')} ${upCost(it)} (${RATE[it.up] * 100 | 0}%)` : '최대강화', 51, 141, 96, () => press('K'), '#2f7a50'); if (!r.slot) mbtn(`판매${K('Q')} ${price(it)}`, 149, 141, 78, () => press('Q'), '#8a5a20'); }
+  else if (r && r.eng) mbtn(`새기기${K('J')} (각인석 ${r.eng})`, 13, 141, 110, () => press('A'), '#7a3a8a');
   else tx(st.tab === 0 ? '+ 를 누르면 포인트 투자' : st.tab === 4 ? st.bind ? '새 키나 마우스 버튼을 누르세요 (Esc: 취소)' : TOUCH ? '줄을 누르면 실행' : '줄을 누르고 새 키를 누르세요' : '', 16, 151, st.bind ? '#ffe080' : '#aaa', 8);
 }
-const LEAF = ['#d8502c', '#9458d8', '#3a88e0', '#4cae3c', '#2cb0a0', '#d89830', '#4870c8'], TW = 216, TH = 236, TV = 104;  // 직업별 잎 색, 나무 그림 크기, 보이는 높이
+const LEAF = ['#d8502c', '#9458d8', '#3a88e0', '#4cae3c', '#2cb0a0', '#d89830', '#4870c8', '#74b030'], TW = 216, TH = 236, TV = 104;  // 직업별 잎 색, 나무 그림 크기, 보이는 높이
 const LIMB = SKREQ.map((l, i) => {  // 부모 칸에서 옆으로 뻗었다가 위로 휘는 가지: p(0~1) → 점
   if (!l.length) return null;
   const [x0, y0] = TPOS[l[0]], [x1, y1] = TPOS[i], bx = x0 + (x1 - x0) * .75, by = y0 + (y1 - y0) * .3;
@@ -435,7 +439,7 @@ function drawTitle(now) {
   tx('RUNE BLADE', 120, 34, '#7fd4ff', 28, 'center'); tx('피처폰 감성 액션 RPG', 120, 48, '#fff', 9, 'center');
   hx = VW - 240 >> 1; hy = VH - 160 >> 1;
   const list = st.pick ? CLS.map(c => c.n) : SAVES.map((d, i) => `${i + 1}. ` + (d ? `${CLS[d.cls].n} Lv${d.lv}` : '새 캐릭터')), sel = st.pick ? null : SAVES[st.tc];
-  list.forEach((o, i) => { tx((st.tc === i ? '▶ ' : '   ') + o, 24, 71 + i * 13, st.tc === i ? '#ff8' : '#aaa', 10); hot('title' + i, 18, 61 + i * 13, 96, 13, () => { st.tc = i; st.del = null; sfx('sel'); }); });
+  const lh = list.length > 7 ? 12 : 13; list.forEach((o, i) => { tx((st.tc === i ? '▶ ' : '   ') + o, 24, 71 + i * lh, st.tc === i ? '#ff8' : '#aaa', 10); hot('title' + i, 18, 61 + i * lh, 96, lh, () => { st.tc = i; st.del = null; sfx('sel'); }); });
   if (st.pick) {
     const c = CLS[st.tc];
     drawHero(170, 104, {k:heroKey({cls:st.tc, hair:HAIR[st.hc]}), fy:1, walk:1, w:HELD[st.tc], wc:'#ccccdd', wt:3, big:!st.tc, wood:'#a87038', s:3});
@@ -534,7 +538,7 @@ function draw(now) {
   } else { Sh.forEach(s => s.mine && shots(s)); mine.forEach(draws); }
   foeInk = 1; for (const f of FX) if (f.who === 'foe') draws(f); foeInk = 0;
   Sh.forEach(s => s.mine || shots(s));
-  for (const e of En) if (e.eq) drawEq(e, now);
+  for (const e of En) { if (e.eq) drawEq(e, now); if (e.el || e.corr > 0) drawEl(e); }
   if (m.dark && !d3) {  // 동굴: 주인공 주변만 밝게
     const gr = g.createRadialGradient(P.x - cx, P.y - cy, 24, P.x - cx, P.y - cy, 120);
     if (gr) { gr.addColorStop(0, '#00000000'); gr.addColorStop(1, '#000000e6'); g.fillStyle = gr; g.fillRect(0, 0, WW, WH); }

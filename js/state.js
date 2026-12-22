@@ -10,7 +10,7 @@ let slot = (() => { try { return clamp(localStorage.getItem('xion-slot') | 0, 0,
 const save = () => { SAVES[slot] = P; store(SLOTK[slot], JSON.stringify(P)); store('xion-slot', slot); };
 const titleSt = () => SAVES.some(d => d) ? {tc:slot, hc:0} : {pick:1, tc:0, hc:0};  // pick: 새 캐릭터의 직업 고르기
 st = titleSt();
-const newSt = () => ({fx:0, fy:1, walk:0, cd:0, ci:0, ciT:0, sw:0, inv:0, scd:Array(6).fill(0), buff:0, guard:0, focus:0, swift:0, shield:0, shT:0, hits:0, hitT:0, shake:0, dark:0, flash:0, ult:null, cam:0, ax:0, ay:1, aimT:0, drag:null, fade:0, atk:0, roll:0, rollCd:0, fly:0, bots:[], rx:0, ry:0, dust:0, punch:0, kick:[0, 0],
+const newSt = () => ({fx:0, fy:1, walk:0, cd:0, ci:0, ciT:0, sw:0, inv:0, scd:Array(6).fill(0), buff:0, guard:0, focus:0, swift:0, shield:0, shT:0, hits:0, hitT:0, shake:0, dark:0, flash:0, ult:null, cam:0, ax:0, ay:1, aimT:0, drag:null, fade:0, atk:0, roll:0, rollCd:0, fly:0, bots:[], rx:0, ry:0, after:0, dust:0, punch:0, kick:[0, 0],
   pend:[], toast:null, banner:null, talk:null, mini:0, tab:0, cur:0, spawn:0});
 
 const tileAt = (x, y) => (MAPS[P.map].m[y / TS | 0] || '')[x / TS | 0];
@@ -31,12 +31,12 @@ function stat() {
   const mag = CLS[P.cls].main === 'spi', tank = P.cls === 0;
   let atk = Math.round(2 + (mag ? P.spi * 2 + P.str * .8 : P.str * 2) + (tank ? P.def * .6 : 0) + sum('atk'));
   if (st.buff > 0) atk = Math.round(atk * (P.cls === 4 ? Math.exp(.06 * Math.min(10, st.expo - st.buff)) : 1.3));  // 오일러는 e^0.06t로 점점 세짐
-  atk = Math.round(atk * (1 + pas('atk') / 100));
+  atk = Math.round(atk * (1 + (pas('atk') + eng('atk')) / 100));
   const def = Math.round((P.def + sum('def')) * (1 + pas('def') / 100));
   let mhp = 30 + P.lv * 6 + P.def * 3 + sum('hp');
   if (P.lv >= 5) mhp = Math.round(mhp * 1.2);  // 예전 공통 지속 스킬 몫을 기본 성장으로
-  mhp = Math.round(mhp * (1 + pas('hp') / 100) * (P.cls === 6 ? .85 : 1));  // 천재공학자는 몸이 약한 대신 로봇이 막아 줌
-  return {atk, pow:atk + P.spi * (mag ? .25 : 1), cdr:mag ? 1 : 1 / (1 + P.spi * .008), critD:1.8 + (mag ? P.str * .005 : 0), def, mhp, mmp:Math.round((40 + P.spi * 2 + P.lv * 3) * (1 + pas('mp') / 100)), spd:55 + pas('spd') + sum('spd') + (P.cls === 1 ? 15 : 0) + (st.swift > 0 ? 15 : 0), cnt, six, crit:(six === 3 ? .25 : .12) + (mag ? P.str * .004 : 0) + pas('crit') / 100 + (st.focus > 0 ? .4 : 0)};
+  mhp = Math.round(mhp * (1 + (pas('hp') + eng('hp')) / 100) * (P.cls === 6 ? .85 : 1));  // 천재공학자는 몸이 약한 대신 로봇이 막아 줌
+  return {atk, pow:atk + P.spi * (mag ? .25 : 1), cdr:mag ? 1 : 1 / (1 + P.spi * .008), critD:1.8 + (mag ? P.str * .005 : 0) + eng('critD') / 100, def, mhp, mmp:Math.round((40 + P.spi * 2 + P.lv * 3) * (1 + pas('mp') / 100)), spd:55 + pas('spd') + eng('spd') + sum('spd') + (P.cls === 1 ? 15 : 0) + (st.swift > 0 ? 15 : 0), cnt, six, crit:(six === 3 ? .25 : .12) + (mag ? P.str * .004 : 0) + (pas('crit') + eng('crit')) / 100 + (st.focus > 0 ? .4 : 0)};
 }
 
 const statD = k => {
@@ -56,7 +56,7 @@ function resetStats() {
 }
 
 function mkItem(slot, t, cls = P.cls) {
-  const k = t < 0 ? 1 : 2, L = 6 * (t + 1), base = {weapon:['대검','단검','지팡이','활','컴퍼스','만년필','건틀릿'][cls], helm:'투구', armor:'갑옷', boots:'장화', neck:'목걸이', ring:'반지'}[slot];
+  const k = t < 0 ? 1 : 2, L = 6 * (t + 1), base = {weapon:['대검','단검','지팡이','활','컴퍼스','만년필','건틀릿','플라스크'][cls], helm:'투구', armor:'갑옷', boots:'장화', neck:'목걸이', ring:'반지'}[slot];
   return {slot, t, up:0, name:(t < 0 ? '낡은 ' : SETS[t].n + ' ') + base,
     ...{weapon:{atk:(cls < 2 ? 3 : 2) * k + L}, helm:{def:k + (t + 1), hp:5 * k + L}, armor:{def:2 * k + (L >> 1), hp:5 * k}, boots:{def:k + (t + 1), spd:4 * k}, neck:{hp:10 * k + L * 2}, ring:{atk:k * (t + 2) >> 1, def:k * (t + 2) >> 1}}[slot]};
 }
@@ -101,7 +101,7 @@ function newGame(ci, hair) {
   const c = CLS[ci];
   P = {cls:ci, hair, lv:1, xp:0, pts:0, str:c.str, def:c.def, spi:c.spi, hp:1, mp:1,
        eq:{weapon:null, helm:null, armor:null, boots:null, neck:null, ring:null}, bag:[],
-       q:0, qa:0, qn:0, bossDead:0, bosses:{}, home:'village', hubs:[], v:3, lab:1, rs:0, qr:1, gold:0, tw:0, shard:0, map:'village', x:0, y:0};
+       q:0, qa:0, qn:0, bossDead:0, bosses:{}, home:'village', hubs:[], v:3, lab:1, rs:0, qr:1, gold:0, tw:0, shard:0, rune:0, eng:{}, map:'village', x:0, y:0};
   P.eq.weapon = mkItem('weapon', -1); P.eq.helm = mkItem('helm', -1); P.bag.push(mkItem('ring', -1));
   initSkills(P); st = newSt();
   const S = stat(); P.hp = S.mhp; P.mp = S.mmp;
@@ -134,7 +134,7 @@ function enterMap(id) {
 }
 function mkMon(k, L, x, y) {
   const b = MON[k], f = 1 + .35 * (L - 1), hp = Math.round(b.hp * f);
-  return {...b, k, L, x, y, hp, mh:hp, atk:b.atk + L, xp:b.xp + L * 2, t:0, cd:0, slow:0, sc:2, pi:0, r:b.boss ? 7 * b.scale : 7, wt:0, wx:0, wy:0};
+  return {...b, k, L, x, y, hp, mh:hp, atk:b.atk + L, xp:b.xp + L * 2, t:0, cd:0, slow:0, sc:2, pi:0, r:b.boss ? 7 * b.scale : 7, wt:0, wx:0, wy:0, rx:0, corr:0};
 }
 function spawnMob() {
   const m = MAPS[P.map];
