@@ -2,13 +2,13 @@
 // ---------- 친구와 같이 하기 ----------
 // 방장(host)이 보스의 체력·위치·기술 순서를 정하고, 손님은 같은 기술을 자기 화면에서 실행함 → 피했는지는 각자 기기에서 판정 (지연 때문에 맞는 일이 없음)
 // 친구 캐릭터는 용병처럼 P·st를 바꿔 끼워 그리고, 기술도 다시 실행해 이펙트만 보여 줌 (피해는 0. 진짜 피해는 그 친구 기기가 계산해 방장에게 보냄)
-// 모두 방장하고만 이어짐. 소환된 졸개는 각자 것이라 서로 안 보임
+// 모두 방장하고만 이어짐. 보스가 부른 졸개는 각자 것이라 서로 안 보임 (로봇은 보임)
 const NETV = 1, NETMAX = 4, DOWN = 12;
 let net = null, allies = [];  // net: {host, peer, code, conns:[{c, id, at, got}], on 전투 중, seq 전투 번호, low 보상만 조금}
 let invite = (() => { try { const c = new URLSearchParams(location.search).get('room'); return /^\d{6}$/.test(c) ? c : null; } catch (e) { return null; } })();
 const num = v => Number.isFinite(v) ? v : 0, guest = () => !!net && !!net.on && !net.host;
 const NKEY = ['cls', 'hair', 'lv', 'str', 'def', 'spi', 'eq', 'eng', 'sk', 'sl', 'jt', 'jb'];
-const sheet = () => Object.fromEntries(NKEY.map(k => [k, P[k]]));
+const sheet = (p = P, s = st) => ({...Object.fromEntries(NKEY.map(k => [k, p[k]])), bots:s.bots.map(b => [b.k, b.t, b.s, b.a, b.bomb ? 1 : 0])});  // 데리고 들어온 로봇도 함께
 function mkAlly(id, d) {  // 남이 보낸 값이라 그림이나 계산이 멈출 만한 것은 걸러 냄
   const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
   if (!d || !int(d.cls, 0, CLS.length - 1) || !HAIR.includes(d.hair) || !int(d.jt, 0, 3) || !int(d.jb, 0, 1) || !['lv', 'str', 'def', 'spi'].every(k => int(d[k], 0, 1e6)) || !Array.isArray(d.sk) || !Array.isArray(d.sl) || !d.eq || typeof d.eq !== 'object') return null;
@@ -16,6 +16,7 @@ function mkAlly(id, d) {  // 남이 보낸 값이라 그림이나 계산이 멈�
   const eng = {}; for (const s of SLOTS) { const v = d.eng && d.eng[s]; if (Array.isArray(v) && Object.hasOwn(ENG[s], v[0]) && int(v[1], 1, 5)) eng[s] = [v[0], v[1]]; }
   const p = {cls:d.cls, hair:d.hair, lv:d.lv, str:d.str, def:d.def, spi:d.spi, jt:d.jt, jb:d.jb, eq, eng, sk:Array.from({length:n}, (_, i) => int(d.sk[i], 0, 10) ? d.sk[i] : 0), sl:d.sl.filter(i => int(i, 0, n - 1)).slice(0, 4), bosses:{}, bag:[], hubs:[], tr:1, hp:1e9, mp:1e9, map:P.map, x:P.x, y:P.y};
   const o = allies.find(a => a.id === id), a = {id, P:p, st:newSt(), n:`${jobN(p)} Lv${p.lv}`, lean:0, net:1, tx:P.x, ty:P.y, h:1, seq:-1};
+  for (const b of Array.isArray(d.bots) ? d.bots.slice(0, 5) : []) if (Array.isArray(b) && Object.hasOwn(BOTCAP, b[0])) a.st.bots.push({k:b[0], x:p.x, y:p.y, t:clamp(num(b[1]), 0, BOTT), s:clamp(num(b[2]), 1, 2), a:num(b[3]), cd:.3, fx:1, d:() => 1, ...b[4] && {bomb:() => 1}});
   if (o) { Object.assign(a, {tx:o.tx, ty:o.ty, h:o.h, seq:o.seq}); a.P.x = o.P.x; a.P.y = o.P.y; allies[allies.indexOf(o)] = a; } else allies.push(a);
   return a;
 }
@@ -77,7 +78,7 @@ function hostGot(o, d) {
     if (!net.conns.includes(o) && net.conns.length >= NETMAX - 1) { netTo(o, {t:'no', s:'방이 가득 찼다'}); return; }
     const a = mkAlly(o.id, d.P); if (!a) { netTo(o, {t:'no', s:'캐릭터 정보를 읽지 못했다'}); return; }
     if (!net.conns.includes(o)) net.conns.push(o); msg(`${a.n}님이 들어왔다!`); sfx('item');
-    netTo(o, {t:'in', l:[['host', sheet()], ...allies.filter(q => q !== a).map(q => [q.id, Object.fromEntries(NKEY.map(k => [k, q.P[k]]))])]}); netAll({t:'h', id:o.id, P:d.P}, o);
+    netTo(o, {t:'in', l:[['host', sheet()], ...allies.filter(q => q !== a).map(q => [q.id, sheet(q.P, q.st)])]}); netAll({t:'h', id:o.id, P:d.P}, o);
     if (net.on && nBoss().length) netTo(o, goMsg()); return;
   }
   if (!net.conns.includes(o)) return;
@@ -90,7 +91,7 @@ function relay(id, d) {  // 캐릭터 정보·움직임·기술: 방장과 손�
   const a = allies.find(a => a.id === id);
   if (d.t === 'h') return !!mkAlly(id, d.P);
   if (!a) return false;
-  if (d.t === 'u') { const far = a.seq !== d.q; Object.assign(a, {tx:num(d.x), ty:num(d.y), h:clamp(num(d.h), 0, 1), seq:d.q}); if (far) { a.P.x = a.tx; a.P.y = a.ty; } Object.assign(a.st, {walk:!!d.w, down:d.n ? 1 : 0}); if (d.w) { a.st.fx = num(d.a); a.st.fy = num(d.b); } if (d.r && !(a.st.roll > 0)) { a.st.roll = ROLL.t; a.st.rx = a.st.fx; a.st.ry = a.st.fy; } return true; }
+  if (d.t === 'u') { const far = a.seq !== d.q; Object.assign(a, {tx:num(d.x), ty:num(d.y), h:clamp(num(d.h), 0, 1), seq:d.q}); if (far) { a.P.x = a.tx; a.P.y = a.ty; for (const b of a.st.bots) { b.x = a.tx; b.y = a.ty; } } Object.assign(a.st, {walk:!!d.w, down:d.n ? 1 : 0}); if (d.w) { a.st.fx = num(d.a); a.st.fy = num(d.b); } if (d.r && !(a.st.roll > 0)) { a.st.roll = ROLL.t; a.st.rx = a.st.fx; a.st.ry = a.st.fy; } return true; }
   if (d.t === 'e') { if (here(a) && mode === 'play') playAlly(a, d); return true; }
   return false;
 }
