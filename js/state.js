@@ -10,7 +10,7 @@ let slot = (() => { try { return clamp(localStorage.getItem('xion-slot') | 0, 0,
 const save = () => { SAVES[slot] = P; store(SLOTK[slot], JSON.stringify(guest() ? {...P, map:P.home, x:0, y:0} : P)); store('xion-slot', slot); };
 const titleSt = () => SAVES.some(d => d) ? {tc:slot, hc:0} : {pick:1, tc:0, hc:0};  // pick: 새 캐릭터의 직업 고르기
 st = titleSt();
-const newSt = () => ({fx:0, fy:1, walk:0, cd:0, ci:0, ciT:0, sw:0, inv:0, scd:Array(28).fill(0), awT:0, down:0, leeB:.15, jCd:0, jB:0, buff:0, guard:0, focus:0, swift:0, shield:0, shT:0, hits:0, hitT:0, shake:0, dark:0, gray:0, flash:0, ult:null, cam:0, ax:0, ay:1, aimT:0, drag:null, fade:0, atk:0, roll:0, rollCd:0, fly:0, bots:[], rx:0, ry:0, after:0, rwCd:0, hist:[], histT:0, dust:0, punch:0, kick:[0, 0],
+const newSt = () => ({fx:0, fy:1, walk:0, cd:0, ci:0, ciT:0, sw:0, inv:0, scd:Array(28).fill(0), awT:0, down:0, leeB:.15, jCd:0, jB:0, buff:0, guard:0, focus:0, swift:0, shield:0, shT:0, hits:0, hitT:0, shake:0, dark:0, flash:0, ult:null, cam:0, ax:0, ay:1, aimT:0, drag:null, fade:0, atk:0, roll:0, rollCd:0, fly:0, bots:[], rx:0, ry:0, after:0, rwCd:0, hist:[], histT:0, dust:0, punch:0, kick:[0, 0],
   pend:[], toast:null, banner:null, talk:null, mini:0, tab:0, cur:0, spawn:0});
 
 const tileAt = (x, y) => (MAPS[P.map].m[y / TS | 0] || '')[x / TS | 0];
@@ -124,7 +124,7 @@ function goMap(id, tx, ty) { P.x = tx * TS + 8; P.y = ty * TS + 8; enterMap(id);
 const gearLack = () => { const m = MAPS[P.map]; return m.tower || m.need == null ? 0 : clamp(m.need - SLOTS.reduce((a, s) => a + (P.eq[s] ? P.eq[s].t : -1), 0) / 6, 0, 3); };
 let mapN = 0;  // 맵에 들어올 때마다 +1: 쓰러져 옮겨진 뒤 이전 맵의 계산이 이어지지 않게
 function enterMap(id) {
-  mapN++;
+  mapN++; halt = 0;
   P.map = id; En = []; Sh = []; FX = []; Tx = []; st.pend = []; st.fade = .3;  // 이전 맵의 예약 공격이 따라오지 않게
   const m = MAPS[id]; merc = !net && !m.job && (m.tower || m.tier > 8) ? callMerc() : null; st.hb = null; st.nmL = 0;
   if (m.spawn) { P.home = id; if (!P.hubs.includes(id)) { P.hubs.push(id); if (m.intro) say('안내인', m.intro); } }  // 거점: 쓰러지면 돌아오는 곳 + 빠른 이동 목록

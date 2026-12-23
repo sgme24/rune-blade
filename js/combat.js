@@ -38,6 +38,16 @@ function burst(x, y, c, n, v, gy = 60) {  // 튀는 불티 (폰이 버벅이지 
 }
 function moveE(e, dx, dy) { if (free(e.x + dx, e.y, e.r)) e.x += dx; if (free(e.x, e.y + dy, e.r)) e.y += dy; }
 const setDot = (e, t, d, c) => { if (!(ally && ally.net) && (!e.dot || e.dot.d <= d)) e.dot = {t, n:e.dot ? e.dot.n : .5, d, c}; };  // 중독·화상: 계속 때려도 틱 간격은 이어지고, 약한 것이 센 것을 덮지 않음
+// 시간 정지: halt초 동안 적의 움직임·기술·예고·탄이 모두 멈추고, 나는 아무 피해도 받지 않음. haltAt = 멈춘 시각 (적 그림을 그 순간에 고정)
+let halt = 0, haltAt = 0, haltX = 1, waveAt = -1e9;  // waveAt = 화면이 일렁이기 시작한 시각
+function haltEnd() {  // 시간이 다시 흐름: 멈춘 동안 쌓인 피해(e.held)가 한 번에
+  const n = mapN; waveAt = performance.now(); sfx('boom');
+  for (const e of [...En]) {
+    const d = Math.round((e.held || 0) * haltX); e.held = 0; if (!d || e.hp <= 0) continue;
+    e.hp -= d; e.hAt = waveAt; st.shake = .35; float(e.x, e.y - (e.boss ? 34 : 16), d, '#ffe070', e.boss ? 20 : 14); burst(e.x, e.y - 8, '#ffffff', 16, 130); ringFx(e.x, e.y, e.r + 26, '#ffffff', .45); pix('plasma', e.x, e.y - 6, {s:e.boss ? .9 : .5, t:.6, c:'#e0d0ff'});
+    if (e.hp <= 0) { kill(e); if (mapN !== n) return; }
+  }
+}
 let few = 0;  // 켜 두면 피해 숫자를 띄우지 않음 (빠른 연타가 숫자에 묻히지 않게)
 function hit(e, d, kx, ky) {
   if (e.hp <= 0 || ally && ally.net) return;  // 친구의 피해는 그 친구 기기가 계산
@@ -52,6 +62,7 @@ function hit(e, d, kx, ky) {
   if (S.six === 9 && Math.random() < .25) { d += Math.round(S.atk * 1.9); if (FX.length < 200) FX.push({k:'pillar', x:e.x, y:e.y, c:'#ffe070', t:.4, max:.4}); }  // 천공의 빛기둥
   if (S.six === 11 && Math.random() < .3) { d += Math.round(S.atk * 2.4); if (FX.length < 200) FX.push({k:'boom', x:e.x + rnd(16) - 8, y:e.y - 14, r:13, t:.3, max:.3}); }  // 별의 폭발
   const lee = Math.min(st.leeB * S.mhp, d * ((S.six === 4 ? .03 : S.six === 10 ? .02 : 0) + (pas('leech') + eng('leech')) / 100)); st.leeB -= lee / S.mhp; P.hp = Math.min(S.mhp, P.hp + lee);  // 흡혈은 초당 최대 HP의 6%까지 (한 번에 15%)
+  if (halt > 0) { e.held = (e.held || 0) + d; st.tgt = e; st.tgtT = performance.now() + 4000; FX.push({k:'spark', x:e.x, y:e.y - 8, a:Math.random() * 3, crit, t:.18, max:.18}); sfx('hit'); return; }  // 시간 정지: 숫자도 체력도 그대로, 쌓이기만 함
   e.hp -= d; if (!e.boss) e.t = .12; e.hAt = performance.now(); e.kx = kx; e.ky = ky; e.kd = e.boss ? 0 : crit ? 9 : 5;  // 맞은 반동 (그림만)
   st.hits++; st.hitT = 1.5;
   if (!few) float(e.x + rnd(13) - 6, e.y - (e.boss ? 20 : 10) - rnd(6), d, ally ? '#9fe8d0' : '#fd4', crit ? 12 : 9);  // 연타 숫자가 겹치지 않게 살짝 흩뿌림
@@ -102,6 +113,7 @@ function explode(x, y, r, d) {
   for (const e of En) { const L = hyp(e.x - x, e.y - y) || 1; if (L < r + e.r) hit(e, d, (e.x - x) / L, (e.y - y) / L); }
 }
 function hurtPlayer(a) {
+  if (halt > 0) return;
   if (st.down > 0) return;
   let d = Math.max(1, Math.round((a - stat().def * .5) * (st.guard > 0 ? .6 : 1) * (isJob(0, 1) ? .85 : 1) * (stat().six === 10 ? .75 : 1) * (1 + .3 * gearLack()) * (1 + eng('cut') / 100)));
   if (st.shield > 0) { const b = Math.min(st.shield, d); st.shield -= b; d -= b; if (!d) { st.inv = .5; float(P.x, P.y - 14, '막음', '#80c0ff'); return; } }

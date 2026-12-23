@@ -43,17 +43,19 @@ function unequip(s) {
 const linkAt = (px, py) => MAPS[P.map].links.find(l => { const m = MAPS[P.map], x = Math.abs(l.x * TS + 8 - px), y = Math.abs(l.y * TS + 8 - py); return l.y === 0 || l.y === m.h - 1 ? y < 11 && x < 15 : x < 11 && y < 15; });  // 포탈은 길 폭만큼 넉넉하게
 function tickSt(dt) {  // 재사용 대기·지속시간·예약된 동작
   const m = MAPS[P.map];
-  for (const k of ['cd','sw','inv','buff','guard','focus','swift','shT','hitT','shake','ciT','dark','gray','flash','aimT','fade','atk','dust','roll','rollCd','fly','after','rwCd','awT','jCd','jB']) st[k] = Math.max(0, st[k] - dt);
+  for (const k of ['cd','sw','inv','buff','guard','focus','swift','shT','hitT','shake','ciT','dark','flash','aimT','fade','atk','dust','roll','rollCd','fly','after','rwCd','awT','jCd','jB']) st[k] = Math.max(0, st[k] - dt);
   st.scd = st.scd.map(v => Math.max(0, v - dt));
   if (st.hitT <= 0) st.hits = 0;
   if (st.shT <= 0) st.shield = 0;
-  for (const p of st.pend) p.t -= dt;
-  const due = st.pend.filter(p => p.t <= 0); st.pend = st.pend.filter(p => p.t > 0);
+  const held = p => halt > 0 && p.who === 'foe';  // 시간 정지: 예고된 적의 공격도 그대로 멈춤
+  for (const p of st.pend) if (!held(p)) p.t -= dt;
+  const due = st.pend.filter(p => p.t <= 0 && !held(p)); st.pend = st.pend.filter(p => !due.includes(p));
   for (const p of due) { owned(p.who, () => posed(p, p.f)); if (MAPS[P.map] !== m || mode !== 'play') return true; }  // 실행 중 쓰러져 맵이 바뀌면 중단
   owned('bot', () => tickBots(dt));
 }
 function update(dt) {
   const S = stat(), m = MAPS[P.map];
+  if (halt > 0 && (halt -= dt) <= 0) { halt = 0; haltEnd(); if (MAPS[P.map] !== m || mode !== 'play') return; }
   if (tickSt(dt)) return;
   if (st.toast && (st.toast.t -= dt) <= 0) st.toast = null;
 
@@ -85,6 +87,7 @@ function update(dt) {
 
   const n0 = mapN;
   for (const s of Sh) {
+    if (halt > 0 && !s.mine) continue;
     s.x += s.vx * dt; s.y += s.vy * dt; s.l -= dt; if (s.f) by(s, () => s.f(s, dt));
     if (solid(s.x, s.y)) s.l = 0;
     if (s.mine) {
@@ -99,7 +102,8 @@ function update(dt) {
 
   for (const e of En) {
     if (e.ghost || e.hp <= 0) continue;
-    e.t -= dt; e.cd -= dt;
+    e.t -= dt; if (halt > 0) continue;
+    e.cd -= dt;
     const T = foeT(e), ex = T.x - e.x, ey = T.y - e.y, d = hyp(ex, ey) || 1, me = T === P ? d : hyp(P.x - e.x, P.y - e.y), sp = e.sp * (e.slow > 0 ? .55 : 1) * dt;
     e.slow -= dt; e.serT -= dt; e.rx -= dt; e.corr -= dt; if (e.el && (e.el.t -= dt) <= 0) e.el = null;
     if (e.dot && e.hp > 0) {
@@ -119,7 +123,7 @@ function update(dt) {
   En = En.filter(e => e.hp > 0);
   if (m.mobs && !(st.hb && En.some(e => e.hb)) && !(st.hb && st.hb.n >= HUNTN) && (st.spawn -= dt) <= 0) { st.spawn = 2; if (En.length < m.mobs.n) spawnMob(); }
 
-  for (const f of FX) { if (!f.px && PIX[f.k]) { f.px = 1; owned(f.who, () => PIX[f.k](f)); } f.t -= dt; if (f.u) { owned(f.who, () => by(f, () => posed(f, () => f.u(f, dt)))); if (MAPS[P.map] !== m) return; } } FX = FX.filter(f => f.t > 0);
+  for (const f of FX) { if (halt > 0 && f.who === 'foe') continue; if (!f.px && PIX[f.k]) { f.px = 1; owned(f.who, () => PIX[f.k](f)); } f.t -= dt; if (f.u) { owned(f.who, () => by(f, () => posed(f, () => f.u(f, dt)))); if (MAPS[P.map] !== m) return; } } FX = FX.filter(f => f.t > 0);
   for (const x of Tx) { x.t -= dt; x.y -= 18 * dt; } Tx = Tx.filter(x => x.t > 0);
 }
 

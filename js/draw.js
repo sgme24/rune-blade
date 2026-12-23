@@ -112,8 +112,9 @@ function drawBody(cx, cy, now) {
 }
 const bossS = e => { const k = AT['b_' + e.k]; return Math.min(5 / 3, WH * .78 / k[3], WW * .6 / k[2]) * (e.final ? 1.15 : e.bs || 1); };  // 폰의 낮은 화면에도 다 들어오게
 function drawMon(e, cx, cy, now) {
-  const hq = Math.max(0, 1 - (now - (e.hAt || -999)) / 220), x = Math.round(e.x - cx - (e.kx || 0) * (e.kd || 0) * hq * hq), y = Math.round(e.y - cy - (e.ky || 0) * (e.kd || 0) * hq * hq), hurt = e.t > 0 || (e.cast > 0 && !e.aura && (now / 70 | 0) % 2);  // 피격·돌진 예고 시 하얗게 번쩍
-  const dx = P.x - e.x, dy = P.y - e.y, d = hyp(dx, dy) || 1, ph = now / 1000 + (e.ph ??= Math.random() * 7);
+  const still = halt > 0; if (still) now = haltAt; else e.hx = P.x - e.x;  // 시간 정지: 멈춘 순간의 자세와 방향 그대로
+  const hq = still ? 0 : Math.max(0, 1 - (now - (e.hAt || -999)) / 220), x = Math.round(e.x - cx - (e.kx || 0) * (e.kd || 0) * hq * hq), y = Math.round(e.y - cy - (e.ky || 0) * (e.kd || 0) * hq * hq), hurt = e.t > 0 || (e.cast > 0 && !still && !e.aura && (now / 70 | 0) % 2);  // 피격·돌진 예고 시 하얗게 번쩍
+  const dx = e.hx ?? P.x - e.x, dy = P.y - e.y, d = hyp(dx, dy) || 1, ph = now / 1000 + (e.ph ??= Math.random() * 7);
   if (e.boss) {
     const k = AT['b_' + e.k], s = bossS(e);
     const lift = e.jt > 0 ? Math.sin((1 - e.jt / .9) * Math.PI) * 50 : e.fly ? 7 + Math.sin(ph * 4) * 4 : 0;
@@ -121,9 +122,9 @@ function drawMon(e, cx, cy, now) {
     if (e.aura) glow(x, y - k[3] * s * .4, k[3] * s * .7, e.aura, .5);
     if (e.raged) glow(x, y - k[3] * s * .4, k[3] * s * .75, '#ff2010', .4 + .15 * Math.sin(now / 90));
     if ((e.ghost || e.psi > 0) && ((now / 45 | 0) + (e.x | 0)) % 3 === 0) return;  // 중첩 상태: 있다 없다 함
-    if (e.cast > 0) { e.wind = Math.min(1, (e.wind || 0) + .07); e.relAt = now; } else e.wind = 0;
+    if (!still) { if (e.cast > 0) { e.wind = Math.min(1, (e.wind || 0) + .07); e.relAt = now; } else e.wind = 0; }
     const wu = e.wind, re = Math.max(0, 1 - (now - (e.relAt || -999)) / 380) ** 2 * (wu ? 0 : 1), sd = dx < 0 ? -1 : 1;
-    const at = ['b_' + e.k, e.forms ? e.form | 0 : (now / (e.raged ? 80 : 130) | 0) % k[4], x + (e.cast > 0 ? rnd(3) - 1 : 0) + sd * (re * 14 - wu * 6), y + 8 - lift + re * 3], o = {s, ay:1, sy:1 + .035 * Math.sin(ph * 3) - hq * .05 + (e.cast > 0 ? .025 * Math.sin(now / 45) : 0) - wu * .09 + re * .08, sx:1 + hq * .04 + wu * .06 - re * .04, flip:dx < 0, rot:(e.dash > 0 ? Math.sign(e.dvx) * .16 : 0) + (e.kx || 0) * hq * .05 + .012 * Math.sin(ph * 1.7) + sd * (re * .13 - wu * .08)};
+    const at = ['b_' + e.k, e.forms ? e.form | 0 : (now / (e.raged ? 80 : 130) | 0) % k[4], x + (e.cast > 0 && !still ? rnd(3) - 1 : 0) + sd * (re * 14 - wu * 6), y + 8 - lift + re * 3], o = {s, ay:1, sy:1 + .035 * Math.sin(ph * 3) - hq * .05 + (e.cast > 0 ? .025 * Math.sin(now / 45) : 0) - wu * .09 + re * .08, sx:1 + hq * .04 + wu * .06 - re * .04, flip:dx < 0, rot:(e.dash > 0 ? Math.sign(e.dvx) * .16 : 0) + (e.kx || 0) * hq * .05 + .012 * Math.sin(ph * 1.7) + sd * (re * .13 - wu * .08)};
     cel(...at, o); if (hurt) { g.globalAlpha = .4; cel(...at, {...o, w:1}); g.globalAlpha = 1; } return;  // 덩치가 커서 완전히 하얘지면 눈이 부심
   }
   const run = d < 70, lunge = e.cd > .6 ? Math.sin((.9 - e.cd) / .3 * Math.PI) * 15 : 0, al = Math.max(0, 1 - (now - (e.agAt || -999)) / 300), hop = (e.fly ? 9 + Math.sin(ph * 7) * 4 : Math.abs(Math.sin(ph * (run ? 11 : 6))) * (run ? 5 : 2)) + Math.sin(al * Math.PI) * 14;  // 한 장짜리 그림: 들썩임 + 덤벼들기
@@ -492,8 +493,24 @@ function drawHalo(now) {  // 효과에 묻히지 않게 주인공을 맨 위에 
   for (const [c, w] of [['#06222ec0', 3.5], ['#70e0ff', 1.6]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(0, 4, 10, 6, 0, 0, 6.283); g.stroke(); } g.lineWidth = 1;
   g.globalAlpha = st.inv > 0 && (now / 60 | 0) % 2 ? .45 : 1; g.drawImage(rim.canvas, -32, -42 + d, 64, 64); g.globalAlpha = 1;
 }
+// 시간 정지: 멈출 때와 풀릴 때 화면이 주인공에게서 퍼지는 파동으로 한 번 일렁이고, 그사이 흑백 ↔ 컬러로 바뀜
+const grayK = now => { const k = clamp((now - waveAt) / 450, 0, 1); return mode === 'title' ? 0 : halt > 0 ? k : 1 - k; };
+const wav = document.createElement('canvas').getContext('2d'), WAVET = 900;
+function drawWave(now, d3) {
+  const q = (now - waveAt) / WAVET; if (!(q >= 0 && q < 1)) return;
+  const c = g.canvas, w = c.width, h = c.height, v = wav.canvas, [x, y] = S2(P.x, P.y, 10), X = x * WS, Y = y * WS, R = hyp(w, h) * (1 - (1 - q) ** 2), D = h * .045, amp = .13 * (1 - q);
+  if (v.width !== w || v.height !== h) { v.width = w; v.height = h; } if (d3) wav.drawImage(W3.c, 0, 0, w, h); else wav.clearRect(0, 0, w, h); wav.drawImage(c, 0, 0);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  for (let i = 0; i < 12; i++) {  // 물결 고리마다 화면을 조금씩 늘였다 줄였다
+    const r = R - i * D, k = 1 + amp * Math.sin(i * 1.05) * (1 - i / 12); if (r <= D) break;
+    g.save(); g.beginPath(); g.arc(X, Y, r, 0, 7); g.arc(X, Y, r - D, 0, 7, true); g.clip('evenodd'); g.translate(X, Y); g.scale(k, k); g.drawImage(v, -X, -Y); g.restore();
+  }
+  g.globalAlpha = .5 * (1 - q); g.strokeStyle = '#ffffff'; for (const i of [0, 3, 6]) if (R > i * D) { g.lineWidth = h * .006; g.beginPath(); g.arc(X, Y, R - i * D, 0, 7); g.stroke(); }
+  g.restore();
+}
 function draw(now) {
   if (!ART.complete) return;  // 그림을 읽는 동안
+  if (W3.c) { const k = grayK(now), f = k ? `grayscale(${k.toFixed(2)}) contrast(${(1 + k * .15).toFixed(2)})` : ''; for (const c of [W3.c, g.canvas]) if (c.style.filter !== f) c.style.filter = f; }
   HOTS.length = hx = hy = 0; g.setTransform(HS, 0, 0, HS, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, VW, VH);
   if (mode === 'title') { hide3(); return drawTitle(now); }
   g.setTransform(WS, 0, 0, WS, 0, 0);
@@ -522,14 +539,14 @@ function draw(now) {
   for (const a of pals) ents.push({x:a.P.x, y:a.P.y, f:(cx, cy) => drawAlly(a, cx, cy, now)});
   if (merc) ents.push({x:merc.P.x, y:merc.P.y, f:(cx, cy) => drawMerc(cx, cy, now)});
   if (st.dark > 0 && !d3) { g.fillStyle = `rgba(4,2,20,${Math.min(.62, st.dark * 1.5)})`; g.fillRect(0, 0, WW, WH); }  // 궁극기: 세상이 어두워짐
-  if (d3) { const f = st.gray > 0 ? 'grayscale(1) contrast(1.15)' : ''; if (W3.c.style.filter !== f) W3.c.style.filter = f; }  // 사건의 지평선: 세상이 흑백으로 굳음
-  else if (st.gray > 0) { g.save(); g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, 0, WW, WH); g.restore(); }
+  if (!d3 && grayK(now)) { g.save(); g.globalCompositeOperation = 'saturation'; g.globalAlpha = grayK(now); g.fillStyle = '#808080'; g.fillRect(0, 0, WW, WH); g.restore(); }
   const fight = bossOn(), draws = f => f.k === 'math' ? by(f, () => f.dr(f, now)) : at(f.x, f.y, (cx, cy) => f.k === 'circle' ? drawCircle(f, cx, cy) : drawFx(f, cx, cy), FLAT3[f.k]), shots = s => at(s.x, s.y, (cx, cy) => by(s, () => drawShot(s, cx, cy)));
   if (!fight) for (const f of FX) if (f.k === 'circle') at(f.x, f.y, (cx, cy) => drawCircle(f, cx, cy));
   ents.sort((a, b) => a.y - b.y).forEach(e => d3 ? stand3(e.x, e.y, e.f) : e.f(cx, cy));
   if (d3) end3();
   // 순서: 내 효과 → 보스의 예고·공격·탄 → 주인공. 보스전에서는 내 효과를 따로 모아 옅게 얹어 보스와 예고가 묻히지 않게 함
-  const mine = [...stars(pals), ...FX.filter(f => f.who !== 'foe' && (fight || f.k !== 'circle'))], help = f => f.by || f.who === 'bot';
+  stars(pals).forEach(draws);  // 별은 효과가 아니라 동료라 보스전에서도 옅게 하지 않음
+  const mine = FX.filter(f => f.who !== 'foe' && (fight || f.k !== 'circle')), help = f => f.by || f.who === 'bot';
   if (fight) {
     const c = g2.canvas, v = veil.canvas, all = a => { veil.save(); veil.setTransform(1, 0, 0, 1, 0, 0); a(); veil.restore(); };
     if (v.width !== c.width || v.height !== c.height) { v.width = c.width; v.height = c.height; } else all(() => veil.clearRect(0, 0, v.width, v.height));
@@ -553,6 +570,7 @@ function draw(now) {
     const sp = 1 + k % 3, x = ((k * 53 + now / 40 * (k % 2 ? 1 : -.5) * sp) % WW + WW) % WW, y = ((k * 37 + now / 25 * sp * m.part[2]) % WH + WH) % WH;
     g.fillStyle = m.part[k % 2]; g.fillRect(x | 0, y | 0, sp > 2 ? 2 : 1, sp > 2 ? 2 : 1);
   }
+  drawWave(now, d3);
   for (const t of Tx) at(t.x, t.y, (cx, cy) => drawTx(t, cx, cy));
   if (mode === 'play' && (fight || st.hitT > 0)) at(P.x, P.y, (cx, cy) => { g.save(); g.translate(P.x - cx, P.y - cy); drawHalo(now); g.restore(); });
   for (const l of m.links) if (hyp(l.x * TS + 8 - P.x, l.y * TS + 8 - P.y) < 60) { const [X, Y] = d3 ? proj3(l.x * TS + 8, l.y * TS) : [l.x * TS + 8 - cx, l.y * TS - cy], n = l.go ? `${P.fl + 1}층` : MAPS[l.to].name + (huntOn(MAPS[l.to]) ? ' (현상수배)' : ''), w = n.length * 5 + 4; tx(n, clamp(X, w, WW - w), clamp(Y - 24, 24, WH - 40), l.gate && !P.bosses[l.gate] ? '#ff9a9a' : '#bfe4ff', 8, 'center'); }  // 가까이 가면 어디로 가는지 표시

@@ -107,7 +107,7 @@ const SKILLS = [
     {n:'일식', ic:140, buff:10, d:'공격 +30%, 별이 곁에서 함께 때림', f:c => SUN.eclipse(c)},
     {n:'별의 충돌', ic:141, m:5, d:'큰 주먹 둘이 양쪽에서 맞부딪침', f:c => SUN.clap(c)},
     {n:'태양풍', ic:142, m:.7, d:'몸에서 9번 퍼지는 바람, 둔화', f:c => SUN.wind(c)},
-    {n:'사건의 지평선', ic:143, m:1.8, d:'모두 멈추고 10번 때린 뒤 폭발(7배)', f:c => SUN.horizon(c)},
+    {n:'사건의 지평선', ic:143, m:1.8, d:'보스까지 멈추고 10번 때린 뒤 폭발(7배)', f:c => SUN.horizon(c)},
   ],
 ];
 // 패시브 (트리 6~11번 칸, Lv5까지): 종류 → [이름, 1레벨당 수치, 단위]
@@ -184,7 +184,7 @@ function setSlot(i, slot) {  // 이미 다른 칸에 있으면 서로 자리를 
   const o = P.sl.indexOf(i); if (o >= 0) P.sl[o] = P.sl[slot];
   P.sl[slot] = i; msg(`${slot + 1}번 칸: ${k.n}`); save();
 }
-const skDesc = i => { const k = mySkills()[i], r = P.sk[i]; if (k.sb != null) return `${mySkills()[k.sb].n} 피해 +${k.v * (r || 1)}%${r && r < skMax(i) ? ` → +${k.v * (r + 1)}%` : ''}`; if (k.pk) { const [n, v0, u] = PASK[k.pk], v = k.v || v0, M = skMax(i), w = q => (v > 0 ? '+' : '') + +(v * q).toFixed(1) + u; return `${n} ${r ? w(r) : ''}${r && r < M ? ' → ' : ''}${r < M ? w(r + 1) : ''}${k.rb ? ` · 연타 +${k.rb * (r || 1)}%` : ''}`; } const f = q => k.m ? 'x' + +(k.m * skMul(q) * bal(i, P.cls, q >= SKMAX) * boostOf(i)).toFixed(2) : k.sh ? Math.round(k.sh * skMul(q)) + '%' : +(k.buff * skMul(q)).toFixed(1) + '초'; return `${f(r || 1)}${r && r < SKMAX ? ` → ${f(r + 1)}` : ''}${i === WIDEI ? ' (졸개 2배)' : ''} · MP${mpCost(i)}${r && r < SKMAX ? `→${mpCost(i, r + 1)}` : ''} · ${k.cd}초`; };
+const skDesc = i => { const k = mySkills()[i], r = P.sk[i]; if (k.sb != null) return `${mySkills()[k.sb].n} 피해 +${k.v * (r || 1)}%${r && r < skMax(i) ? ` → +${k.v * (r + 1)}%` : ''}`; if (k.pk) { const [n, v0, u] = PASK[k.pk], v = k.v || v0, M = skMax(i), w = q => (v > 0 ? '+' : '') + +(v * q).toFixed(1) + u; return `${n} ${r ? w(r) : ''}${r && r < M ? ' → ' : ''}${r < M ? w(r + 1) : ''}${k.rb ? ` · 연타 +${k.rb * (r || 1)}%` : ''}`; } const f = q => i === 15 && !k.m ? `피해 x${haltUp(q, q >= SKMAX).toFixed(2)}` : k.m ? 'x' + +(k.m * skMul(q) * bal(i, P.cls, q >= SKMAX) * boostOf(i)).toFixed(2) : k.sh ? Math.round(k.sh * skMul(q)) + '%' : +(k.buff * skMul(q)).toFixed(1) + '초'; return `${f(r || 1)}${r && r < SKMAX ? ` → ${f(r + 1)}` : ''}${i === WIDEI ? ' (졸개 2배)' : ''} · MP${mpCost(i)}${r && r < SKMAX ? `→${mpCost(i, r + 1)}` : ''} · ${k.cd}초`; };
 function resetSkills() {
   const c = P.lv * 20, n = P.sk.reduce((a, v) => a + v, 0) - 1;
   if (n < 1) return msg('아직 찍은 스킬이 없다');
