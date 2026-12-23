@@ -34,7 +34,7 @@ const ARCHER = {
   },
   leap(c) {  // 뒤로 뛰며 있던 자리 앞에 폭발 화살을 꽂음
     const x = P.x + Math.cos(c.a) * 34, y = P.y + Math.sin(c.a) * 34, X = P.x, Y = P.y, dx = -Math.cos(c.a) * 2, dy = -Math.sin(c.a) * 2;
-    for (let k = 0; k < 28 && free(P.x + dx, P.y + dy, 4) && !linkAt(P.x + dx, P.y + dy); k++) { P.x += dx; P.y += dy; } st.inv = Math.max(st.inv, .5); pix('leaf', X, Y + 4, {s:.6, t:.8, lp:.8}); FX.push({k:'trail', x:X, y:Y, x2:P.x, y2:P.y, t:.3, max:.3}, {k:'pillar', x, y, c:'#ffa040', drop:'arrow', t:.4, max:.4});
+    leapBy(dx, dy, 28); st.inv = Math.max(st.inv, .5); pix('leaf', X, Y + 4, {s:.6, t:.8, lp:.8}); FX.push({k:'trail', x:X, y:Y, x2:P.x, y2:P.y, t:.3, max:.3}, {k:'pillar', x, y, c:'#ffa040', drop:'arrow', t:.4, max:.4});
     later(.2, () => { pix('firew', x, y - 10, {s:.55, t:1, c:'#ffb050'}); explode(x, y, 42, c.d(3.4)); for (const e of foes(x, y, 42)) e.slow = 3; });
   },
   vines(c) {  // 땅에서 가시덩굴이 솟아 묶고 찌름
@@ -108,7 +108,7 @@ const EVO = [
   [
     ['동력로 전개', '가슴에서 한 발 더, 로봇도 함께 쏨', c => { later(.18, () => ENGINEER.palm(c, .55)); const e = botFoe(); if (e) for (const b of st.bots) laser(b, e, c.d(.6), 5); }],
     ['드론 편대', '3대로 늘고, 멈출 때 자폭함', c => { addBot('drone', c, .32); for (const b of st.bots) if (b.k === 'drone') b.bomb = () => c.d(1.2); }],
-    ['비행 모드', '1.6초 동안 날아올라 무적', () => { st.fly = 1.6; st.inv = Math.max(st.inv, 1.6); }],
+    ['비행 모드', '1.6초 동안 날아올라 무적, 벽·물도 통과', () => { st.fly = 1.6; st.inv = Math.max(st.inv, 1.6); }],
     ['거대 로봇', '두 배로 커지고 더 세게 내려찍음', c => { const b = st.bots.findLast(b => b.k === 'guard'); if (b) { b.s = 1.9; b.d = (d => () => d() * 1.7)(b.d); ringFx(b.x, b.y, 50, '#ffb060', .5); pix('thunder', b.x, b.y + 4, {s:.6, t:.8, c:'#ffa040'}); } }],
     ['미사일 폭풍', '4발 더, 로봇도 두 발씩 쏨', c => { later(.4, () => ENGINEER.missiles(c, 4)); for (const b of st.bots) ENGINEER.missiles(c, 2, b.x, b.y - 10); }],
     ['합체! 거신병', '합체한 거대 로봇의 마무리(7배)', c => { let e = botFoe(); const [x, y] = aimSpot(50, 150), b = {k:'titan', T:0, t:9, x, y, fx:1}, p = {x, y};

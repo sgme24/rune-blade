@@ -22,7 +22,7 @@ const foes = (x, y, r) => En.filter(e => e.hp > 0 && hyp(e.x - x, e.y - y) < r +
 const ringFx = (x, y, r, c, t = .4) => FX.push({k:'ring', x, y, r, c, t, max:t});
 const area = (x, y, r, d, kb = 1, on) => { for (const e of foes(x, y, r)) { const L = hyp(e.x - x, e.y - y) || 1; hit(e, d(), (e.x - x) / L * kb, (e.y - y) / L * kb); if (on) on(e); } };
 const shotAt = (a, v, d, o) => Sh.push({x:P.x, y:P.y - 3, vx:Math.cos(a) * v, vy:Math.sin(a) * v, d, l:.8, mine:1, hs:[], ...o});
-const dash = n => { const x = P.x, y = P.y, dx = (st.walk ? st.fx : st.ax) * 2, dy = (st.walk ? st.fy : st.ay) * 2; for (let k = 0; k < n && free(P.x + dx, P.y + dy, 4) && !linkAt(P.x + dx, P.y + dy); k++) { P.x += dx; P.y += dy; } return [x, y]; };
+const dash = (n, hop) => { const x = P.x, y = P.y, dx = (st.walk ? st.fx : st.ax) * 2, dy = (st.walk ? st.fy : st.ay) * 2; if (hop || air()) leapBy(dx, dy, n); else for (let k = 0; k < n && free(P.x + dx, P.y + dy, 4) && !linkAt(P.x + dx, P.y + dy); k++) { P.x += dx; P.y += dy; } return [x, y]; };
 const cutFx = (e, s = .6, c = '#c090ff') => pix('cut', e.x, e.y - 8, {s, t:.42, c});
 const strike = (e, d, c, drop) => { FX.push({k:'pillar', x:e.x, y:e.y, c, drop, t:.45, max:.45}); burst(e.x, e.y, c, 6, 80); hit(e, d, 0, 0); };
 
@@ -35,7 +35,7 @@ const SKILLS = [
     }},
     {n:'회오리 베기', ic:'회', m:1.2, d:'움직이며 5번 회전 베기', f:c => { for (let i = 0; i < 5; i++) later(i * .15, () => { FX.push({k:'slash', x:P.x, y:P.y - 3, fx:Math.cos(i * 1.3), fy:Math.sin(i * 1.3), r:40, c:wcol(), arc:-1, big:1, t:.15, max:.15}); sfx('swing'); area(P.x, P.y, 32, () => c.d(1.2), .4); }); }},
     {n:'철벽의 외침', ic:'벽', buff:10, d:'공격 +30%, 받는 피해 -40%', f:c => { st.buff = st.guard = 10 * c.t; ringFx(P.x, P.y, 26, '#ffcc44', .5); }},
-    {n:'도약 강타', ic:'도', m:5.5, d:'앞으로 뛰어들어 내려찍기', f:c => { dash(30); st.inv = Math.max(st.inv, .4); pix('slam', P.x, P.y + 4, {s:.55, t:1}); explode(P.x, P.y, 40, c.d(5.5)); }},
+    {n:'도약 강타', ic:'도', m:5.5, d:'앞으로 뛰어들어 내려찍기, 벽·물도 넘음', f:c => { dash(30, 1); st.inv = Math.max(st.inv, .4); pix('slam', P.x, P.y + 4, {s:.55, t:1}); explode(P.x, P.y, 40, c.d(5.5)); }},
     {n:'대지진', ic:'진', m:2.2, d:'3번 퍼지는 지진, 적을 둔화', f:c => { const {x, y} = P; pix('slam', x, y + 4, {s:.8, t:1.3}); [32, 56, 80].forEach((r, i) => later(i * .25, () => { ringFx(x, y, r, '#ff9030', .5); for (let k = 0; k < 8; k++) FX.push({k:'wave', x:x + Math.cos(k * .785) * (r - 14), y:y + Math.sin(k * .785) * (r - 14), fx:Math.cos(k * .785), fy:Math.sin(k * .785), n:2, t:.4, max:.4}); ringFx(x, y, r - 8, '#ffe0a0'); sfx('boom'); area(x, y, r, () => c.d(2.2), 1, e => { e.slow = 3; }); })); }},
     {n:'천벌의 검', ic:'천', m:3, d:'하늘의 검 8자루 + 대폭발(6배)', f:c => {
       for (let i = 0; i < 8; i++) later(i * .12, () => { const t = foes(P.x, P.y, 120); if (t.length) strike(t[rnd(t.length)], c.d(3), '#ffe070', 'sword'); });
@@ -65,7 +65,7 @@ const SKILLS = [
     {n:'관통 사격', ic:'관', m:2.4, d:'빛줄기 한 발. 뒤의 적일수록 아픔', f:c => ARCHER.pierce(c)},
     {n:'유도 화살', ic:'유', m:.8, d:'화살 6발이 휘어지며 적을 쫓음', f:c => ARCHER.homing(c)},
     {n:'매의 눈', ic:'매', buff:8, d:'매와 함께 사냥. 치명 +40% 속도 +15', f:c => ARCHER.hawk(c)},
-    {n:'도약 폭격', ic:'도', m:3.4, d:'뒤로 뛰며 폭발 화살, 잠깐 무적', f:c => ARCHER.leap(c)},
+    {n:'도약 폭격', ic:'도', m:3.4, d:'뒤로 뛰며 폭발 화살, 잠깐 무적, 벽·물도 넘음', f:c => ARCHER.leap(c)},
     {n:'가시덩굴', ic:'덩', m:.7, d:'3초간 적을 묶고 찌르는 덩굴', f:c => ARCHER.vines(c)},
     {n:'천공의 활', ic:'궁', m:1, d:'별의 활이 거대한 화살을 쏨(12배)', f:c => ARCHER.sky(c)},
   ],

@@ -41,6 +41,26 @@ function unequip(s) {
 }
 // ---------- 업데이트 ----------
 const linkAt = (px, py) => MAPS[P.map].links.find(l => { const m = MAPS[P.map], x = Math.abs(l.x * TS + 8 - px), y = Math.abs(l.y * TS + 8 - py); return l.y === 0 || l.y === m.h - 1 ? y < 11 && x < 15 : x < 11 && y < 15; });  // 포탈은 길 폭만큼 넉넉하게
+// 떠 있는 동안(비행 모드·무중력)은 벽과 물 위로 지나감. 맵 바깥 테두리는 못 넘음
+const air = () => st.fly > 0 || st.awT > 0 && P.cls === 8 && P.jb === 1 && P.jt > 2;
+const over = (x, y) => { const m = MAPS[P.map]; return x > TS + 4 && y > TS + 4 && x < (m.w - 1) * TS - 4 && y < (m.h - 1) * TS - 4; };
+function reach() {  // 지금 자리에서 걸어서 갈 수 있는 칸들
+  const w = MAPS[P.map].w, q = [(P.y / TS | 0) * w + (P.x / TS | 0)], s = new Set(q);
+  for (const i of q) for (const d of [1, -1, w, -w]) { const j = i + d; if (!s.has(j) && !solid(j % w * TS + 8, (j / w | 0) * TS + 8)) { s.add(j); q.push(j); } }
+  return s;
+}
+const onWay = s => free(P.x, P.y, 4) && s.has((P.y / TS | 0) * MAPS[P.map].w + (P.x / TS | 0));
+function land() {  // 벽 속이나 갇힌 곳에서 끝나면 걸어 나올 수 있는 가장 가까운 칸에 내림
+  const m = MAPS[P.map], a = st.air; if (air()) { if (a?.m !== mapN) st.air = {m:mapN, s:reach()}; return; }
+  st.air = null; if (!a || a.m !== mapN || onWay(a.s)) return;
+  let b, B = 1e9; for (const i of a.s) { const x = i % m.w * TS + 8, y = (i / m.w | 0) * TS + 8, d = hyp(x - P.x, y - P.y); if (d < B && !linkAt(x, y)) { B = d; b = [x, y]; } }
+  if (b) { [P.x, P.y] = b; FX.push({k:'poof', x:P.x, y:P.y, t:.3, max:.3}); }
+}
+function leapBy(dx, dy, n) {  // 뛰어넘기: 벽과 물을 넘되 내려설 수 있는 마지막 자리에 섬
+  const s = air() ? 0 : reach(); let x = P.x, y = P.y, X = x, Y = y;
+  for (let k = 0; k < n && (over(X + dx, Y + dy) || free(X + dx, Y + dy, 4)) && !linkAt(X + dx, Y + dy); k++) { P.x = X += dx; P.y = Y += dy; if (!s || onWay(s)) { x = X; y = Y; } }
+  P.x = x; P.y = y;
+}
 function tickSt(dt) {  // 재사용 대기·지속시간·예약된 동작
   const m = MAPS[P.map];
   for (const k of ['cd','sw','inv','buff','guard','focus','swift','shT','hitT','shake','ciT','dark','flash','aimT','fade','atk','dust','roll','rollCd','fly','after','rwCd','awT','jCd','jB']) st[k] = Math.max(0, st[k] - dt);
@@ -59,15 +79,16 @@ function update(dt) {
   if (tickSt(dt)) return;
   if (st.toast && (st.toast.t -= dt) <= 0) st.toast = null;
 
+  land(); const go = (x, y) => free(x, y, 4) || air() && over(x, y);
   let dx = (keys.R ? 1 : 0) - (keys.L ? 1 : 0), dy = (keys.D ? 1 : 0) - (keys.U ? 1 : 0);
   if (st.roll > 0) { dx = st.rx; dy = st.ry; }
   if (st.down > 0) dx = dy = 0;
   st.walk = !!(dx || dy);
-  if (st.walk && !st.dust && FX.length < 200) { st.dust = st.roll > 0 ? .05 : .13; FX.push({k:'dust', x:P.x - st.fx * 5 + rnd(5) - 2, y:P.y + 4 - st.fy * 3, vx:-st.fx * 10, t:.4, max:.4}); }  // 발밑 흙먼지
+  if (st.walk && !st.dust && !air() && FX.length < 200) { st.dust = st.roll > 0 ? .05 : .13; FX.push({k:'dust', x:P.x - st.fx * 5 + rnd(5) - 2, y:P.y + 4 - st.fy * 3, vx:-st.fx * 10, t:.4, max:.4}); }  // 발밑 흙먼지
   if (st.walk) {
     const L = hyp(dx, dy), sp = (st.roll > 0 ? ROLL.v : S.spd * (st.sw > 0 ? .5 : 1)) * dt; dx /= L; dy /= L; st.fx = dx; st.fy = dy;
-    if (free(P.x + dx * sp, P.y, 4)) P.x += dx * sp;
-    if (free(P.x, P.y + dy * sp, 4)) P.y += dy * sp;
+    if (go(P.x + dx * sp, P.y)) P.x += dx * sp;
+    if (go(P.x, P.y + dy * sp)) P.y += dy * sp;
   }
   const lk = linkAt(P.x, P.y); if (lk && netLink(lk)) return;
   if (lk && st.roll > 0 && En.some(e => e.boss && e.seen)) { P.x -= st.fx * 6; P.y -= st.fy * 6; }  // 보스전 중 구르다 방 밖으로 나가지 않게

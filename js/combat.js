@@ -62,13 +62,14 @@ function hit(e, d, kx, ky) {
   if (S.six === 9 && Math.random() < .25) { d += Math.round(S.atk * 1.9); if (FX.length < 200) FX.push({k:'pillar', x:e.x, y:e.y, c:'#ffe070', t:.4, max:.4}); }  // 천공의 빛기둥
   if (S.six === 11 && Math.random() < .3) { d += Math.round(S.atk * 2.4); if (FX.length < 200) FX.push({k:'boom', x:e.x + rnd(16) - 8, y:e.y - 14, r:13, t:.3, max:.3}); }  // 별의 폭발
   const lee = Math.min(st.leeB * S.mhp, d * ((S.six === 4 ? .03 : S.six === 10 ? .02 : 0) + (pas('leech') + eng('leech')) / 100)); st.leeB -= lee / S.mhp; P.hp = Math.min(S.mhp, P.hp + lee);  // 흡혈은 초당 최대 HP의 6%까지 (한 번에 15%)
-  if (halt > 0) { e.held = (e.held || 0) + d; st.tgt = e; st.tgtT = performance.now() + 4000; FX.push({k:'spark', x:e.x, y:e.y - 8, a:Math.random() * 3, crit, t:.18, max:.18}); sfx('hit'); return; }  // 시간 정지: 숫자도 체력도 그대로, 쌓이기만 함
+  const hue = P.cls === 8 && P.jt && P.jb ? myHot() : '';  // 특이점은 치명타 불꽃도 보랏빛
+  if (halt > 0) { e.held = (e.held || 0) + d; st.tgt = e; st.tgtT = performance.now() + 4000; FX.push({k:'spark', x:e.x, y:e.y - 8, a:Math.random() * 3, crit, c:hue, t:.18, max:.18}); sfx('hit'); return; }  // 시간 정지: 숫자도 체력도 그대로, 쌓이기만 함
   e.hp -= d; if (!e.boss) e.t = .12; e.hAt = performance.now(); e.kx = kx; e.ky = ky; e.kd = e.boss ? 0 : crit ? 9 : 5;  // 맞은 반동 (그림만)
   st.hits++; st.hitT = 1.5;
   if (!few) float(e.x + rnd(13) - 6, e.y - (e.boss ? 20 : 10) - rnd(6), d, ally ? '#9fe8d0' : '#fd4', crit ? 12 : 9);  // 연타 숫자가 겹치지 않게 살짝 흩뿌림
   if (crit && !few) { float(e.x, e.y - (e.boss ? 50 : 40), 'Critical', '#ff9a2a', 12); }
-  burst(e.x, e.y - 8, crit ? '#ffb040' : '#60b0ff', crit ? 10 : 4, crit ? 110 : 70);
-  FX.push({k:'spark', x:e.x, y:e.y - 8, a:Math.random() * 3, crit, t:.18, max:.18});
+  burst(e.x, e.y - 8, crit ? hue || '#ffb040' : '#60b0ff', crit ? 10 : 4, crit ? 110 : 70);
+  FX.push({k:'spark', x:e.x, y:e.y - 8, a:Math.random() * 3, crit, c:hue, t:.18, max:.18});
   st.tgt = e; st.tgtT = performance.now() + 4000;
   if (!(performance.now() - st.stopAt < 300)) { st.stopAt = performance.now(); if (e.boss) e.t = .06; freeze = Math.max(freeze, crit ? .06 : .03); }  // 히트스톱과 보스의 흰 번쩍임. 연타마다 하면 화면이 떨리고 보스가 안 보여 0.3초에 한 번만
   sfx(crit ? 'crit' : 'hit');

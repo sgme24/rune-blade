@@ -94,7 +94,7 @@ function drawPlayer(cx, cy, now) {
     shadow(X0, Y0, 7); g.save(); g.translate(X0, Y0 - 3 - Math.sin(p * Math.PI) * 7); g.rotate(dir * p * 6.283); g.scale(1.05, .82); g.translate(0, 4);
     cell(heroKey(P), 1, Math.abs(st.rx) > .4 ? (st.rx < 0 ? 3 : 1) : st.ry < 0 ? 0 : 2, 16, 18, -8, -13); g.restore(); return;
   }
-  g.save(); g.translate(X0 + st.ax * go + Math.sin(now / 18) * hu * 2, Y0 + st.ay * go * .6 + 5 - step * 2.5 - Math.min(1, st.fly * 4, (1.6 - st.fly) * 5) * 20 - Math.max(0, cast) * 5); g.rotate(lean); g.scale(2 - sy, sy); g.translate(0, -5);
+  g.save(); g.translate(X0 + st.ax * go + Math.sin(now / 18) * hu * 2, Y0 + st.ay * go * .6 + 5 - step * 2.5 - Math.min(1, st.fly * 4, (1.6 - st.fly) * 5) * 20 - (st.fly <= 0 && air() ? Math.min(1, st.awT * 3) * (9 + 2 * Math.sin(now / 300)) : 0) - Math.max(0, cast) * 5); g.rotate(lean); g.scale(2 - sy, sy); g.translate(0, -5);
   drawBody(P.x, P.y, now); g.restore();
 }
 function drawBody(cx, cy, now) {
@@ -155,12 +155,12 @@ function drawCircle(f, cx, cy) {  // 시전 마법진: 바닥에 눕힌 육각�
   }
   g.restore();
 }
-// 구운 이펙트(js/fxpng.js) 재생. o: s 배율, t 길이(초), c 물들일 색, a 진하기, at 따라다닐 대상, lp 반복 주기(초), rot 돌릴 각도
+// 구운 이펙트(js/fxpng.js) 재생. o: s 배율, t 길이(초), c 물들일 색 (hue면 원래 색을 버리고 완전히 바꿈), a 진하기, at 따라다닐 대상, lp 반복 주기(초), rot 돌릴 각도
 const FXIMG = FXPNG.map(s => Object.assign(new Image(), {src:s}));
 const pix = (n, x, y, o) => FX.length < 220 && FX.push({k:'px', n, x, y, s:1, a:1, max:o.t, ...o});
 const PIX = {  // 효과가 생기면 play.js가 한 번 불러 어울리는 그림을 얹음 (기존 효과보다 오래 남는 연기·불티까지)
   boom:f => pix('boom', f.x, f.y + 2, {s:clamp(f.r / 60, .32, 1), t:.85, a:.9}),
-  spark:f => f.crit ? pix('crit', f.x, f.y + 14, {s:.6, t:.42}) : pix('spark', f.x, f.y + 12, {s:.62, t:.26}),
+  spark:f => f.crit ? pix('crit', f.x, f.y + 14, {s:.6, t:.42, c:f.c, hue:1}) : pix('spark', f.x, f.y + 12, {s:.62, t:.26}),
   pillar:f => f.c !== '#c0ecff' && pix('smite', f.x, f.y + 3, {s:.5, t:.7, c:f.c}),
   bolt:f => pix('zap', f.x2, f.y2 - 4, {s:.55, t:.34}),
   poof:f => pix('poof', f.x, f.y + 4, {s:.42, t:.5}),
@@ -171,7 +171,7 @@ function drawPix(f, cx, cy) {
   const [Y, w, h, n, ox, oy, per, no] = FXAT[f.n], p = 1 - f.t / f.max, i = f.lp ? ((f.max - f.t) / f.lp % 1) * n | 0 : Math.min(n - 1, p * n | 0); let im = FXIMG[no], top = Y;
   if (f.c) {
     const H = Math.ceil(2 * n / per) * h; im = FXTINT.get(f.n + f.c); top = 0;
-    if (!im) { im = document.createElement('canvas'); im.width = per * w; im.height = H; const q = im.getContext('2d'), put = () => q.drawImage(FXIMG[no], 0, Y, per * w, H, 0, 0, per * w, H); put(); q.globalCompositeOperation = 'multiply'; q.fillStyle = f.c; q.fillRect(0, 0, per * w, H); q.globalCompositeOperation = 'lighter'; q.globalAlpha = .12; put(); q.globalAlpha = 1; q.globalCompositeOperation = 'destination-in'; put(); FXTINT.set(f.n + f.c, im); }
+    if (!im) { im = document.createElement('canvas'); im.width = per * w; im.height = H; const q = im.getContext('2d'), put = () => q.drawImage(FXIMG[no], 0, Y, per * w, H, 0, 0, per * w, H); put(); q.globalCompositeOperation = f.hue ? 'color' : 'multiply'; q.fillStyle = f.c; q.fillRect(0, 0, per * w, H); q.globalCompositeOperation = 'lighter'; q.globalAlpha = f.hue ? 0 : .12; put(); q.globalAlpha = 1; q.globalCompositeOperation = 'destination-in'; put(); FXTINT.set(f.n + f.c, im); }
   }
   g.save(); g.translate(f.x - cx, f.y - cy); if (f.rot != null) g.rotate(Math.atan2(Math.sin(f.rot) * (W3.on ? Math.sin(PITCH) : 1), Math.cos(f.rot))); else f.flip ??= rnd(2); g.scale((f.flip ? -1 : 1) * f.s, f.s); g.globalAlpha = f.a * (f.lp ? Math.min(1, f.t * 4, (f.max - f.t) * 6) : Math.min(1, (1 - p) * 4));
   for (const j of [i, i + n]) { if (j >= n) g.globalCompositeOperation = 'lighter'; g.drawImage(im, j % per * w, top + (j / per | 0) * h, w, h, -ox, -oy, w, h); }
@@ -199,7 +199,7 @@ function drawFx(f, cx, cy) {
       for (let i = 0; i < 3; i++) crescent(x, y, a - .5 + p - i * .22, f.r * (1.08 - i * .08), f.r * .34, c, 1.1 * q * (1 - i * .3) + .1);
     }
   }
-  if (f.k === 'spark') glow(x, y, f.crit ? 34 : 18, f.crit ? '#ffa030' : '#3080ff', q);
+  if (f.k === 'spark') glow(x, y, f.crit ? 34 : 18, f.crit ? f.c || '#ffa030' : '#3080ff', q);
   if (f.k === 'wave') {  // 땅이 갈라지며 솟는 바위 + 틈새의 불빛
     const a = Math.atan2(f.fy, f.fx);
     for (let i = 1; i < (f.n || 5); i++) if (p * 5 > i - 1) for (const o of i > 1 ? [-.45, 0, .45] : [0]) { const X = x + Math.cos(a + o) * i * 14, Y = y + 6 + Math.sin(a + o) * i * 14; glow(X, Y - 4, 16, '#ff7010', q, .7); cel('f_spike', 1 + clamp(p * 9 - i, 0, 8), X, Y, {s:.75 + i * .08, ay:1}); }
@@ -572,7 +572,7 @@ function draw(now) {
   }
   drawWave(now, d3);
   for (const t of Tx) at(t.x, t.y, (cx, cy) => drawTx(t, cx, cy));
-  if (mode === 'play' && (fight || halt > 0 || st.hitT > 0)) at(P.x, P.y, (cx, cy) => { g.save(); g.translate(P.x - cx, P.y - cy); drawHalo(now); g.restore(); });
+  if (mode === 'play' && (fight || halt > 0 || st.hitT > 0 || air())) at(P.x, P.y, (cx, cy) => { g.save(); g.translate(P.x - cx, P.y - cy); drawHalo(now); g.restore(); });
   for (const l of m.links) if (hyp(l.x * TS + 8 - P.x, l.y * TS + 8 - P.y) < 60) { const [X, Y] = d3 ? proj3(l.x * TS + 8, l.y * TS) : [l.x * TS + 8 - cx, l.y * TS - cy], n = l.go ? `${P.fl + 1}층` : MAPS[l.to].name + (huntOn(MAPS[l.to]) ? ' (현상수배)' : ''), w = n.length * 5 + 4; tx(n, clamp(X, w, WW - w), clamp(Y - 24, 24, WH - 40), l.gate && !P.bosses[l.gate] ? '#ff9a9a' : '#bfe4ff', 8, 'center'); }  // 가까이 가면 어디로 가는지 표시
   const Q = QUESTS[P.q]; if (Q && (!P.qa || prog() >= Q.need)) for (const n of npcs()) if (/촌장|장로|안내인/.test(n.n)) at(n.x, n.y, (cx, cy) => tx(P.qa ? '보상!' : '!', n.x - cx, n.y - cy - 24 - Math.abs(Math.sin(now / 200)) * 3, P.qa ? '#9f9' : '#ffe040', P.qa ? 9 : 14, 'center'));
   if (jobReady()) for (const n of npcs()) if (n.on) at(n.x, n.y, (cx, cy) => tx('전직!', n.x - cx, n.y - cy - 24 - Math.abs(Math.sin(now / 200)) * 3, '#d0a0ff', 9, 'center'));

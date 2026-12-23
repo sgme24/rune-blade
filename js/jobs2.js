@@ -171,7 +171,7 @@ const awD = o => Object.entries(o).map(([k, v]) => `${PN[k]} ${v > 0 ? '+' : ''}
 Object.assign(J2, SUNJ);
 let JIC = 70;  // 아이콘 번호 (tools/atlas.py의 순서와 같음)
 const jact = (base, [n, m, d, en, ed, f, eq], ic) => ({...base, ic, n, m, d, evo:[en, ed], f:c => J2[f](c), ...(eq && {eq})});
-const jaw = ([n, aw, col], ic) => ({jt:3, lv:0, mp:20, cd:60, req:[], ic, n, buff:15, aw, d:awD(aw), evo:[`궁극 ${n}`, '효과가 1.5배로 커짐'], f:c => { st.awT = 15 * c.t; st.flash = .2; pix('column', P.x, P.y + 3, {s:.9, t:1.4, c:col, at:P}); pix('mana', P.x, P.y + 6, {s:.9, t:1, c:col}); for (const r of [70, 46, 24]) ringFx(P.x, P.y, r, col, .7);
+const jaw = ([n, aw, col, more = ''], ic) => ({jt:3, lv:0, mp:20, cd:60, req:[], ic, n, buff:15, aw, d:awD(aw) + more, evo:[`궁극 ${n}`, '효과가 1.5배로 커짐'], f:c => { st.awT = 15 * c.t; st.flash = .2; pix('column', P.x, P.y + 3, {s:.9, t:1.4, c:col, at:P}); pix('mana', P.x, P.y + 6, {s:.9, t:1, c:col}); for (const r of [70, 46, 24]) ringFx(P.x, P.y, r, col, .7);
   for (const f of FX) if (f.awk && !f.pos) f.t = 0; mathFx({awk:1, x:P.x, y:P.y, t:15 * c.t, c:col, u:f => { follow(f); if (!(st.awT > 0)) f.t = 0; }, dr:(f, now) => { const a = Math.min(1, f.t * 2) * .75; for (let i = 0; i < 3; i++) { const q = now / 420 + i * TAU / 3, h = (now / 26 + i * 14) % 40; line2(up(arc2(f.x, f.y, 15, q, q + 1.3, 8), h), col, 3, a * (1 - h / 42)); } }}); }});
 const jsb = (l, i, jt) => ({n:l[i].n + ' 강화', sb:i, v:4, jt, lv:0, req:[i], d:'패시브 (항상 적용)'});
 const jps = (s, jt) => s.split(' ').map(x => { const [n, pk, v] = x.split(':'); return PV(n.replace(/_/g, ' '), pk, +v, jt); });
@@ -259,7 +259,7 @@ JOBS[8] = [
     ['조석력', 5.6, '잡아당겨 찢는 힘, 둔화', '겹조석', '다른 방향으로 한 번 더', 'tidal'], '깊은_우물:cd:-2 사건의_기억:mp:6',
     ['강착 원반', 1, '적을 휘감아 도는 원반 10번', '블레이자', '더 넓게 14번 돌고 폭발', 'disk'], '시공_압축:skd:4 탈출_속도:spd:2',
     ['떠도는 검은 별', 1.05, '적을 쫓아가며 삼키는 검은 별', '굶주린 검은 별', '더 크고 더 오래 감', 'drift'],
-    ['시간정지', 0, '5초간 모두 멈춤. 준 피해는 풀릴 때 한꺼번에', '시간정지', '쌓인 피해가 10% 더 커짐', 'endtime'], '영겁:hp:5 무너지는_하늘:atk:2', ['무중력', {cd:-20, skd:15}, '#a080ff'])];
+    ['시간정지', 0, '5초간 모두 멈춤. 준 피해는 풀릴 때 한꺼번에', '시간정지', '쌓인 피해가 10% 더 커짐', 'endtime'], '영겁:hp:5 무너지는_하늘:atk:2', ['무중력', {cd:-20, skd:15}, '#a080ff', ' · 떠서 벽·물 통과'])];
 RB(JOBS[8][0].sk[5], 2.5, '마지막 한 방이 불기둥으로 폭발'); RB(JOBS[8][1].sk[5], 2, '마지막 한 방이 폭발하고 둔화');
 [[4, 0, ['구분구적법', 1, '막대가 가늘어지며 넓이가 됨', '정적분', '12번 채우고 더 크게 폭발', 'riemann', '∫f dx = lim Σ f(xᵢ)Δx'], ['수렴의 경지', {skd:18, critD:20}, '#ffe060']],
   [4, 1, ['호프 고리', 1.05, '서로 걸린 고리들이 10번 조임', '올뭉치', '고리가 겹겹이 14번', 'hopf', 'S¹ → S³ → S²'], ['연결 공간', {cd:-20, skd:12}, '#c080ff']],
