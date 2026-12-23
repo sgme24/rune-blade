@@ -21,9 +21,14 @@ const path = (n, f) => Array.from({length:n + 1}, (_, i) => f(i / n));
 // 소용돌이: 바깥 r1에서 안쪽 r0으로 감겨 드는 빛줄기 n개 (dir -1이면 밖으로 뿜어짐)
 const inflow = (x, y, r0, r1, n, w, c, al, o, h = 8, turn = 1.5, dir = 1) => { for (let i = 0; i < n; i++) { const sh = hs(i, 4, 9), z = o + i * TAU / n; ribbon(path(12, t => { const u = dir > 0 ? 1 - t : t, r = r0 + (r1 - r0) * (.7 + .3 * sh) * u, q = z + (dir > 0 ? t : -t) * turn; return [x + Math.cos(q) * r, y + Math.sin(q) * r, h + sh * 5]; }), w * (.6 + sh * .6), i % 3 === 1 ? '#ffd890' : c, al); } };
 const star4 = (x, y, h, r, c, al) => { const [X, Y, k] = S2(x, y, h); glow(X, Y, r * 1.6 * k, c, al); g.save(); g.globalAlpha = clamp(al, 0, 1); g.fillStyle = '#fff8ea'; g.beginPath(); for (let i = 0; i < 8; i++) { const q = i * Math.PI / 4, l = (i & 1 ? .16 : i & 2 ? 1 : .7) * r * k; g.lineTo(X + Math.cos(q) * l, Y + Math.sin(q) * l); } g.fill(); g.restore(); };  // 네 갈래로 반짝이는 자국
-function hole(x, y, h, r, al, now, hot = myHot()) {  // 블랙홀
-  if (al <= 0) return; const [X, Y, k] = S2(x, y, h), z = r * k / 13; glow(X, Y, r * 2.6 * k, hot, al * .7);
-  g.save(); g.globalAlpha = Math.min(1, al); g.imageSmoothingEnabled = false; g.translate(X, Y); g.rotate(-.22); g.scale(z, z); g.drawImage(STAR, 328 + (now / 90 | 0) % 4 * 72, hotI(hot) * 84, 72, 56, -36, -28, 72, 56); g.restore();
+function hole(x, y, h, r, al, now, hot = myHot()) {  // 블랙홀: 바닥에 누워 도는 빛 고리가 어둠을 감쌈. 뒤쪽 빛 → 어둠 → 앞쪽 빛 순서
+  if (al <= 0) return; const [X, Y, k] = S2(x, y, h), R = r * k * .8;
+  const half = o => { for (const [m, w, c] of [[2.3, 4, hot], [1.75, 5, hot], [1.3, 3, '#ffe8d0']]) ribbon(path(14, t => { const q = o + t * Math.PI; return [x + Math.cos(q) * r * m, y + Math.sin(q) * r * m, h]; }), w * r / 14, c, al * (.75 + .25 * Math.sin(now / 90 + m * 5)), 1); };
+  glow(X, Y, r * 3 * k, hot, al * .6); half(Math.PI);
+  const d = g.createRadialGradient(X, Y, 0, X, Y, R * 1.35); d.addColorStop(0, '#05020c'); d.addColorStop(.62, '#05020c'); d.addColorStop(1, 'rgba(5,2,12,0)');
+  g.save(); g.globalAlpha = Math.min(1, al); g.fillStyle = d; g.beginPath(); g.arc(X, Y, R * 1.35, 0, TAU); g.fill();
+  g.strokeStyle = hot; for (const [w, a] of [[.34, .25], [.16, .5]]) { g.globalAlpha = Math.min(1, al) * a; g.lineWidth = R * w; g.beginPath(); g.arc(X, Y, R, 0, TAU); g.stroke(); } g.restore();
+  half(0); inflow(x, y, r * .9, r * 2.6, 5, 4 * r / 14, hot, al * .8, now / 200, h, 2.2);
 }
 const flare = (x, y, s, t = .9) => P.jt && P.jb ? pix('column', x, y - 2, {s:s * .55, t, c:'#b890ff'}) : pix('fpillar', x, y, {s, t});  // 불기둥. 특이점은 보랏빛 기둥
 function deadStar(x, y, s, al, now, hot = '#ff9c4a', tilt = 0) {
