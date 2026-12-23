@@ -102,7 +102,7 @@ const SKILLS = [
     {n:'주기율표', ic:'주', m:.55, eq:'Z = 1, 2, 3 … 118', d:'원소가 쏟아진 뒤 대폭발(7배)', f:c => CHEM.table(c)},
   ],
   [ // 흑점: 등 뒤에 뜬 죽은 별이 대신 때림 (내용은 sunspot.js). ic = 아이콘 번호
-    {n:'별의 연타', ic:138, m:.62, d:'별의 주먹이 앞을 6번 두드림', f:c => SUN.rush(c)},
+    {n:'별의 연타', ic:138, m:.27, d:'별이 튀어나가 10번 난타 + 마지막 한 방', f:c => SUN.rush(c)},
     {n:'중력 낚기', ic:139, m:2.6, d:'앞쪽 적을 코앞으로 끌어옴, 둔화', f:c => SUN.pull(c)},
     {n:'일식', ic:140, buff:10, d:'공격 +30%, 별이 곁에서 함께 때림', f:c => SUN.eclipse(c)},
     {n:'별의 충돌', ic:141, m:5, d:'큰 주먹 둘이 양쪽에서 맞부딪침', f:c => SUN.clap(c)},
@@ -121,8 +121,11 @@ const PASK = {atk:['공격력', 3, '%'], crit:['치명타', 2, '%'], hp:['최대
   ['광속 불변:atk', '사고 실험:crit', '우주 상수:mp', '통일장 이론:skd', '관성:def', '상대성:cd'],
   ['동력로 출력:atk', '조준 보정:crit', '예비 배터리:mp', '로봇 공학:skd', '합금 장갑:def', '빠른 재장전:cd'],
   ['고농도:atk', '정밀 계량:crit', '증류:mp', '반응 수율:skd', '실험복:def', '예비 시약:cd'],
-  ['권갑 숙련:atk', '흑염:crit', '맥동:leech', '붕괴:skd', '암흑 피부:def', '별의 심장:hp'],
+  ['권갑 숙련:atk', '흑염:crit', '맥동:leech', '유성 난타:skd', '암흑 피부:def', '마주 선 별:hp'],
 ].forEach((l, c) => l.forEach(x => { const [n, pk] = x.split(':'); SKILLS[c].push({n, pk, d:'패시브 (항상 적용)'}); }));
+// 연타 강화 (흑점): 스탯도 오르고 rb = 별의 연타 피해 +%, 끝까지(Lv10) 찍으면 rd 효과가 생김. 스탯은 레벨당 절반이라 Lv10이 다른 패시브의 Lv5와 같음
+const RB = (k, v, rd) => Object.assign(k, {v, rb:5, rd, d:`Lv10: ${rd}`});
+RB(SKILLS[8][9], 2, '연타 15번으로 늘어남'); RB(SKILLS[8][11], 2, '맞은편에서도 주먹이 쏟아짐');
 // 직업 밸런스: 스킬마다의 피해 배수(액티브 6개) + 마지막은 진화했을 때 직업 전체에 더 곱하는 배수. 화면의 배율·"n배" 설명에도 같이 적용됨
 const BAL = [
   [1, 1, 1, 1.1, 1.25, 1.15, 1.15],
@@ -140,9 +143,9 @@ const times = (s, q) => s.replace(/(\d+)배/g, (_, n) => Math.round(n * q) + '�
 SKILLS.forEach((l, c) => l.forEach((k, i) => { if (i < 6) k.d = times(k.d, BAL[c][i]); }));
 SKILLS.forEach(l => l.forEach((k, i) => Object.assign(k, {lv:SKLV[i], mp:SKMP[i], cd:SKCD[i]})));
 const isAct = i => i < 6 || i > 11 && i < 25 && i % 3 === 0, isUlt = i => i === 5 || i === 15;  // 12번부터는 전직 스킬 (job.js)
-const skMax = i => isAct(i) || mySkills()[i].sb != null ? SKMAX : 5;
+const skMax = i => isAct(i) || mySkills()[i].sb != null || mySkills()[i].rb ? SKMAX : 5;
 const pas = k => mySkills().reduce((a, s, i) => s.pk === k ? a + (s.v || PASK[k][1]) * P.sk[i] : a, st && st.awT > 0 && P.jt > 2 && P.sk[24] ? (mySkills()[24].aw[k] || 0) * (evolved(24) ? 1.5 : 1) : 0);
-const boostOf = i => 1 + mySkills().reduce((a, s, j) => s.sb === i ? a + s.v * P.sk[j] : a, 0) / 100;  // '○○ 강화' 패시브
+const boostOf = i => 1 + mySkills().reduce((a, s, j) => s.sb === i ? a + s.v * P.sk[j] : !i && s.rb ? a + s.rb * P.sk[j] : a, 0) / 100;  // '○○ 강화' 패시브
 function meteor(x, y, r, d) { FX.push({k:'meteor', x, y, r, t:.45, max:.45}); later(.45, () => { explode(x, y, r, d); pix('mete', x, y + 4, {s:r / 45, t:1.2}); }); }
 
 const mySkills = () => P.jt ? JOBS[P.cls][P.jb].all : SKILLS[P.cls], icoOf = i => mySkills()[i].ic > 0 ? mySkills()[i].ic : P.cls * 6 + i, mpCost = (i, r = P.sk[i] || 1) => Math.round(mySkills()[i].mp * (1 + .2 * (r - 1)) * (1 + eng('mpc') / 100));  // 스킬 레벨만큼 세지고 MP도 더 듦 (Lv10이면 2.8배)
@@ -181,7 +184,7 @@ function setSlot(i, slot) {  // 이미 다른 칸에 있으면 서로 자리를 
   const o = P.sl.indexOf(i); if (o >= 0) P.sl[o] = P.sl[slot];
   P.sl[slot] = i; msg(`${slot + 1}번 칸: ${k.n}`); save();
 }
-const skDesc = i => { const k = mySkills()[i], r = P.sk[i]; if (k.sb != null) return `${mySkills()[k.sb].n} 피해 +${k.v * (r || 1)}%${r && r < skMax(i) ? ` → +${k.v * (r + 1)}%` : ''}`; if (k.pk) { const [n, v0, u] = PASK[k.pk], v = k.v || v0, M = skMax(i), w = q => (v > 0 ? '+' : '') + +(v * q).toFixed(1) + u; return `${n} ${r ? w(r) : ''}${r && r < M ? ' → ' : ''}${r < M ? w(r + 1) : ''}`; } const f = q => k.m ? 'x' + +(k.m * skMul(q) * bal(i, P.cls, q >= SKMAX) * boostOf(i)).toFixed(2) : k.sh ? Math.round(k.sh * skMul(q)) + '%' : +(k.buff * skMul(q)).toFixed(1) + '초'; return `${f(r || 1)}${r && r < SKMAX ? ` → ${f(r + 1)}` : ''}${i === WIDEI ? ' (졸개 2배)' : ''} · MP${mpCost(i)}${r && r < SKMAX ? `→${mpCost(i, r + 1)}` : ''} · ${k.cd}초`; };
+const skDesc = i => { const k = mySkills()[i], r = P.sk[i]; if (k.sb != null) return `${mySkills()[k.sb].n} 피해 +${k.v * (r || 1)}%${r && r < skMax(i) ? ` → +${k.v * (r + 1)}%` : ''}`; if (k.pk) { const [n, v0, u] = PASK[k.pk], v = k.v || v0, M = skMax(i), w = q => (v > 0 ? '+' : '') + +(v * q).toFixed(1) + u; return `${n} ${r ? w(r) : ''}${r && r < M ? ' → ' : ''}${r < M ? w(r + 1) : ''}${k.rb ? ` · 연타 +${k.rb * (r || 1)}%` : ''}`; } const f = q => k.m ? 'x' + +(k.m * skMul(q) * bal(i, P.cls, q >= SKMAX) * boostOf(i)).toFixed(2) : k.sh ? Math.round(k.sh * skMul(q)) + '%' : +(k.buff * skMul(q)).toFixed(1) + '초'; return `${f(r || 1)}${r && r < SKMAX ? ` → ${f(r + 1)}` : ''}${i === WIDEI ? ' (졸개 2배)' : ''} · MP${mpCost(i)}${r && r < SKMAX ? `→${mpCost(i, r + 1)}` : ''} · ${k.cd}초`; };
 function resetSkills() {
   const c = P.lv * 20, n = P.sk.reduce((a, v) => a + v, 0) - 1;
   if (n < 1) return msg('아직 찍은 스킬이 없다');

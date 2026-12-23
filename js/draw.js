@@ -391,7 +391,7 @@ function drawTree() {
     if (open) glow(x, y, big ? 26 : 19, lv ? '#ffb030' : '#40a0ff', .45 + .3 * Math.sin(now / 200));
     if (isUlt(i) && lv) rays(x, y, 30, '#ffd860', .35, 12, now / 2500);
     if (big) { rbox(x - 14, y - 14, 28, 28, 6, '#0a1222', sel ? '#ffffff' : '#0a1222', 3); g.save(); g.beginPath(); g.roundRect(x - 12, y - 12, 24, 24, 5); g.clip(); icon(icoOf(i), x - 12, y - 12); g.restore(); rbox(x - 12.5, y - 12.5, 25, 25, 5, null, fr, 1.6); }
-    else { circ(x, y, 11.5); g.fillStyle = '#0a1222'; g.fill(); g.strokeStyle = sel ? '#ffffff' : '#0a1222'; g.lineWidth = 3; g.stroke(); circ(x, y, 10.5); g.fillStyle = fr; g.fill(); g.lineWidth = 1; const n = k.sb != null ? icoOf(k.sb) : SKILLS.length * 6 + Object.keys(PASK).indexOf(k.pk); g.save(); circ(x, y, 9); g.clip(); g.drawImage(ART, AT.icon[0] + n * 24 + (k.sb != null ? 0 : 4), AT.icon[1] + (k.sb != null ? 0 : 4), k.sb != null ? 24 : 16, k.sb != null ? 24 : 16, x - 9, y - 9, 18, 18); g.restore(); if (k.sb != null) tx('▲', x + 8, y - 4, '#ffe060', 7, 'center'); }
+    else { circ(x, y, 11.5); g.fillStyle = '#0a1222'; g.fill(); g.strokeStyle = sel ? '#ffffff' : '#0a1222'; g.lineWidth = 3; g.stroke(); circ(x, y, 10.5); g.fillStyle = fr; g.fill(); g.lineWidth = 1; const sb = k.rb ? 0 : k.sb, n = sb != null ? icoOf(sb) : SKILLS.length * 6 + Object.keys(PASK).indexOf(k.pk); g.save(); circ(x, y, 9); g.clip(); g.drawImage(ART, AT.icon[0] + n * 24 + (sb != null ? 0 : 4), AT.icon[1] + (sb != null ? 0 : 4), sb != null ? 24 : 16, sb != null ? 24 : 16, x - 9, y - 9, 18, 18); g.restore(); if (sb != null) tx('▲', x + 8, y - 4, '#ffe060', 7, 'center'); }
     if (!lv) { const q = open ? '#0a183070' : '#0a1020c0'; rbox(x - (big ? 12 : 10), y - (big ? 12 : 10), big ? 24 : 20, big ? 24 : 20, big ? 5 : 10, q); }
     const t = lv || open ? `${lv}/${M}` : SKT[i] > P.jt ? `${SKT[i]}차` : SKT[i] ? '잠김' : `Lv${k.lv}`, ly = y + (big ? 16 : 13); rbox(x - 14, ly - 1, 28, 9.5, 4, '#0a1020c0');
     tx(t, x, ly + 7, lv >= M ? '#ffe060' : lv ? '#fff' : open ? '#7fd4ff' : '#8a94a8', 7, 'center');
@@ -529,7 +529,7 @@ function draw(now) {
   ents.sort((a, b) => a.y - b.y).forEach(e => d3 ? stand3(e.x, e.y, e.f) : e.f(cx, cy));
   if (d3) end3();
   // 순서: 내 효과 → 보스의 예고·공격·탄 → 주인공. 보스전에서는 내 효과를 따로 모아 옅게 얹어 보스와 예고가 묻히지 않게 함
-  const mine = FX.filter(f => f.who !== 'foe' && (fight || f.k !== 'circle')), help = f => f.by || f.who === 'bot';
+  const mine = [...stars(pals), ...FX.filter(f => f.who !== 'foe' && (fight || f.k !== 'circle'))], help = f => f.by || f.who === 'bot';
   if (fight) {
     const c = g2.canvas, v = veil.canvas, all = a => { veil.save(); veil.setTransform(1, 0, 0, 1, 0, 0); a(); veil.restore(); };
     if (v.width !== c.width || v.height !== c.height) { v.width = c.width; v.height = c.height; } else all(() => veil.clearRect(0, 0, v.width, v.height));

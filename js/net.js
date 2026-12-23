@@ -4,7 +4,7 @@
 // 친구 캐릭터는 용병처럼 P·st를 바꿔 끼워 그리고, 기술도 다시 실행해 이펙트만 보여 줌 (피해는 0. 진짜 피해는 그 친구 기기가 계산해 방장에게 보냄)
 // 모두 방장하고만 이어짐. 보스가 부른 졸개도 방장 것을 함께 봄 (nid: 보스 1~4, 졸개 100~)
 // 상대가 게임 코드를 고쳐서 들어올 수 있다고 봄: 받은 값은 전부 범위를 자르고, 보스의 공격력·경험치·보상은 각자 자기 게임의 값만 씀. 내 세이브를 바꾸는 메시지는 없음
-const NETV = 4, FAST = 8,  // FAST: 같이 싸우면 보스는 이만큼(초)은 버팀. 이보다 빨리 끝났다는 말은 믿지 않음
+const NETV = 5, FAST = 8,  // FAST: 같이 싸우면 보스는 이만큼(초)은 버팀. 이보다 빨리 끝났다는 말은 믿지 않음
   NETMAX = 4, DOWN = 12;
 let net = null, allies = [];  // net: {host, peer, code, conns:[{c, id, at, got}], on 전투 중, seq 전투 번호, low 보상만 조금}
 let invite = (() => { try { const c = new URLSearchParams(location.search).get('room'); return /^\d{6}$/.test(c) ? c : null; } catch (e) { return null; } })();

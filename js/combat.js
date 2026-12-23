@@ -38,6 +38,7 @@ function burst(x, y, c, n, v, gy = 60) {  // 튀는 불티 (폰이 버벅이지 
 }
 function moveE(e, dx, dy) { if (free(e.x + dx, e.y, e.r)) e.x += dx; if (free(e.x, e.y + dy, e.r)) e.y += dy; }
 const setDot = (e, t, d, c) => { if (!(ally && ally.net) && (!e.dot || e.dot.d <= d)) e.dot = {t, n:e.dot ? e.dot.n : .5, d, c}; };  // 중독·화상: 계속 때려도 틱 간격은 이어지고, 약한 것이 센 것을 덮지 않음
+let few = 0;  // 켜 두면 피해 숫자를 띄우지 않음 (빠른 연타가 숫자에 묻히지 않게)
 function hit(e, d, kx, ky) {
   if (e.hp <= 0 || ally && ally.net) return;  // 친구의 피해는 그 친구 기기가 계산
   if (e.ghost || e.psi > 0) { if (ally) return; e = observe(e); if (!e) return; }
@@ -53,8 +54,8 @@ function hit(e, d, kx, ky) {
   const lee = Math.min(st.leeB * S.mhp, d * ((S.six === 4 ? .03 : S.six === 10 ? .02 : 0) + (pas('leech') + eng('leech')) / 100)); st.leeB -= lee / S.mhp; P.hp = Math.min(S.mhp, P.hp + lee);  // 흡혈은 초당 최대 HP의 6%까지 (한 번에 15%)
   e.hp -= d; if (!e.boss) e.t = .12; e.hAt = performance.now(); e.kx = kx; e.ky = ky; e.kd = e.boss ? 0 : crit ? 9 : 5;  // 맞은 반동 (그림만)
   st.hits++; st.hitT = 1.5;
-  float(e.x + rnd(13) - 6, e.y - (e.boss ? 20 : 10) - rnd(6), d, ally ? '#9fe8d0' : '#fd4', crit ? 12 : 9);  // 연타 숫자가 겹치지 않게 살짝 흩뿌림
-  if (crit) { float(e.x, e.y - (e.boss ? 50 : 40), 'Critical', '#ff9a2a', 12); }
+  if (!few) float(e.x + rnd(13) - 6, e.y - (e.boss ? 20 : 10) - rnd(6), d, ally ? '#9fe8d0' : '#fd4', crit ? 12 : 9);  // 연타 숫자가 겹치지 않게 살짝 흩뿌림
+  if (crit && !few) { float(e.x, e.y - (e.boss ? 50 : 40), 'Critical', '#ff9a2a', 12); }
   burst(e.x, e.y - 8, crit ? '#ffb040' : '#60b0ff', crit ? 10 : 4, crit ? 110 : 70);
   FX.push({k:'spark', x:e.x, y:e.y - 8, a:Math.random() * 3, crit, t:.18, max:.18});
   st.tgt = e; st.tgtT = performance.now() + 4000;
@@ -127,7 +128,7 @@ function attack() {
   const R = mo.r * (P.cls ? 1 : 1.25), a = aim(range()), far = P.cls === 3 ? 1.75 : 1; netAct('a', st.ci);  // 궁수는 화살이 빠르고 멀리 감
   const sw = {}, dmg = () => Math.max(1, Math.round(S.atk * mo.m * (.9 + Math.random() * .2)));
   if (near1(P.cls)) {
-    if (P.cls === 8) { const L = R - 6; flyFist(P.x - st.ay * 9, P.y + st.ax * 9, P.x + st.ax * L, P.y + st.ay * L, .09, mo.kb ? .95 : .62, 16); }
+    if (P.cls === 8) { const L = R - 6; stand(.16, .7, 0, Math.atan2(st.ay, st.ax), 6); flyFist(P.x - st.ay * 9, P.y + st.ax * 9, P.x + st.ax * L, P.y + st.ay * L, .09, mo.kb ? .95 : .62, 16); }
     FX.push({k:'slash', x:P.x, y:P.y - 3, fx:st.ax, fy:st.ay, r:R, arc:mo.arc, big:!!mo.kb, c:wcol(), t:.2, max:.2});
     for (const e of En) {
       const dx = e.x - P.x, dy = e.y - P.y, L = hyp(dx, dy) || 1, kb = mo.kb || 1;

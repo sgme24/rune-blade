@@ -130,7 +130,7 @@ const EVO = [
     ['초우라늄 원소', '무거운 원소가 붕괴해 한 번 더(8배)', c => { const [x, y] = aimSpot(60, 130); for (let i = 0; i < 4; i++) later(3 + i * .15, () => ringFx(x, y, 30 + i * 16, '#80ff60', .4)); later(3.7, () => { st.flash = .3; st.shake = .4; sfx('boom'); pix('dark', x, y + 20, {s:.8, t:1.4}); pix('plasma', x, y - 6, {s:1.6, t:1, c:'#80ff60'}); area(x, y, 115, () => c.d(8), .5); }); }],
   ],
   [
-    ['무너지는 별', '마지막에 두 주먹을 함께 내려침(3배)', c => later(.72, () => { const x = P.x + Math.cos(c.a) * 34, y = P.y + Math.sin(c.a) * 34; for (const s of [-1, 1]) flyFist(x + s * 34, y - 14, x + s * 7, y, .16, 1.3, 74); later(.16, () => { st.shake = .25; pix('slam', x, y + 4, {s:.5, t:1}); explode(x, y, 44, c.d(3)); }); })],
+    ['무너지는 별', '마지막에 두 주먹을 함께 내려침(3배)', c => later(.95, () => { const x = P.x + Math.cos(c.a) * 34, y = P.y + Math.sin(c.a) * 34; for (const s of [-1, 1]) flyFist(x + s * 34, y - 14, x + s * 7, y, .16, 1.3, 74); later(.16, () => { st.shake = .25; pix('slam', x, y + 4, {s:.5, t:1}); explode(x, y, 44, c.d(3)); }); })],
     ['조석 파괴', '끌려온 자리에서 짓눌러 터뜨림(3배)', c => later(.55, () => { const x = P.x + Math.cos(c.a) * 26, y = P.y + Math.sin(c.a) * 26; ringFx(x, y, 56, '#ffb060', .5); pix('implode', x, y - 6, {s:.9, t:.5, c:'#ff7a30'}); area(x, y, 52, () => c.d(3), 0); })],
     ['개기일식', '켜는 순간 둘레를 태움(4배)', c => { st.flash = .2; for (const r of [100, 76, 52]) ringFx(P.x, P.y, r, '#ffb060', .7); for (let i = 0; i < 6; i++) pix('fpillar', P.x + Math.cos(i * 1.047) * 46, P.y + Math.sin(i * 1.047) * 46 + 5, {s:.5, t:.9}); area(P.x, P.y, 95, () => c.d(4), 1); }],
     ['쌍성 충돌', '엇갈린 방향에서 한 쌍이 더', c => later(.34, () => SUN.clap(c, 1.57, 2.8))],
