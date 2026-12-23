@@ -74,6 +74,7 @@ function update(dt) {
   }
   if (st.ult && (st.ult.t -= dt) <= 0) st.ult = null;
   if (st.banner && (st.banner.t -= dt) <= 0) st.banner = null;
+  st.leeB = Math.min(.15, st.leeB + dt * .06);
   P.hp = Math.min(S.mhp, P.hp + dt * ((m.safe ? 8 : S.six === 0 ? S.mhp * .012 : .4) + S.mhp * eng('regen') / 100));
   P.mp = Math.min(S.mmp, P.mp + dt * (m.safe ? 8 + S.mmp * .1 : 1 + S.mmp * .008));
   if (keys.A && !nearNpc()) attack();  // 누르고 있으면 연속 공격 (키보드·마우스·폰 모두)

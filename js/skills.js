@@ -10,10 +10,11 @@ const SPLV = 110;
 const spAll = p => Math.min(p.lv, SPLV) - 1 + QUESTS.slice(0, p.q).filter(q => /스킬P/.test(q.rs || '')).length + HUNTS.filter((_, i) => p.bosses['h' + i]).length;  // 지금까지 받았어야 할 양
 const skMul = r => 1 + .12 * (r - 1);   // 강화 1당 피해·지속시간 +12%
 const later = (t, f) => st.pend.push({t, f});
-// f가 만든 효과와 예약에 주인(who: 'foe' 보스, 'bot' 로봇)을 적어 둠. draw()가 보스 것은 맨 위에, 로봇 것은 옅게 그림
+// f가 만든 효과와 예약에 주인(who: 'foe' 보스, 'bot' 로봇, 'wide' 넓은 2차 기술)을 적어 둠. draw()가 보스 것은 맨 위에, 로봇 것은 옅게 그림
+const WIDE = 2, WIDEI = 21; let wide = 0;  // 갈래마다 두 번째 2차 기술(21번)은 보스가 아닌 적에게 피해 2배
 function owned(who, f) {
   if (!who) return f();
-  const A = FX, B = st.pend, i = A.length, j = B.length, r = f();
+  const A = FX, B = st.pend, i = A.length, j = B.length, w = wide; let r; wide = who === 'wide'; try { r = f(); } finally { wide = w; }
   for (let k = i; k < A.length; k++) A[k].who ??= who; for (let k = j; k < B.length; k++) B[k].who ??= who;
   return r;
 }
@@ -148,7 +149,7 @@ function useSkill(slot) {
   if (evo) { FX.push({k:'circle', x:P.x, y:P.y, r:isUlt(i) ? 84 : 42, c:'#ffe070', t:.8, max:.8}); ringFx(P.x, P.y, 48, '#fff0a0', .5); burst(P.x, P.y, '#ffe070', 14, 90, -60); float(P.x, P.y - (sk.eq ? 44 : 32), skName(i) + '!', '#ffe070', 12); }  // 진화한 기술은 금빛
   if (sk.eq) { float(P.x, P.y - 30, sk.eq, '#d0fff0', 12); Tx.at(-1).t = 1.4; }
   else if (!evo && !isUlt(i) && i > 1) float(P.x, P.y - 24, sk.n, '#ffe066', 9);
-  sk.f(c); if (evo && i < 6) EVO[P.cls][i][2](c); echo(sk, c); if (!sk.buff && !sk.sh) jobCast(c);
+  owned(i === WIDEI && 'wide', () => sk.f(c)); if (evo && i < 6) EVO[P.cls][i][2](c); echo(sk, c); if (!sk.buff && !sk.sh) jobCast(c);
 }
 const skLock = i => P.sk[i] ? '' : [SKT[i] > P.jt && `${SKT[i]}차 전직`, P.lv < mySkills()[i].lv && `캐릭터 Lv${SKLV[i]}`, ...(mySkills()[i].req || SKREQ[i]).map(r => P.sk[r] < REQLV && `${mySkills()[r].n} Lv${REQLV}`)].filter(x => x).join(', ');
 function upSkill(i) {
@@ -170,7 +171,7 @@ function setSlot(i, slot) {  // 이미 다른 칸에 있으면 서로 자리를 
   const o = P.sl.indexOf(i); if (o >= 0) P.sl[o] = P.sl[slot];
   P.sl[slot] = i; msg(`${slot + 1}번 칸: ${k.n}`); save();
 }
-const skDesc = i => { const k = mySkills()[i], r = P.sk[i]; if (k.sb != null) return `${mySkills()[k.sb].n} 피해 +${k.v * (r || 1)}%${r && r < skMax(i) ? ` → +${k.v * (r + 1)}%` : ''}`; if (k.pk) { const [n, v0, u] = PASK[k.pk], v = k.v || v0, M = skMax(i), w = q => (v > 0 ? '+' : '') + +(v * q).toFixed(1) + u; return `${n} ${r ? w(r) : ''}${r && r < M ? ' → ' : ''}${r < M ? w(r + 1) : ''}`; } const f = q => k.m ? 'x' + +(k.m * skMul(q) * bal(i, P.cls, q >= SKMAX) * boostOf(i)).toFixed(2) : k.sh ? Math.round(k.sh * skMul(q)) + '%' : +(k.buff * skMul(q)).toFixed(1) + '초'; return `${f(r || 1)}${r && r < SKMAX ? ` → ${f(r + 1)}` : ''} · MP${mpCost(i)}${r && r < SKMAX ? `→${mpCost(i, r + 1)}` : ''} · ${k.cd}초`; };
+const skDesc = i => { const k = mySkills()[i], r = P.sk[i]; if (k.sb != null) return `${mySkills()[k.sb].n} 피해 +${k.v * (r || 1)}%${r && r < skMax(i) ? ` → +${k.v * (r + 1)}%` : ''}`; if (k.pk) { const [n, v0, u] = PASK[k.pk], v = k.v || v0, M = skMax(i), w = q => (v > 0 ? '+' : '') + +(v * q).toFixed(1) + u; return `${n} ${r ? w(r) : ''}${r && r < M ? ' → ' : ''}${r < M ? w(r + 1) : ''}`; } const f = q => k.m ? 'x' + +(k.m * skMul(q) * bal(i, P.cls, q >= SKMAX) * boostOf(i)).toFixed(2) : k.sh ? Math.round(k.sh * skMul(q)) + '%' : +(k.buff * skMul(q)).toFixed(1) + '초'; return `${f(r || 1)}${r && r < SKMAX ? ` → ${f(r + 1)}` : ''}${i === WIDEI ? ' (졸개 2배)' : ''} · MP${mpCost(i)}${r && r < SKMAX ? `→${mpCost(i, r + 1)}` : ''} · ${k.cd}초`; };
 function resetSkills() {
   const c = P.lv * 20, n = P.sk.reduce((a, v) => a + v, 0) - 1;
   if (n < 1) return msg('아직 찍은 스킬이 없다');

@@ -42,7 +42,7 @@ function hit(e, d, kx, ky) {
   if (e.hp <= 0) return;
   if (e.ghost || e.psi > 0) { if (merc && merc.on) return; e = observe(e); if (!e) return; }
   if (merc && merc.on) d = Math.max(1, Math.round(d * MERC));
-  const S = stat(), crit = Math.random() < S.crit; d = Math.max(1, Math.round(d * (1 - .2 * gearLack()) * (guarded(e) ? .15 : 1) * (e.corr > 0 ? 1.2 : 1) * engMul(e) * jobMul(e)));
+  const S = stat(), crit = Math.random() < S.crit; d = Math.max(1, Math.round(d * (1 - .2 * gearLack()) * (guarded(e) ? .15 : 1) * (e.corr > 0 ? 1.2 : 1) * engMul(e) * jobMul(e) * (wide && !e.boss ? WIDE : 1)));
   if (crit) d = Math.round(d * S.critD);
   if (S.six === 1 || S.six === 6) setDot(e, 3, Math.max(1, Math.round(S.atk * .2)), S.six === 1 ? '#b0f040' : '#ff9040');  // 중독 / 화상
   if (S.six === 2) e.slow = 2;
@@ -50,7 +50,7 @@ function hit(e, d, kx, ky) {
   if (S.six === 8 && Math.random() < .25) { d += Math.round(S.atk * 1.5); P.mp = Math.min(S.mmp, P.mp + S.mmp * .02); if (FX.length < 200) tent(e.x + rnd(16) - 8, e.y + 4); }  // 심연의 촉수
   if (S.six === 9 && Math.random() < .25) { d += Math.round(S.atk * 1.9); if (FX.length < 200) FX.push({k:'pillar', x:e.x, y:e.y, c:'#ffe070', t:.4, max:.4}); }  // 천공의 빛기둥
   if (S.six === 11 && Math.random() < .3) { d += Math.round(S.atk * 2.4); if (FX.length < 200) FX.push({k:'boom', x:e.x + rnd(16) - 8, y:e.y - 14, r:13, t:.3, max:.3}); }  // 별의 폭발
-  P.hp = Math.min(S.mhp, P.hp + d * ((S.six === 4 ? .03 : S.six === 10 ? .02 : 0) + (pas('leech') + eng('leech')) / 100));
+  const lee = Math.min(st.leeB * S.mhp, d * ((S.six === 4 ? .03 : S.six === 10 ? .02 : 0) + (pas('leech') + eng('leech')) / 100)); st.leeB -= lee / S.mhp; P.hp = Math.min(S.mhp, P.hp + lee);  // 흡혈은 초당 최대 HP의 6%까지 (한 번에 15%)
   e.hp -= d; if (!e.boss) e.t = .12; e.hAt = performance.now(); e.kx = kx; e.ky = ky; e.kd = e.boss ? 0 : crit ? 9 : 5;  // 맞은 반동 (그림만)
   st.hits++; st.hitT = 1.5;
   float(e.x + rnd(13) - 6, e.y - (e.boss ? 20 : 10) - rnd(6), d, merc && merc.on ? '#9fe8d0' : '#fd4', crit ? 12 : 9);  // 연타 숫자가 겹치지 않게 살짝 흩뿌림

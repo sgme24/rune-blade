@@ -10,7 +10,7 @@ let slot = (() => { try { return clamp(localStorage.getItem('xion-slot') | 0, 0,
 const save = () => { SAVES[slot] = P; store(SLOTK[slot], JSON.stringify(P)); store('xion-slot', slot); };
 const titleSt = () => SAVES.some(d => d) ? {tc:slot, hc:0} : {pick:1, tc:0, hc:0};  // pick: 새 캐릭터의 직업 고르기
 st = titleSt();
-const newSt = () => ({fx:0, fy:1, walk:0, cd:0, ci:0, ciT:0, sw:0, inv:0, scd:Array(28).fill(0), awT:0, jCd:0, jB:0, buff:0, guard:0, focus:0, swift:0, shield:0, shT:0, hits:0, hitT:0, shake:0, dark:0, flash:0, ult:null, cam:0, ax:0, ay:1, aimT:0, drag:null, fade:0, atk:0, roll:0, rollCd:0, fly:0, bots:[], rx:0, ry:0, after:0, rwCd:0, hist:[], histT:0, dust:0, punch:0, kick:[0, 0],
+const newSt = () => ({fx:0, fy:1, walk:0, cd:0, ci:0, ciT:0, sw:0, inv:0, scd:Array(28).fill(0), awT:0, leeB:.15, jCd:0, jB:0, buff:0, guard:0, focus:0, swift:0, shield:0, shT:0, hits:0, hitT:0, shake:0, dark:0, flash:0, ult:null, cam:0, ax:0, ay:1, aimT:0, drag:null, fade:0, atk:0, roll:0, rollCd:0, fly:0, bots:[], rx:0, ry:0, after:0, rwCd:0, hist:[], histT:0, dust:0, punch:0, kick:[0, 0],
   pend:[], toast:null, banner:null, talk:null, mini:0, tab:0, cur:0, spawn:0});
 
 const tileAt = (x, y) => (MAPS[P.map].m[y / TS | 0] || '')[x / TS | 0];
