@@ -42,7 +42,7 @@ function unequip(s) {
 // ---------- 업데이트 ----------
 const linkAt = (px, py) => MAPS[P.map].links.find(l => { const m = MAPS[P.map], x = Math.abs(l.x * TS + 8 - px), y = Math.abs(l.y * TS + 8 - py); return l.y === 0 || l.y === m.h - 1 ? y < 11 && x < 15 : x < 11 && y < 15; });  // 포탈은 길 폭만큼 넉넉하게
 // 떠 있는 동안(비행 모드·무중력)은 벽과 물 위로 지나감. 맵 바깥 테두리는 못 넘음
-const air = () => st.fly > 0 || st.awT > 0 && P.cls === 8 && P.jb === 1 && P.jt > 2;
+const air = (s = st, p = P) => s.fly > 0 || s.awT > 0 && p.cls === 8 && p.jb === 1 && p.jt > 2;
 const over = (x, y) => { const m = MAPS[P.map]; return x > TS + 4 && y > TS + 4 && x < (m.w - 1) * TS - 4 && y < (m.h - 1) * TS - 4; };
 function reach() {  // 지금 자리에서 걸어서 갈 수 있는 칸들
   const w = MAPS[P.map].w, q = [(P.y / TS | 0) * w + (P.x / TS | 0)], s = new Set(q);

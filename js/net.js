@@ -99,7 +99,8 @@ function relay(id, d) {  // 캐릭터 정보·움직임·기술: 방장과 손�
   const a = allies.find(a => a.id === id);
   if (d.t === 'h') return lim(id + 'h', 8, .5) && !!mkAlly(id, d.P);
   if (!a) return false;
-  if (d.t === 'u') { const far = a.seq !== d.q; Object.assign(a, {tx:inX(d.x), ty:inY(d.y), h:clamp(num(d.h), 0, 1), seq:d.q}); if (far) { a.P.x = a.tx; a.P.y = a.ty; for (const b of a.st.bots) { b.x = a.tx; b.y = a.ty; } } Object.assign(a.st, {walk:!!d.w, down:d.n ? 1 : 0}); if (d.w) [a.st.fx, a.st.fy] = dir(d.a, d.b); if (d.r && !(a.st.roll > 0)) { a.st.roll = ROLL.t; a.st.rx = a.st.fx; a.st.ry = a.st.fy; } return true; }
+  if (d.t === 'u') { const far = a.seq !== d.q; Object.assign(a, {tx:inX(d.x), ty:inY(d.y), h:clamp(num(d.h), 0, 1), seq:d.q}); if (far) { a.P.x = a.tx; a.P.y = a.ty; for (const b of a.st.bots) { b.x = a.tx; b.y = a.ty; } } Object.assign(a.st, {walk:!!d.w, down:d.n ? 1 : 0}); if (d.l === 1) a.st.fly = Math.max(a.st.fly, .3); if (d.l === 2) a.st.awT = Math.max(a.st.awT, .6);  // 떠 있는 친구: 소식이 이어지는 동안 떠 보임
+    if (d.w) [a.st.fx, a.st.fy] = dir(d.a, d.b); if (d.r && !(a.st.roll > 0)) { a.st.roll = ROLL.t; a.st.rx = a.st.fx; a.st.ry = a.st.fy; } return true; }
   if (d.t === 'e') { if (!lim(id + 'e', 24, 12)) return false; if (here(a) && mode === 'play') playAlly(a, d); return true; }
   return false;
 }
@@ -204,7 +205,7 @@ function netTick(dt) {  // 매 프레임 (창이 열려 있어도)
   }
   if ((netT -= dt) > 0) return; netT = .07;
   if (net.on && mode !== 'title') {
-    netAll({t:'u', q:net.seq, x:Math.round(P.x), y:Math.round(P.y), h:+(P.hp / stat().mhp).toFixed(2), w:st.walk ? 1 : 0, a:+st.fx.toFixed(2), b:+st.fy.toFixed(2), r:st.roll > 0 ? 1 : 0, n:st.down > 0 ? 1 : 0});
+    netAll({t:'u', q:net.seq, x:Math.round(P.x), y:Math.round(P.y), h:+(P.hp / stat().mhp).toFixed(2), w:st.walk ? 1 : 0, a:+st.fx.toFixed(2), b:+st.fy.toFixed(2), r:st.roll > 0 ? 1 : 0, n:st.down > 0 ? 1 : 0, l:st.fly > 0 ? 1 : air() ? 2 : 0});
     const B = nFoe(); if (!nBoss().length) return;
     if (net.host) for (const o of net.conns) netTo(o, {t:'b', q:net.seq, l:B.map(e => { const T = foeT(e); return [e.nid, Math.round(e.x), Math.round(e.y), Math.round(e.hp), e.seen ? 1 : 0, Math.round(T.x), Math.round(T.y), o.got[e.nid] || 0, ...e.boss ? [] : [e.k, e.L]]; })});
     else netAll({t:'d', q:net.seq, l:Object.fromEntries(B.map(e => [e.nid, Math.round(e.tot)]))});
@@ -241,4 +242,4 @@ function drawNet() {
   if (st.toast) { rbox(22, 100, 196, 15, 5, '#000d'); tx(st.toast.s, 120, 110, '#9f9', 8, 'center'); }
 }
 function drawAlly(a, cx, cy, now) { const l = lean; lean = a.lean; asMerc(() => drawPlayer(cx, cy, now), a); a.lean = lean; lean = l; }
-function drawAllyName(a, cx, cy) { const x = a.P.x - cx, y = a.P.y - cy - 22; tx(a.st.down ? `${a.n} (쓰러짐)` : a.n, x, y, a.st.down ? '#ff9a9a' : '#9fe8d0', 7, 'center'); g.fillStyle = '#000a'; g.fillRect(x - 11, y + 2, 22, 3); g.fillStyle = '#60e080'; g.fillRect(x - 10, y + 2.5, 20 * a.h, 2); }
+function drawAllyName(a, cx, cy) { const x = a.P.x - cx, y = a.P.y - cy - 22 - (air(a.st, a.P) ? a.st.fly > 0 ? 20 : 11 : 0); tx(a.st.down ? `${a.n} (쓰러짐)` : a.n, x, y, a.st.down ? '#ff9a9a' : '#9fe8d0', 7, 'center'); g.fillStyle = '#000a'; g.fillRect(x - 11, y + 2, 22, 3); g.fillStyle = '#60e080'; g.fillRect(x - 10, y + 2.5, 20 * a.h, 2); }
