@@ -29,7 +29,7 @@ Object.assign(PAT, {
   lance: (e, R) => { e.cast = R ? 1.7 : 1.1; const n = R ? 3 : 2; for (let i = 0; i < n; i++) later(i * .4, () => { if (e.hp <= 0) return; const a = Math.atan2(P.y - e.y, P.x - e.x); for (const o of R ? [-.4, 0, .4] : [0]) gazeBeam(e, a + o, .65, .2); }); },  // 창끝의 빛: 겨눈 자리에서 벗어나면 안전
   quake: (e, R) => { e.cast = .8; warn(e.x, e.y, 24, .7, () => { for (let i = 0; i < (R ? 3 : 1); i++) later(i * .7, () => shock(e)); }); },
   blink: (e, R) => { for (let i = 0; i < (R ? 3 : 1); i++) later(i * .95, () => {  // 등 뒤로 순간이동해 덮침
-    if (e.hp <= 0) return; const a = Math.atan2(P.y - e.y, P.x - e.x), at = [[Math.cos(a) * 26, Math.sin(a) * 26], [0, 0]].map(([p, q]) => [P.x + p, P.y + q]).find(([p, q]) => free(p, q, e.r)); FX.push({k:'poof', x:e.x, y:e.y, t:.4, max:.4});
+    if (e.hp <= 0) return; const T = foeT(e), a = Math.atan2(T.y - e.y, T.x - e.x), at = [[Math.cos(a) * 26, Math.sin(a) * 26], [0, 0]].map(([p, q]) => [T.x + p, T.y + q]).find(([p, q]) => free(p, q, e.r)); FX.push({k:'poof', x:e.x, y:e.y, t:.4, max:.4});
     if (at) [e.x, e.y] = at; e.cast = .8; const {x, y} = e; FX.push({k:'poof', x, y, t:.4, max:.4}); warn(x, y, 40, .75, () => { if (e.hp > 0) { aoe(x, y, 40, e.atk); tent(x - 20, y); tent(x + 20, y); } }); }); },
   tents: (e, R) => {  // 발밑과 둘레에서 솟는 촉수
     const n = R ? 9 : 5, o = Math.random() * 6.283, L = [[P.x, P.y]]; for (let i = 0; i < n; i++) L.push([P.x + Math.cos(o + i * 6.283 / n) * 46, P.y + Math.sin(o + i * 6.283 / n) * 46]);

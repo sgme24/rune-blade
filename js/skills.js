@@ -139,7 +139,7 @@ const mySkills = () => P.jt ? JOBS[P.cls][P.jb].all : SKILLS[P.cls], icoOf = i =
 function useSkill(slot) {
   const i = P.sl[slot], sk = mySkills()[i], S = stat();
   if (!P.sk[i]) return msg(`${sk.n}: 메뉴 → 스킬트리에서 먼저 배우자`);
-  if (st.scd[i] > 0 || st.roll > 0) return;
+  if (st.scd[i] > 0 || st.roll > 0 || st.down > 0) return;
   if (P.mp < mpCost(i)) { st.noMp = performance.now(); return msg('MP가 부족하다! 평타를 맞히면 회복된다'); }
   FX.push({k:'circle', x:P.x, y:P.y, r:isUlt(i) ? 60 : 26, c:CCOL[P.cls], t:isUlt(i) ? 1.4 : .6, max:isUlt(i) ? 1.4 : .6}); burst(P.x, P.y, CCOL[P.cls], isUlt(i) ? 24 : 8, 60, -50);
   if (isUlt(i)) { st.dark = 2; st.flash = .3; st.shake = .3; st.ult = {n:skName(i), t:.9}; }  // 궁극기 연출
@@ -149,7 +149,7 @@ function useSkill(slot) {
   if (evo) { FX.push({k:'circle', x:P.x, y:P.y, r:isUlt(i) ? 84 : 42, c:'#ffe070', t:.8, max:.8}); ringFx(P.x, P.y, 48, '#fff0a0', .5); burst(P.x, P.y, '#ffe070', 14, 90, -60); float(P.x, P.y - (sk.eq ? 44 : 32), skName(i) + '!', '#ffe070', 12); }  // 진화한 기술은 금빛
   if (sk.eq) { float(P.x, P.y - 30, sk.eq, '#d0fff0', 12); Tx.at(-1).t = 1.4; }
   else if (!evo && !isUlt(i) && i > 1) float(P.x, P.y - 24, sk.n, '#ffe066', 9);
-  owned(i === WIDEI && 'wide', () => sk.f(c)); if (evo && i < 6) EVO[P.cls][i][2](c); echo(sk, c); if (!sk.buff && !sk.sh) jobCast(c);
+  netAct('s', i); owned(i === WIDEI && 'wide', () => sk.f(c)); if (evo && i < 6) EVO[P.cls][i][2](c); echo(sk, c); if (!sk.buff && !sk.sh) jobCast(c);
 }
 const skLock = i => P.sk[i] ? '' : [SKT[i] > P.jt && `${SKT[i]}차 전직`, P.lv < mySkills()[i].lv && `캐릭터 Lv${SKLV[i]}`, ...(mySkills()[i].req || SKREQ[i]).map(r => P.sk[r] < REQLV && `${mySkills()[r].n} Lv${REQLV}`)].filter(x => x).join(', ');
 function upSkill(i) {

@@ -88,6 +88,7 @@ function drawPlayer(cx, cy, now) {
   const X0 = P.x - cx, Y0 = P.y - cy, q = st.atk > 0 ? 1 - st.atk / .24 : 1, snap = st.atk > 0 ? Math.min(1, q * 6) * (1 - Math.max(0, q - .3) / .7) ** 2 : 0, go = snap * (P.cls < 2 ? 9 : -4), ca = clamp((now - (st.skAt || -999)) / 420, 0, 1), cast = ca < 1 ? ca < .25 ? -Math.sin(ca * 6.283) : Math.sin((ca - .25) * 4.19) : 0, hu = Math.max(0, 1 - (now - (st.hAt || -999)) / 260), step = st.walk ? Math.abs(Math.sin(now / 110)) : 0;
   lean += ((st.walk ? st.fx * .16 : 0) + (st.atk > 0 ? st.ax * .22 * (P.cls < 2 ? 1 : -.5) : 0) + cast * .16 * (st.ax < 0 ? -1 : 1) - lean) * .25;
   const sy = 1 + (st.walk ? step * .07 - .03 : .025 * Math.sin(now / 380)) - hu * .18 + snap * (P.cls < 2 ? -.1 : .06) + cast * .2;  // cast: 웅크렸다가(-) 몸을 펴며(+) 내지름
+  if (st.down > 0) { shadow(X0, Y0, 8); g.save(); g.translate(X0, Y0 + 1); g.rotate(1.57); cell(heroKey(P), 1, 2, 16, 18, -8, -13); g.restore(); return; }  // 쓰러짐
   if (st.roll > 0) {  // 몸을 말아 한 바퀴
     const p = 1 - st.roll / ROLL.t, dir = st.rx < -.1 ? -1 : 1;
     shadow(X0, Y0, 7); g.save(); g.translate(X0, Y0 - 3 - Math.sin(p * Math.PI) * 7); g.rotate(dir * p * 6.283); g.scale(1.05, .82); g.translate(0, 4);
@@ -291,7 +292,7 @@ function drawHud(S, now) {
   }
   if (st.hits >= 2) tx(`${st.hits} HIT!`, 234, 50, '#fd4', 12, 'right');
   g.restore();
-  if (st.toast) tx(st.toast.s, VW / 2, 42, '#fff', 9, 'center');
+  if (st.toast && mode !== 'net') tx(st.toast.s, VW / 2, 42, '#fff', 9, 'center');
   if (st.mini && mode !== 'fly') {
     const sc = Math.min(80 / m.w, 56 / m.h);
     g.fillStyle = '#000a'; g.fillRect(3, 12, m.w * sc + 2, m.h * sc + 2);
@@ -437,7 +438,7 @@ function drawTitle(now) {
   tx('그림: Antifarea · Redshrike 외 (CREDITS.txt)', VW / 2, VH - 5, '#789', 8, 'center');
   if (!TOUCH) { tx(`이동 WASD · 공격 왼쪽 클릭 · 구르기 ${keyName('E')} · 스킬 ${['1', '2', '3'].map(keyName).join(' ')} · 메뉴 Enter`, VW / 2, VH - 17, '#9ab', 8, 'center'); fullBtn(VW - 47, 3); }
   g.translate(VW - 240 >> 1, VH - 160 >> 1);
-  tx('RUNE BLADE', 120, 34, '#7fd4ff', 28, 'center'); tx('피처폰 감성 액션 RPG', 120, 48, '#fff', 9, 'center');
+  tx('RUNE BLADE', 120, 34, '#7fd4ff', 28, 'center'); tx(invite ? `방 ${invite}에 초대받음: 캐릭터를 고르세요` : '피처폰 감성 액션 RPG', 120, 48, invite ? '#80e0c0' : '#fff', 9, 'center');
   hx = VW - 240 >> 1; hy = VH - 160 >> 1;
   const list = st.pick ? CLS.map(c => c.n) : SAVES.map((d, i) => `${i + 1}. ` + (d ? `${jobN(d)} Lv${d.lv}` : '새 캐릭터')), sel = st.pick ? null : SAVES[st.tc];
   const lh = list.length > 7 ? 12 : 13; list.forEach((o, i) => { tx((st.tc === i ? '▶ ' : '   ') + o, 24, 71 + i * lh, st.tc === i ? '#ff8' : '#aaa', 10); hot('title' + i, 18, 61 + i * lh, 96, lh, () => { st.tc = i; st.del = null; sfx('sel'); }); });
@@ -516,8 +517,9 @@ function draw(now) {
   for (const e of En) if (Math.abs(e.x - P.x) < WW && Math.abs(e.y - P.y) < WH) ents.push({x:e.x, y:e.y, f:(cx, cy) => drawMon(e, cx, cy, now)});
   for (const n of npcs()) ents.push({x:n.x, y:n.y, f:(cx, cy) => drawHero(n.x - cx, n.y - cy, {k:'c_' + n.s, fy:1})});
   for (const f of FX) if (SPRITE_FX[f.k]) { moveFx(f); ents.push({x:f.X, y:f.Y, f:(cx, cy) => drawSpriteFx(f, cx, cy, now)}); }
-  for (const l of [st.bots, merc && merc.st.bots, ...FX.map(f => f.bots)]) for (const b of l || []) ents.push({x:b.x, y:b.y, f:(cx, cy) => drawBot(b, cx, cy, now)});
+  const pals = allies.filter(here); for (const l of [st.bots, merc && merc.st.bots, ...pals.map(a => a.st.bots), ...FX.map(f => f.bots)]) for (const b of l || []) ents.push({x:b.x, y:b.y, f:(cx, cy) => drawBot(b, cx, cy, now)});
   ents.push({x:P.x, y:P.y, f:(cx, cy) => drawPlayer(cx, cy, now)});
+  for (const a of pals) ents.push({x:a.P.x, y:a.P.y, f:(cx, cy) => drawAlly(a, cx, cy, now)});
   if (merc) ents.push({x:merc.P.x, y:merc.P.y, f:(cx, cy) => drawMerc(cx, cy, now)});
   if (st.dark > 0 && !d3) { g.fillStyle = `rgba(4,2,20,${Math.min(.62, st.dark * 1.5)})`; g.fillRect(0, 0, WW, WH); }  // 궁극기: 세상이 어두워짐
   const fight = bossOn(), draws = f => f.k === 'math' ? by(f, () => f.dr(f, now)) : at(f.x, f.y, (cx, cy) => f.k === 'circle' ? drawCircle(f, cx, cy) : drawFx(f, cx, cy), FLAT3[f.k]), shots = s => at(s.x, s.y, (cx, cy) => by(s, () => drawShot(s, cx, cy)));
@@ -554,6 +556,7 @@ function draw(now) {
   for (const l of m.links) if (hyp(l.x * TS + 8 - P.x, l.y * TS + 8 - P.y) < 60) { const [X, Y] = d3 ? proj3(l.x * TS + 8, l.y * TS) : [l.x * TS + 8 - cx, l.y * TS - cy], n = l.go ? `${P.fl + 1}층` : MAPS[l.to].name + (huntOn(MAPS[l.to]) ? ' (현상수배)' : ''), w = n.length * 5 + 4; tx(n, clamp(X, w, WW - w), clamp(Y - 24, 24, WH - 40), l.gate && !P.bosses[l.gate] ? '#ff9a9a' : '#bfe4ff', 8, 'center'); }  // 가까이 가면 어디로 가는지 표시
   const Q = QUESTS[P.q]; if (Q && (!P.qa || prog() >= Q.need)) for (const n of npcs()) if (/촌장|장로|안내인/.test(n.n)) at(n.x, n.y, (cx, cy) => tx(P.qa ? '보상!' : '!', n.x - cx, n.y - cy - 24 - Math.abs(Math.sin(now / 200)) * 3, P.qa ? '#9f9' : '#ffe040', P.qa ? 9 : 14, 'center'));
   if (jobReady()) for (const n of npcs()) if (n.on) at(n.x, n.y, (cx, cy) => tx('전직!', n.x - cx, n.y - cy - 24 - Math.abs(Math.sin(now / 200)) * 3, '#d0a0ff', 9, 'center'));
+  for (const a of pals) at(a.P.x, a.P.y, (cx, cy) => drawAllyName(a, cx, cy));
   if (merc) at(merc.P.x, merc.P.y, (cx, cy) => tx(merc.n, merc.P.x - cx, merc.P.y - cy - 20, '#9fe8d0', 7, 'center'));
   const n = nearNpc(); if (n && mode === 'play') at(n.x, n.y, (cx, cy) => tx((TOUCH ? '공격' : keyName('A')) + ': 대화', n.x - cx, n.y - cy - 14, '#ff8', 8, 'center'));
   g.setTransform(HS, 0, 0, HS, 0, 0);
@@ -561,9 +564,11 @@ function draw(now) {
   if (st.flash > 0) { g.fillStyle = `rgba(255,250,230,${Math.min(fight ? .12 : .5, st.flash * 1.6)})`; g.fillRect(0, 0, VW, VH); }
   drawUlt(now); drawBanner(now);
   drawHud(S, now); drawAim(now);
+  if (st.down > 0) tx(`${Math.ceil(st.down)}초 뒤 일어남`, VW / 2, VH / 2 - 26, '#ff9a9a', 12, 'center');
   if (mode === 'menu') drawMenu(S);
   if (mode === 'talk') drawTalk(now);
   if (mode === 'job') drawJob();
+  if (mode === 'net') drawNet();
   if (mode === 'warp') {
     frame(VW - 240 >> 1, VH - 160 >> 1);
     panel(50, 4, 140, 150); mbtn('X', 174, 6, 14, () => press('M'), '#7a3030'); tx(st.nmL ? '악몽: 보스 선택' : '어디로 갈까요?', 120, 16, '#8df', 9, 'center');

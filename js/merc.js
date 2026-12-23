@@ -9,18 +9,18 @@ function callMerc() {
   if (P.merc == null || !mercOk(P.merc)) return null;
   const d = SAVES[P.merc]; return {P:{...fixSk({...d}), x:P.x, y:P.y, map:P.map, mp:1e9}, st:newSt(), n:mercN(P.merc), lean:0, wait:1, stuck:0};
 }
-function asMerc(f) {
-  if (!merc || merc.on) return f();
-  const M = merc, p = P, s = st, m = mouse, z = freeze, i = FX.length, j = Sh.length; M.on = [p, s]; M.killed = 0; P = M.P; st = M.st; mouse = null;
+function asMerc(f, M = merc) {  // ally: 지금 차례인 용병·친구
+  if (!M || ally) return f();
+  const p = P, s = st, m = mouse, z = freeze, i = FX.length, j = Sh.length; ally = M; M.on = [p, s]; M.killed = 0; P = M.P; st = M.st; mouse = null;
   try { f(); } finally {
-    P = p; st = s; mouse = m; M.on = null; if (!M.killed) freeze = z;  // 용병이 때릴 때는 화면이 멈칫하지 않게
-    for (let k = i; k < FX.length; k++) FX[k].by = 1; for (let k = j; k < Sh.length; k++) Sh[k].by = 1;
+    P = p; st = s; mouse = m; M.on = ally = null; if (!M.killed) freeze = z;  // 용병이 때릴 때는 화면이 멈칫하지 않게
+    for (let k = i; k < FX.length; k++) FX[k].by = M; for (let k = j; k < Sh.length; k++) Sh[k].by = M;
   }
 }
-const by = (o, f) => o.by ? asMerc(f) : f();
+const by = (o, f) => o.by ? asMerc(f, o.by) : f();
 function asPlayer(f) {  // 처치 보상·층 돌파는 주인공 몫
-  const M = merc, q = P, t = st, on = M.on; [P, st] = on; M.on = null; M.killed = 1;
-  try { f(); } finally { P = q; st = t; M.on = on; }
+  const M = ally, q = P, t = st, on = M.on; [P, st] = on; M.on = ally = null; M.killed = 1;
+  try { f(); } finally { P = q; st = t; M.on = on; ally = M; }
 }
 function mercAI(dt) {
   const L = P; asMerc(() => {

@@ -27,3 +27,5 @@
 그림 묶기: tools/atlas.py
 
 three.js r159 (MIT) - js/lib/three.min.js, https://threejs.org
+
+PeerJS 1.5.5 (MIT) - js/lib/peerjs.min.js, https://peerjs.com (친구와 같이 하기를 켤 때만 불러옴)

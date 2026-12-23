@@ -50,7 +50,7 @@ const SFX = {
   sel:   () => tone(1000, 1000, .03, 'square', .05),
   boss:  () => { tone(110, 55, .7, 'sawtooth', .16); tone(165, 82, .7, 'square', .08, .25); },
 };
-function sfx(k) { if (merc && merc.on) return;
+function sfx(k) { if (ally) return;
   try {
     actx = actx || new AudioContext(); if (actx.state === 'suspended') actx.resume();
     const now = performance.now(); if (now - (lastSfx[k] || 0) < 35) return;  // 한 프레임 다중타격이 소리를 뭉개지 않게

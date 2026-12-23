@@ -37,11 +37,11 @@ function burst(x, y, c, n, v, gy = 60) {  // 튀는 불티 (폰이 버벅이지 
   for (let i = 0; i < n && FX.length < 220; i++) { const a = Math.random() * 6.283, s = v * (.3 + Math.random() * .7), t = .25 + Math.random() * .35; FX.push({k:'bit', x, y, vx:Math.cos(a) * s, vy:Math.sin(a) * s, gy, r:2 + Math.random() * 3, c, t, max:t}); }
 }
 function moveE(e, dx, dy) { if (free(e.x + dx, e.y, e.r)) e.x += dx; if (free(e.x, e.y + dy, e.r)) e.y += dy; }
-const setDot = (e, t, d, c) => { if (!e.dot || e.dot.d <= d) e.dot = {t, n:e.dot ? e.dot.n : .5, d, c}; };  // 중독·화상: 계속 때려도 틱 간격은 이어지고, 약한 것이 센 것을 덮지 않음
+const setDot = (e, t, d, c) => { if (!(ally && ally.net) && (!e.dot || e.dot.d <= d)) e.dot = {t, n:e.dot ? e.dot.n : .5, d, c}; };  // 중독·화상: 계속 때려도 틱 간격은 이어지고, 약한 것이 센 것을 덮지 않음
 function hit(e, d, kx, ky) {
-  if (e.hp <= 0) return;
-  if (e.ghost || e.psi > 0) { if (merc && merc.on) return; e = observe(e); if (!e) return; }
-  if (merc && merc.on) d = Math.max(1, Math.round(d * MERC));
+  if (e.hp <= 0 || ally && ally.net) return;  // 친구의 피해는 그 친구 기기가 계산
+  if (e.ghost || e.psi > 0) { if (ally) return; e = observe(e); if (!e) return; }
+  if (ally) d = Math.max(1, Math.round(d * MERC));
   const S = stat(), crit = Math.random() < S.crit; d = Math.max(1, Math.round(d * (1 - .2 * gearLack()) * (guarded(e) ? .15 : 1) * (e.corr > 0 ? 1.2 : 1) * engMul(e) * jobMul(e) * (wide && !e.boss ? WIDE : 1)));
   if (crit) d = Math.round(d * S.critD);
   if (S.six === 1 || S.six === 6) setDot(e, 3, Math.max(1, Math.round(S.atk * .2)), S.six === 1 ? '#b0f040' : '#ff9040');  // 중독 / 화상
@@ -53,7 +53,7 @@ function hit(e, d, kx, ky) {
   const lee = Math.min(st.leeB * S.mhp, d * ((S.six === 4 ? .03 : S.six === 10 ? .02 : 0) + (pas('leech') + eng('leech')) / 100)); st.leeB -= lee / S.mhp; P.hp = Math.min(S.mhp, P.hp + lee);  // 흡혈은 초당 최대 HP의 6%까지 (한 번에 15%)
   e.hp -= d; if (!e.boss) e.t = .12; e.hAt = performance.now(); e.kx = kx; e.ky = ky; e.kd = e.boss ? 0 : crit ? 9 : 5;  // 맞은 반동 (그림만)
   st.hits++; st.hitT = 1.5;
-  float(e.x + rnd(13) - 6, e.y - (e.boss ? 20 : 10) - rnd(6), d, merc && merc.on ? '#9fe8d0' : '#fd4', crit ? 12 : 9);  // 연타 숫자가 겹치지 않게 살짝 흩뿌림
+  float(e.x + rnd(13) - 6, e.y - (e.boss ? 20 : 10) - rnd(6), d, ally ? '#9fe8d0' : '#fd4', crit ? 12 : 9);  // 연타 숫자가 겹치지 않게 살짝 흩뿌림
   if (crit) { float(e.x, e.y - (e.boss ? 50 : 40), 'Critical', '#ff9a2a', 12); }
   burst(e.x, e.y - 8, crit ? '#ffb040' : '#60b0ff', crit ? 10 : 4, crit ? 110 : 70);
   FX.push({k:'spark', x:e.x, y:e.y - 8, a:Math.random() * 3, crit, t:.18, max:.18});
@@ -71,7 +71,9 @@ function corpse(e) {
   if (!e.sum) for (let i = 0, n = e.boss ? 14 : 3; i < n; i++) { const a = Math.random() * 6.283, r = 10 + Math.random() * (e.boss ? 40 : 14), q = .6 + Math.random() * .35; FX.push({k:'coin', x:e.x, y:e.y, dx:Math.cos(a) * r, dy:Math.sin(a) * r, t:q, max:q}); }
 }
 function kill(e) {
-  if (merc && merc.on) return asPlayer(() => kill(e));
+  if (ally) return asPlayer(() => kill(e));
+  if (guest() && e.nid && !e.nk) { e.tot += e.last + 1; e.hp = e.last = 1; return; }  // 쓰러졌는지는 방장이 정함
+  if (net && net.host && e.nid) netAll({t:'k', q:net.seq, i:e.nid});
   freeze = Math.max(freeze, .07); sfx('kill');
   gainXp(xpOf(e)); corpse(e);
   if (QUESTS[P.q] && QUESTS[P.q].mon === e.k) {  // 안 받았어도 잡기 시작하면 저절로 받아짐
@@ -98,10 +100,11 @@ function explode(x, y, r, d) {
   for (const e of En) { const L = hyp(e.x - x, e.y - y) || 1; if (L < r + e.r) hit(e, d, (e.x - x) / L, (e.y - y) / L); }
 }
 function hurtPlayer(a) {
+  if (st.down > 0) return;
   let d = Math.max(1, Math.round((a - stat().def * .5) * (st.guard > 0 ? .6 : 1) * (isJob(0, 1) ? .85 : 1) * (stat().six === 10 ? .75 : 1) * (1 + .3 * gearLack()) * (1 + eng('cut') / 100)));
   if (st.shield > 0) { const b = Math.min(st.shield, d); st.shield -= b; d -= b; if (!d) { st.inv = .5; float(P.x, P.y - 14, '막음', '#80c0ff'); return; } }
   P.hp -= d; st.inv = .7; st.shake = .15; st.punch = .6; st.hAt = performance.now(); float(P.x, P.y - 14, d, '#f44'); sfx('hurt'); freeze = Math.max(freeze, .05);
-  jobHurt(); if (P.hp <= 0 && !rewind()) {
+  jobHurt(); if (P.hp <= 0 && !rewind() && !netDown()) {
     const tw = MAPS[P.map].tower; if (!tw) P.xp = Math.floor(P.xp * .8); const S = stat(); P.hp = S.mhp; P.mp = S.mmp;
     const nm = MAPS[P.map].nm, jb = MAPS[P.map].job; goHome(P.home); say('시스템', jb ? '전직 시험에 실패했다... (잃은 것은 없다. 전직관에게 말하면 다시 볼 수 있다)' : nm ? '악몽에서 깨어났다... (잃은 것은 없다. 이동술사에게 말하면 다시 도전할 수 있다)' : tw ? `심연의 탑 ${P.fl}층에서 쓰러졌다... (잃은 것은 없다. 이동술사에게 말하면 다시 도전할 수 있다)` : '쓰러지고 말았다... 가까운 거점에서 눈을 떴다. (경험치 일부 손실)');
   }
@@ -109,18 +112,18 @@ function hurtPlayer(a) {
 // 구르기: 가던 쪽(서 있으면 보는 쪽)으로 짧게 굴러 그동안 무적. 휘두르던 중에도 끊고 구를 수 있음
 const ROLL = {t:.32, v:215, cd:.95};
 function roll() {
-  if (st.rollCd > 0) return;
+  if (st.rollCd > 0 || st.down > 0) return;
   const dx = (keys.R ? 1 : 0) - (keys.L ? 1 : 0), dy = (keys.D ? 1 : 0) - (keys.U ? 1 : 0), L = hyp(dx, dy);
   [st.rx, st.ry] = L ? [dx / L, dy / L] : [st.fx, st.fy];
   st.roll = ROLL.t; st.rollCd = ROLL.cd * (1 + eng('roll') / 100); st.after = 2 + ROLL.t; st.inv = Math.max(st.inv, ROLL.t + .03); st.sw = st.atk = st.aimT = 0; sfx('roll');
 }
 const gainMp = w => { if (w.on) return; w.on = 1; const m = stat().mmp; P.mp = Math.min(m, P.mp + m * .012 * (1 + eng('mpr') / 100)); };  // 평타가 맞으면 MP 회복 (한 번 휘두를 때 한 번만)
 function attack() {
-  if (st.cd > 0 || st.roll > 0) return;
+  if (st.cd > 0 || st.roll > 0 || st.down > 0) return;
   st.ci = st.ciT > 0 ? (st.ci + 1) % 4 : 0; st.ciT = .7;
   const mo = MOT[CLS[P.cls].mode][st.ci], S = stat();
   st.cd = mo.cd; st.sw = .15; st.atk = .24; st.mo = mo; sfx(P.cls < 2 ? 'swing' : 'shot');
-  const R = mo.r * (P.cls ? 1 : 1.25), a = aim(range()), far = P.cls === 3 ? 1.75 : 1;  // 궁수는 화살이 빠르고 멀리 감
+  const R = mo.r * (P.cls ? 1 : 1.25), a = aim(range()), far = P.cls === 3 ? 1.75 : 1; netAct('a', st.ci);  // 궁수는 화살이 빠르고 멀리 감
   const sw = {}, dmg = () => Math.max(1, Math.round(S.atk * mo.m * (.9 + Math.random() * .2)));
   if (P.cls < 2) {
     FX.push({k:'slash', x:P.x, y:P.y - 3, fx:st.ax, fy:st.ay, r:R, arc:mo.arc, big:!!mo.kb, c:wcol(), t:.2, max:.2});
@@ -161,8 +164,8 @@ const PAT = {
     }
   },
   jump:   (e, R) => {
-    if (!free(P.x, P.y, e.r)) return PAT.ring(e, R);
-    e.jt = .9; e.jx0 = e.x; e.jy0 = e.y; e.jx = P.x; e.jy = P.y; FX.push({k:'warn', x:P.x, y:P.y, r:28, t:.9, max:.9});
+    const T = foeT(e); if (!free(T.x, T.y, e.r)) return PAT.ring(e, R);
+    e.jt = .9; e.jx0 = e.x; e.jy0 = e.y; e.jx = T.x; e.jy = T.y; FX.push({k:'warn', x:T.x, y:T.y, r:28, t:.9, max:.9});
   },
   line:   (e, R) => {  // 주인공 쪽으로 차례로 터지는 폭발 줄
     const a = Math.atan2(P.y - e.y, P.x - e.x);
@@ -172,7 +175,7 @@ const PAT = {
     const o = Math.random() * 1.57, n = R ? 8 : 4;
     for (let k = 0; k < n; k++) for (let i = 1; i < 6; i++) { const a = o + k * 6.283 / n, x = e.x + Math.cos(a) * i * 24, y = e.y + Math.sin(a) * i * 24; warn(x, y, 11, .7 + i * .12, () => e.hp > 0 && aoe(x, y, 11, e.atk)); }
   },
-  charge: (e) => { e.cast = .5; warn(e.x, e.y, 18, .5, () => { if (e.hp <= 0) return; const a = Math.atan2(P.y - e.y, P.x - e.x); e.dvx = Math.cos(a) * 220; e.dvy = Math.sin(a) * 220; e.dash = .5; }); },
+  charge: (e) => { e.cast = .5; warn(e.x, e.y, 18, .5, () => { if (e.hp <= 0) return; const T = foeT(e), a = Math.atan2(T.y - e.y, T.x - e.x); e.dvx = Math.cos(a) * 220; e.dvy = Math.sin(a) * 220; e.dash = .5; }); },
   summon: (e, R) => {
     for (let i = 0; i < (R ? 3 : 2); i++) {
       const x = e.x + rnd(70) - 35, y = e.y + rnd(70) - 35;
@@ -181,8 +184,8 @@ const PAT = {
   },
 };
 // true면 이번 프레임 이동을 보스가 직접 처리 (대기·점프·돌진·시전 중)
-function bossAI(e, d, dt) {
-  if (!e.seen) { if (d > 130) return true; e.seen = 1; e.sc = 1.2; st.banner = {s:e.n, t:2.4}; sfx('boss'); }
+function bossAI(e, d, dt, near = d) {  // d 노리는 사람까지, near 나까지의 거리
+  if (!e.seen) { if (guest() && e.nid ? !e.sn : d > 130) return true; e.seen = 1; e.sc = 1.2; st.banner = {s:e.n, t:2.4}; sfx('boss'); }
   if (e.psi > 0) { psiAI(e, dt); return true; }
   if (e.forms) { const f = Math.min(e.forms.length - 1, (1 - e.hp / e.mh) * e.forms.length | 0); if (f > (e.form | 0)) { morph(e, f); return true; } }
   if (e.jt > 0) {
@@ -193,12 +196,13 @@ function bossAI(e, d, dt) {
   }
   if (e.dash > 0) {
     e.dash -= dt; moveE(e, e.dvx * dt, e.dvy * dt);
-    if (d < e.r + 6 && e.cd <= 0 && st.inv <= 0) { e.cd = .6; hurtPlayer(e.atk); }
+    if (near < e.r + 6 && e.cd <= 0 && st.inv <= 0) { e.cd = .6; hurtPlayer(e.atk); }
     return true;
   }
   if (e.cast > 0) { e.cast -= dt; return true; }  // 점프·돌진보다 뒤: 시간 정지가 예고와 실제 공격을 어긋나게 하지 않음
   const rage = e.frenzy || e.hp < e.mh / 2;
   if (rage && !e.raged) { e.raged = 1; msg(e.rage ? `${e.n}: "${e.rage}"` : `${e.n}이(가) 분노했다!`); FX.push({k:'ring', x:e.x, y:e.y, r:70, c:'#ff4444', t:.6, max:.6}); sfx('boss'); }
-  if ((e.sc -= dt) <= 0) { e.sc = (rage ? 1.15 : 1.8) * (e.quick || 1); PAT[e.pats[e.pi++ % e.pats.length]](e, rage); }
+  if (guest() && e.nid) return false;  // 기술은 방장이 고름
+  if ((e.sc -= dt) <= 0) { e.sc = (rage ? 1.15 : 1.8) * (e.quick || 1); const n = e.pats[e.pi++ % e.pats.length]; netPat(e, n, rage); PAT[n](e, rage); }
   return false;
 }

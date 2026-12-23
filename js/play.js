@@ -59,6 +59,7 @@ function update(dt) {
 
   let dx = (keys.R ? 1 : 0) - (keys.L ? 1 : 0), dy = (keys.D ? 1 : 0) - (keys.U ? 1 : 0);
   if (st.roll > 0) { dx = st.rx; dy = st.ry; }
+  if (st.down > 0) dx = dy = 0;
   st.walk = !!(dx || dy);
   if (st.walk && !st.dust && FX.length < 200) { st.dust = st.roll > 0 ? .05 : .13; FX.push({k:'dust', x:P.x - st.fx * 5 + rnd(5) - 2, y:P.y + 4 - st.fy * 3, vx:-st.fx * 10, t:.4, max:.4}); }  // 발밑 흙먼지
   if (st.walk) {
@@ -66,7 +67,7 @@ function update(dt) {
     if (free(P.x + dx * sp, P.y, 4)) P.x += dx * sp;
     if (free(P.x, P.y + dy * sp, 4)) P.y += dy * sp;
   }
-  const lk = linkAt(P.x, P.y);
+  const lk = linkAt(P.x, P.y); if (lk && netLink(lk)) return;
   if (lk && st.roll > 0 && En.some(e => e.boss && e.seen)) { P.x -= st.fx * 6; P.y -= st.fy * 6; }  // 보스전 중 구르다 방 밖으로 나가지 않게
   else if (lk) {
     if (!lk.gate || P.bosses[lk.gate]) return lk.go ? enterFloor(P.fl + 1) : goMap(lk.to, lk.tx, lk.ty);
@@ -99,7 +100,7 @@ function update(dt) {
   for (const e of En) {
     if (e.ghost || e.hp <= 0) continue;
     e.t -= dt; e.cd -= dt;
-    const ex = P.x - e.x, ey = P.y - e.y, d = hyp(ex, ey) || 1, sp = e.sp * (e.slow > 0 ? .55 : 1) * dt;
+    const T = foeT(e), ex = T.x - e.x, ey = T.y - e.y, d = hyp(ex, ey) || 1, me = T === P ? d : hyp(P.x - e.x, P.y - e.y), sp = e.sp * (e.slow > 0 ? .55 : 1) * dt;
     e.slow -= dt; e.serT -= dt; e.rx -= dt; e.corr -= dt; if (e.el && (e.el.t -= dt) <= 0) e.el = null;
     if (e.dot && e.hp > 0) {
       e.dot.t -= dt;
@@ -107,13 +108,13 @@ function update(dt) {
       if (e.dot.t <= 0) e.dot = null;
     }
     if (!e.boss && d < 70 && !e.ag) { e.ag = 1; e.agAt = performance.now(); } else if (d > 120) e.ag = 0;  // 알아챔
-    if (e.boss) { const busy = owned('foe', () => bossAI(e, d, dt)); if (mapN !== n0) return; if (busy) continue; }
-    if (d < (e.boss ? 120 : 70)) moveE(e, ex / d * sp, ey / d * sp);
+    if (e.boss) { const busy = owned('foe', () => bossAI(e, d, dt, me)); if (mapN !== n0) return; if (e.nid && guest()) netPos(e, dt); if (busy) continue; }
+    if (e.nid && guest()); else if (d < (e.boss ? 120 : 70)) moveE(e, ex / d * sp, ey / d * sp);
     else {
       if ((e.wt -= dt) <= 0) { e.wt = 1 + Math.random() * 2; const a = Math.random() * 7, go = Math.random() < .6; e.wx = go ? Math.cos(a) : 0; e.wy = go ? Math.sin(a) : 0; }
       moveE(e, e.wx * sp * .4, e.wy * sp * .4);
     }
-    if (d < e.r + 6 && e.cd <= 0 && st.inv <= 0) { e.cd = .9; hurtPlayer(e.atk * (e.boss ? .65 : 1)); if (mapN !== n0) return; }  // 보스는 예고 있는 기술이 진짜, 스친 건 약하게
+    if (me < e.r + 6 && e.cd <= 0 && st.inv <= 0) { e.cd = .9; hurtPlayer(e.atk * (e.boss ? .65 : 1)); if (mapN !== n0) return; }  // 보스는 예고 있는 기술이 진짜, 스친 건 약하게
   }
   En = En.filter(e => e.hp > 0);
   if (m.mobs && !(st.hb && En.some(e => e.hb)) && !(st.hb && st.hb.n >= HUNTN) && (st.spawn -= dt) <= 0) { st.spawn = 2; if (En.length < m.mobs.n) spawnMob(); }
@@ -143,6 +144,7 @@ function setBind(c) {
 const heldKey = {};  // 누를 때의 동작을 기억했다가 뗄 때 그 동작을 놓음 (중간에 창이 열리거나 키를 바꿔도 안전)
 function keyDown(c, repeat) {  // 쓰는 키면 true
   if (st.bind) { if (!repeat) setBind(c); return true; }
+  if (mode === 'net' && st.code != null && /^(Digit|Numpad)\d$|^Backspace$/.test(c)) { netDigit(c === 'Backspace' ? '<' : c.at(-1)); return true; }
   const k = mode === 'play' ? gameKey(c) : UIK[c] || gameKey(c); if (!k) return false;
   if (repeat) return true;
   heldKey[c] = k; keys[k] = 1; if (k === 'A' && !c.startsWith('Mouse')) mouse = null; press(k); return true;
@@ -185,7 +187,7 @@ function titleKey(k) {
   } else if (k === 'A' || k === 'M') { if (SAVES[st.tc]) loadGame(st.tc); else { slot = st.tc; st = {pick:1, tc:0, hc:0}; } }
   else if (k === 'Q' && SAVES[st.tc]) { if (del !== st.tc) st.del = st.tc; else { SAVES[st.tc] = null; store(SLOTK[st.tc], null); if (!SAVES.some(d => d)) { slot = 0; st = titleSt(); } } }  // 두 번 눌러야 지워짐
 }
-function toTitle() { save(); for (const k in keys) keys[k] = 0; mode = 'title'; st = titleSt(); }
+function toTitle() { netEnd(); save(); for (const k in keys) keys[k] = 0; mode = 'title'; st = titleSt(); }
 
 function press(k) {
   if (mode === 'title') return titleKey(k);
@@ -193,6 +195,7 @@ function press(k) {
   if (mode === 'clear') { if (k === 'A') mode = 'play'; return; }
   if (mode === 'menu') return menuKey(k);
   if (mode === 'job') return jobKey(k);
+  if (mode === 'net') return netKey(k);
   if (mode === 'warp') {
     const n = warpList().length; sfx('sel');
     if (k === 'U' || k === 'D') st.cur = (st.cur + (k === 'D' ? 1 : n - 1)) % n;
@@ -203,6 +206,7 @@ function press(k) {
   if (k === 'A') { const n = nearNpc(); if (n) n.talk(); else attack(); }
   else if ('1234'.includes(k)) { if (P.sl.length >= k) useSkill(+k - 1); }
   else if (k === 'E') roll();
+  else if (k === 'M' && net && net.on && nBoss().length) msg('같이 싸우는 동안에는 메뉴를 열 수 없다');
   else if (k === 'M') { mode = 'menu'; st.cur = 0; st.eng = null; }
   else if (k === 'N') st.mini = !st.mini;
 }
@@ -218,7 +222,7 @@ function rows() {
   if (t === 1) return SLOTS.map(s => ({slot:s, q:() => { st.eng = s; st.cur = 0; }, e:P.eng[s] ? '◆ ' + ENG[s][P.eng[s][0]][0] + ' ' + engS(ENG[s][P.eng[s][0]], P.eng[s][1]) : '', s:`${SLOTN[s]}: ${P.eq[s] ? nm(P.eq[s]) : '-'}`, c:P.eq[s] && icol(P.eq[s]), it:P.eq[s], act:() => unequip(s), k:() => P.eq[s] && enhance(P.eq[s])}))
     .concat(P.bag.map((it, i) => ({s:`  ${nm(it)} (${SLOTN[it.slot]})`, c:icol(it), it, act:() => equip(i), k:() => enhance(it), q:() => sell(i)})));
   if (t === 2) return mySkills().map((k, i) => ({act:() => upSkill(i), n:x => setSlot(i, x)}));  // 그림은 drawTree
-  if (t === 4) return [{s:'저장하고 타이틀로 (캐릭터 바꾸기)', c:'#ffe080', act:toTitle}].concat(TOUCH ? [] : ACTS.map(([k, n]) => ({s:n, v:st.bind === k ? '키 입력…' : keyName(k), act:() => { st.bind = k; }})), TOUCH ? [] : [{s:'키 설정 처음으로', act:() => { resetBinds(); store('xion-keys', null); msg('처음 키로 되돌렸다'); }}]);
+  if (t === 4) return [{s:'저장하고 타이틀로 (캐릭터 바꾸기)', c:'#ffe080', act:toTitle}, netRow()].concat(TOUCH ? [] : ACTS.map(([k, n]) => ({s:n, v:st.bind === k ? '키 입력…' : keyName(k), act:() => { st.bind = k; }})), TOUCH ? [] : [{s:'키 설정 처음으로', act:() => { resetBinds(); store('xion-keys', null); msg('처음 키로 되돌렸다'); }}]);
   const J = JOBS[P.cls] ? [{s:P.jt > 2 ? `전직 완료: ${jobN(P)}` : `${P.jt + 1}차 전직  Lv${JLV[P.jt]}${jobReady() ? ' · 시험 가능!' : ''}`, c:'#c0a0ff', d:P.jt ? JOBS[P.cls][P.jb].d : '르네 마을의 전직관에게 시험을 본다'}] : [];
   const q = QUESTS[P.q]; if (!q) return [...J, {s:'모든 퀘스트 완료!'}, {s:`심연의 탑  최고 ${P.tw}층`, c:'#d8a0ff', d:'이동술사에게 말을 걸면 오를 수 있다'}, {s:`심연의 파편  ${P.shard}개`, c:'#d8a0ff', d:'장비를 +11부터 끝없이 강화하는 재료'}, ...huntRows()];
   return [...J, P.qa ? {s:`${q.n}  ${prog()}/${q.need}`, d:q.d} : {s:`촌장·장로·안내인에게 말을 걸어보자`}, ...q.rs ? q.rs.split(', ').map((s, i) => ({s:`${i ? '      ' : '보상: '}${s}`, c:'#ffe080'})) : [], {s:prog() >= q.need && P.qa ? '완료! 촌장·장로·안내인에게 보고하자' : '', c:'#9f9'}, ...huntRows()];
