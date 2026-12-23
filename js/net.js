@@ -2,8 +2,8 @@
 // ---------- 친구와 같이 하기 ----------
 // 방장(host)이 보스의 체력·위치·기술 순서를 정하고, 손님은 같은 기술을 자기 화면에서 실행함 → 피했는지는 각자 기기에서 판정 (지연 때문에 맞는 일이 없음)
 // 친구 캐릭터는 용병처럼 P·st를 바꿔 끼워 그리고, 기술도 다시 실행해 이펙트만 보여 줌 (피해는 0. 진짜 피해는 그 친구 기기가 계산해 방장에게 보냄)
-// 모두 방장하고만 이어짐. 보스가 부른 졸개는 각자 것이라 서로 안 보임 (로봇은 보임)
-const NETV = 1, NETMAX = 4, DOWN = 12;
+// 모두 방장하고만 이어짐. 보스가 부른 졸개도 방장 것을 함께 봄 (nid: 보스 1~4, 졸개 100~)
+const NETV = 2, NETMAX = 4, DOWN = 12;
 let net = null, allies = [];  // net: {host, peer, code, conns:[{c, id, at, got}], on 전투 중, seq 전투 번호, low 보상만 조금}
 let invite = (() => { try { const c = new URLSearchParams(location.search).get('room'); return /^\d{6}$/.test(c) ? c : null; } catch (e) { return null; } })();
 const num = v => Number.isFinite(v) ? v : 0, guest = () => !!net && !!net.on && !net.host;
@@ -21,7 +21,8 @@ function mkAlly(id, d) {  // 남이 보낸 값이라 그림이나 계산이 멈�
   return a;
 }
 const here = a => !!net && net.on && a.seq === net.seq;  // 지금 같은 전투 안에 있는 친구
-const nBoss = () => En.filter(e => e.nid && e.hp > 0);
+const nFoe = () => En.filter(e => e.nid && e.hp > 0), nBoss = () => nFoe().filter(e => e.boss);
+let nidN = 99; const netSum = m => { if (net && net.on && net.host) m.nid = ++nidN; };  // 방장이 부른 졸개에 번호를 붙임
 // 보스가 노리는 사람: 가장 가까운, 쓰러지지 않은 사람. 손님 화면에서는 방장이 알려 준 자리
 function foeT(e) {
   if (!net || !net.on || !e.nid) return P;
@@ -84,7 +85,7 @@ function hostGot(o, d) {
   if (!net.conns.includes(o)) return;
   if (d.t === 'd') {  // 손님이 준 피해의 누적값
     if (d.q !== net.seq || !net.on) return;
-    for (const e of nBoss()) { const v = num(d.l && d.l[e.nid]), g = o.got[e.nid] || 0; if (v > g) { o.got[e.nid] = v; e.hp -= v - g; e.hAt = performance.now(); if (e.hp <= 0) kill(e); } }
+    for (const e of nFoe()) { const v = num(d.l && d.l[e.nid]), g = o.got[e.nid] || 0; if (v > g && En.includes(e)) { o.got[e.nid] = v; e.hp -= v - g; e.hAt = performance.now(); if (e.hp <= 0) kill(e); } }
   } else if (relay(o.id, d)) netAll({...d, id:o.id}, o);
 }
 function relay(id, d) {  // 캐릭터 정보·움직임·기술: 방장과 손님이 똑같이 처리
@@ -112,7 +113,7 @@ function guestGot(d) {
   if (d.t === 'bye' || d.t === 'f') { if (guest()) { if (d.t === 'f') netFail(); else { goHome(P.home); mode = 'play'; msg('방장이 떠나 거점으로 돌아왔다'); } } return; }
   if ('bpk'.includes(d.t)) {
     if (!guest() || d.q !== net.seq) return;
-    if (d.t === 'b') { for (const [i, x, y, hp, seen, tx, ty, ack] of d.l) { const e = En.find(e => e.nid === i); if (!e) continue; e.nx = num(x); e.ny = num(y); e.tg = {x:num(tx), y:num(ty)}; if (seen) e.sn = 1; e.hp = e.last = Math.max(1, num(hp) - Math.max(0, e.tot - num(ack))); } return; }
+    if (d.t === 'b') { En = En.filter(e => !e.nid || e.boss || d.l.some(l => l[0] === e.nid)); for (const [i, x, y, hp, seen, tx, ty, ack, k, L] of d.l) { let e = En.find(e => e.nid === i); if (!e) { if (!(e = netMob(i, k, L, num(x), num(y)))) continue; En.push(e); } e.nx = num(x); e.ny = num(y); e.tg = {x:num(tx), y:num(ty)}; if (seen) e.sn = 1; e.hp = e.last = Math.max(1, num(hp) - Math.max(0, e.tot - num(ack))); } return; }
     const e = En.find(e => e.nid === d.i); if (!e) return;
     if (d.t === 'p') { if (Object.hasOwn(PAT, d.n)) { e.tg = {x:num(d.x), y:num(d.y)}; st.pend.push({t:0, who:'foe', f:() => { if (e.hp > 0) PAT[d.n](e, !!d.r); }}); } return; }
     e.nk = 1; e.hp = 0; netKill(e); return;
@@ -121,6 +122,10 @@ function guestGot(d) {
 }
 
 // ---------- 전투 ----------
+function netMob(i, k, L, x, y) {  // 손님 화면에 방장의 졸개를 만듦
+  if (!(i > 99) || !Object.hasOwn(MON, k) || MON[k].boss || !Number.isInteger(L) || L < 1 || L > 999 || En.length >= 24) return null;
+  const m = mkMon(k, L, x, y); FX.push({k:'poof', x, y, t:.3, max:.3}); return Object.assign(m, {sum:1, nid:i, nx:x, ny:y, tot:0, last:m.hp});
+}
 // 보스에게 있는 값 가운데 숫자·글자·배열만 보냄
 const foeMsg = e => Object.fromEntries(Object.entries(e).filter(([k, v]) => !['el', 'dot', 'tg', 'ghost'].includes(k) && (typeof v !== 'object' || Array.isArray(v)) && typeof v !== 'function'));
 const goMsg = () => ({t:'go', q:net.seq, map:P.map, fl:P.fl | 0, nl:P.nl | 0, l:nBoss().map(foeMsg)});
@@ -152,7 +157,7 @@ function netGo(d) {
   st.pend.push({t:.5, f:() => msg(net && net.low ? '아직 못 가는 곳이라 경험치와 골드만 받는다' : `${m.name}! 친구와 함께 싸운다`)});
 }
 function netKill(e) {  // 손님이 받는 보상
-  if (!net.low) return kill(e);
+  if (!net.low) return kill(e); if (!e.boss) { corpse(e); return sfx('kill'); }
   const n = Math.min(xpOf(e), need()), g = 100 * P.lv; gainXp(n); P.gold += g; corpse(e); sfx('kill'); float(e.x, e.y + 6, `+${g} 골드`, '#ffe066', 8);
   if (!nBoss().length) { En = En.filter(o => !o.sum); rest(); msg(`${e.n} 격파! 경험치 +${n} · ${g}골드`); }
 }
@@ -186,8 +191,8 @@ function netTick(dt) {  // 매 프레임 (창이 열려 있어도)
   if ((netT -= dt) > 0) return; netT = .07;
   if (net.on && mode !== 'title') {
     netAll({t:'u', q:net.seq, x:Math.round(P.x), y:Math.round(P.y), h:+(P.hp / stat().mhp).toFixed(2), w:st.walk ? 1 : 0, a:+st.fx.toFixed(2), b:+st.fy.toFixed(2), r:st.roll > 0 ? 1 : 0, n:st.down > 0 ? 1 : 0});
-    const B = nBoss(); if (!B.length) return;
-    if (net.host) for (const o of net.conns) netTo(o, {t:'b', q:net.seq, l:B.map(e => { const T = foeT(e); return [e.nid, Math.round(e.x), Math.round(e.y), Math.round(e.hp), e.seen ? 1 : 0, Math.round(T.x), Math.round(T.y), o.got[e.nid] || 0]; })});
+    const B = nFoe(); if (!nBoss().length) return;
+    if (net.host) for (const o of net.conns) netTo(o, {t:'b', q:net.seq, l:B.map(e => { const T = foeT(e); return [e.nid, Math.round(e.x), Math.round(e.y), Math.round(e.hp), e.seen ? 1 : 0, Math.round(T.x), Math.round(T.y), o.got[e.nid] || 0, ...e.boss ? [] : [e.k, e.L]]; })});
     else netAll({t:'d', q:net.seq, l:Object.fromEntries(B.map(e => [e.nid, Math.round(e.tot)]))});
   }
 }

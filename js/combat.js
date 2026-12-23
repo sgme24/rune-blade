@@ -177,9 +177,10 @@ const PAT = {
   },
   charge: (e) => { e.cast = .5; warn(e.x, e.y, 18, .5, () => { if (e.hp <= 0) return; const T = foeT(e), a = Math.atan2(T.y - e.y, T.x - e.x); e.dvx = Math.cos(a) * 220; e.dvy = Math.sin(a) * 220; e.dash = .5; }); },
   summon: (e, R) => {
+    if (guest() && e.nid) return;  // 졸개는 방장 것을 받아 봄
     for (let i = 0; i < (R ? 3 : 2); i++) {
       const x = e.x + rnd(70) - 35, y = e.y + rnd(70) - 35;
-      if (En.length < 24 && free(x, y, 5)) { const m = mkMon(e.minion, e.mL, x, y); m.sum = 1; En.push(m); FX.push({k:'poof', x, y, t:.3, max:.3}); }
+      if (En.length < 24 && free(x, y, 5)) { const m = mkMon(e.minion, e.mL, x, y); m.sum = 1; netSum(m); En.push(m); FX.push({k:'poof', x, y, t:.3, max:.3}); }
     }
   },
 };

@@ -108,8 +108,8 @@ function update(dt) {
       if (e.dot.t <= 0) e.dot = null;
     }
     if (!e.boss && d < 70 && !e.ag) { e.ag = 1; e.agAt = performance.now(); } else if (d > 120) e.ag = 0;  // 알아챔
-    if (e.boss) { const busy = owned('foe', () => bossAI(e, d, dt, me)); if (mapN !== n0) return; if (e.nid && guest()) netPos(e, dt); if (busy) continue; }
-    if (e.nid && guest()); else if (d < (e.boss ? 120 : 70)) moveE(e, ex / d * sp, ey / d * sp);
+    if (e.boss) { const busy = owned('foe', () => bossAI(e, d, dt, me)); if (mapN !== n0) return; if (busy) { if (e.nid && guest()) netPos(e, dt); continue; } }
+    if (e.nid && guest()) netPos(e, dt); else if (d < (e.boss ? 120 : 70)) moveE(e, ex / d * sp, ey / d * sp);
     else {
       if ((e.wt -= dt) <= 0) { e.wt = 1 + Math.random() * 2; const a = Math.random() * 7, go = Math.random() < .6; e.wx = go ? Math.cos(a) : 0; e.wy = go ? Math.sin(a) : 0; }
       moveE(e, e.wx * sp * .4, e.wy * sp * .4);
