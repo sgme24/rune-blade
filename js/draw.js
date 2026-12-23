@@ -572,7 +572,7 @@ function draw(now) {
   }
   drawWave(now, d3);
   for (const t of Tx) at(t.x, t.y, (cx, cy) => drawTx(t, cx, cy));
-  if (mode === 'play' && (fight || st.hitT > 0)) at(P.x, P.y, (cx, cy) => { g.save(); g.translate(P.x - cx, P.y - cy); drawHalo(now); g.restore(); });
+  if (mode === 'play' && (fight || halt > 0 || st.hitT > 0)) at(P.x, P.y, (cx, cy) => { g.save(); g.translate(P.x - cx, P.y - cy); drawHalo(now); g.restore(); });
   for (const l of m.links) if (hyp(l.x * TS + 8 - P.x, l.y * TS + 8 - P.y) < 60) { const [X, Y] = d3 ? proj3(l.x * TS + 8, l.y * TS) : [l.x * TS + 8 - cx, l.y * TS - cy], n = l.go ? `${P.fl + 1}층` : MAPS[l.to].name + (huntOn(MAPS[l.to]) ? ' (현상수배)' : ''), w = n.length * 5 + 4; tx(n, clamp(X, w, WW - w), clamp(Y - 24, 24, WH - 40), l.gate && !P.bosses[l.gate] ? '#ff9a9a' : '#bfe4ff', 8, 'center'); }  // 가까이 가면 어디로 가는지 표시
   const Q = QUESTS[P.q]; if (Q && (!P.qa || prog() >= Q.need)) for (const n of npcs()) if (/촌장|장로|안내인/.test(n.n)) at(n.x, n.y, (cx, cy) => tx(P.qa ? '보상!' : '!', n.x - cx, n.y - cy - 24 - Math.abs(Math.sin(now / 200)) * 3, P.qa ? '#9f9' : '#ffe040', P.qa ? 9 : 14, 'center'));
   if (jobReady()) for (const n of npcs()) if (n.on) at(n.x, n.y, (cx, cy) => tx('전직!', n.x - cx, n.y - cy - 24 - Math.abs(Math.sin(now / 200)) * 3, '#d0a0ff', 9, 'center'));

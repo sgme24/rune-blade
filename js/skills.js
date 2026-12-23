@@ -154,7 +154,7 @@ function useSkill(slot) {
   if (!P.sk[i]) return msg(`${sk.n}: 메뉴 → 스킬트리에서 먼저 배우자`);
   if (st.scd[i] > 0 || st.roll > 0 || st.down > 0) return;
   if (P.mp < mpCost(i)) { st.noMp = performance.now(); return msg('MP가 부족하다! 평타를 맞히면 회복된다'); }
-  FX.push({k:'circle', x:P.x, y:P.y, r:isUlt(i) ? 60 : 26, c:CCOL[P.cls], t:isUlt(i) ? 1.4 : .6, max:isUlt(i) ? 1.4 : .6}); burst(P.x, P.y, CCOL[P.cls], isUlt(i) ? 24 : 8, 60, -50);
+  const col = P.cls === 8 ? myHot() : CCOL[P.cls]; FX.push({k:'circle', x:P.x, y:P.y, r:isUlt(i) ? 60 : 26, c:col, t:isUlt(i) ? 1.4 : .6, max:isUlt(i) ? 1.4 : .6}); burst(P.x, P.y, col, isUlt(i) ? 24 : 8, 60, -50);
   if (isUlt(i)) { st.dark = 2; st.flash = .3; st.shake = .3; st.ult = {n:skName(i), t:.9}; }  // 궁극기 연출
   P.mp -= mpCost(i); st.skAt = performance.now(); st.scd[i] = sk.cd * (S.six === 5 ? .7 : 1) * S.cdr * (1 + (pas('cd') + eng('cd')) / 100); sfx('skill');
   const t = skMul(P.sk[i]), pow = S.pow * t * boostOf(i) * (1 + (pas('skd') + eng('skd')) / 100);

@@ -131,11 +131,11 @@ const EVO = [
   ],
   [
     ['무너지는 별', '마지막에 두 주먹을 함께 내려침(3배)', c => later(.95, () => { const x = P.x + Math.cos(c.a) * 34, y = P.y + Math.sin(c.a) * 34; for (const s of [-1, 1]) flyFist(x + s * 34, y - 14, x + s * 7, y, .16, 1.3, 74); later(.16, () => { st.shake = .25; pix('slam', x, y + 4, {s:.5, t:1}); explode(x, y, 44, c.d(3)); }); })],
-    ['조석 파괴', '끌려온 자리에서 짓눌러 터뜨림(3배)', c => later(.55, () => { const x = P.x + Math.cos(c.a) * 26, y = P.y + Math.sin(c.a) * 26; ringFx(x, y, 56, '#ffb060', .5); pix('implode', x, y - 6, {s:.9, t:.5, c:'#ff7a30'}); area(x, y, 52, () => c.d(3), 0); })],
-    ['개기일식', '켜는 순간 둘레를 태움(4배)', c => { st.flash = .2; for (const r of [100, 76, 52]) ringFx(P.x, P.y, r, '#ffb060', .7); for (let i = 0; i < 6; i++) pix('fpillar', P.x + Math.cos(i * 1.047) * 46, P.y + Math.sin(i * 1.047) * 46 + 5, {s:.5, t:.9}); area(P.x, P.y, 95, () => c.d(4), 1); }],
+    ['조석 파괴', '끌려온 자리에서 짓눌러 터뜨림(3배)', c => later(.55, () => { const x = P.x + Math.cos(c.a) * 26, y = P.y + Math.sin(c.a) * 26; ringFx(x, y, 56, myHot(), .5); pix('plasma', x, y - 6, {s:.8, t:.6, c:myHot()}); area(x, y, 52, () => c.d(3), 0); })],
+    ['개기일식', '켜는 순간 둘레를 태움(4배)', c => { st.flash = .2; for (const r of [100, 76, 52]) ringFx(P.x, P.y, r, myHot(), .7); for (let i = 0; i < 6; i++) flare(P.x + Math.cos(i * 1.047) * 46, P.y + Math.sin(i * 1.047) * 46 + 5, .5); area(P.x, P.y, 95, () => c.d(4), 1); }],
     ['쌍성 충돌', '엇갈린 방향에서 한 쌍이 더', c => later(.34, () => SUN.clap(c, 1.57, 2.8))],
-    ['태양 폭풍', '바람이 그칠 때 크게 밀어냄(3배)', c => later(3.1, () => { st.shake = .3; pix('nova', P.x, P.y, {s:.9, t:.7, c:'#ff9c4a'}); for (const r of [98, 70]) ringFx(P.x, P.y, r, '#ffcf90', .6); area(P.x, P.y, 92, () => c.d(3), 3); })],
-    ['별의 무덤', '무너진 자리가 한 번 더 폭발(8배)', c => { const [x, y] = aimSpot(50, 120); later(2.75, () => { burstStar(x, y, 122, '#ff5a20'); area(x, y, 122, () => c.d(8), .6); }); }],
+    ['태양 폭풍', '바람이 그칠 때 크게 밀어냄(3배)', c => later(3.1, () => { st.shake = .3; pix('nova', P.x, P.y, {s:.9, t:.7, c:myHot()}); for (const r of [98, 70]) ringFx(P.x, P.y, r, myHot(), .6); area(P.x, P.y, 92, () => c.d(3), 3); })],
+    ['별의 무덤', '무너진 자리가 한 번 더 폭발(8배)', c => { const [x, y] = aimSpot(50, 120); later(2.75, () => { burstStar(x, y, 122, P.jb && P.jt ? '#a080ff' : '#ff5a20'); area(x, y, 122, () => c.d(8), .6); }); }],
   ],
 ];
 const evoOf = i => i < 6 ? EVO[P.cls][i] : mySkills()[i].evo;  // [이름, 설명]. 전직 스킬은 기술 안에서 c.evo를 보고 달라짐
