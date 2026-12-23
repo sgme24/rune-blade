@@ -21,7 +21,7 @@ function mbtn(n, x, y, w, f, c = '#2b6ea8', h = 13) {
 const fullBtn = (x, y) => { if (!TOUCH && document.fullscreenEnabled) mbtn(document.fullscreenElement ? '창으로' : '전체화면', x, y, 44, fullTgl, '#123a5c'); };
 function panel(x, y, w, h) { g.fillStyle = '#0d2b4dee'; g.fillRect(x, y, w, h); g.strokeStyle = '#7fd4ff'; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, w - 1, h - 1); }
 
-const heroKey = p => 'c_' + ['warrior', 'ninja', 'mage', 'ranger', 'euler', 'einstein', 'engineer', 'chemist'][p.cls] + (p.hair === '여' ? '_f' : '_m');
+const heroKey = p => 'c_' + ['warrior', 'ninja', 'mage', 'ranger', 'euler', 'einstein', 'engineer', 'chemist'][p.cls] + (p.jt ? 'ab'[p.jb] : '') + (p.hair === '여' ? '_f' : '_m');
 const HELD = ['sword', 'sword', 'staff', 'bow', 'staff', 'staff', 'palm', 'flask'];
 function drawWeapon(x, y, o, side, back, flip, s) {
   if (o.w === 'palm') { if (o.swing) { const L = hyp(o.fx, o.fy) || 1; glow(x + o.fx / L * 9 * s, y - 3 * s + o.fy / L * 5 * s, 10 * s, o.wc, 1 - o.p * .6); } return; }  // 손바닥에서 나가는 빛
@@ -99,7 +99,9 @@ function drawBody(cx, cy, now) {
   if (up) { cel('f_mag', 1 + (now / 90 | 0) % 3, x, y + 2, {sy:.6}); glow(x, y - 4, 22 + 3 * Math.sin(now / 90), CCOL[P.cls], .55); }  // 강화 중: 발밑 마법진 + 타오르는 기운
   if (st.fly > 0) for (const k of [-3, 3]) glow(x + k, y + 8, 9 + 3 * Math.sin(now / 30), '#ff9030', .9);
   else if (st.inv > 0 && (now / 60 | 0) % 2 && !bare) return;
+  if (P.jt > 2 && !bare) { glow(x, y - 6, 19 + 2 * Math.sin(now / 300), CCOL[P.cls], .5); g.strokeStyle = CCOL[P.cls]; g.lineWidth = 1; for (let i = 0; i < 2; i++) { const q = (now / 1600 + i / 2) % 1; g.globalAlpha = 1 - q; g.beginPath(); g.ellipse(x, y + 4 - q * 20, 11 - q * 3, 4, 0, 0, 7); g.stroke(); } g.globalAlpha = 1; }  // 3차: 몸을 감고 오르는 오라
   drawHero(x, y, {...heroLook(), walk:st.walk}); if (bare) return;
+  if (P.jt > 1) for (let i = 0; i < P.jt; i++) { const q = now / 700 + i * 6.283 / P.jt; glow(x + Math.cos(q) * 12, y - 4 + Math.sin(q) * 5, 3, i & 1 ? '#ffffff' : CCOL[P.cls], .9); }  // 2차부터 둘레를 도는 빛
   if (up) for (let i = 0; i < 6; i++) { const q = (now / 600 + i / 6) % 1; glow(x + Math.sin(i * 2.4 + now / 300) * 10, y + 4 - q * 30, 3, CCOL[P.cls], 1 - q); }
   if (st.shield > 0) { glow(x, y - 4, 20, '#3080ff', .5); g.strokeStyle = '#a0d8ffcc'; circ(x, y - 4, 16); g.stroke(); }
   if (st.drag) for (let i = 0; i < 3; i++) glow(x + st.drag[0] * (18 + i * 8), y - 3 + st.drag[1] * (18 + i * 8), 5 - i, '#ffe080', 1);  // 직접 겨눈 방향
@@ -261,12 +263,12 @@ function drawHud(S, now) {
   disc(g, 14, 145, 13, '#1a1222'); disc(g, 14, 145, 12, '#9fdcff'); disc(g, 14, 145, 10, '#1d4a7a');
   headAt(heroKey(P), 6, 138, 1);
   g.restore();
-  if (!TOUCH) { const x = VW - 100; g.fillStyle = '#1a1222'; g.fillRect(x - 12, VH - 38, 22, 24); g.fillStyle = st.rollCd > 0 ? '#3a4658' : '#2f8f6a'; g.fillRect(x - 11, VH - 37, 20, 22); g.fillStyle = '#7fe0b0'; const h = Math.round(22 * (1 - st.rollCd / ROLL.cd)); if (st.rollCd > 0) g.fillRect(x - 11, VH - 15 - h, 20, h); tx('회피', x - 1, VH - 22, '#fff', 8, 'center'); keyTx('E', x - 1, VH - 3); if (mode === 'play') mbtn('메뉴', 1, VH - 44, 27, () => press('M'), '#123a5c'); if (mode === 'play') fullBtn(30, VH - 44); }
-  if (!TOUCH) SK.forEach((sk, i) => {  // 액티브 3개 (폰은 터치 버튼이 대신함)
-    const x = VW - 84 + i * 28, y = VH - 38, ok = P.sk[P.sl[i]] > 0;
+  const x4 = (P.sl.length - 3) * 28; if (!TOUCH) { const x = VW - 100 - x4; g.fillStyle = '#1a1222'; g.fillRect(x - 12, VH - 38, 22, 24); g.fillStyle = st.rollCd > 0 ? '#3a4658' : '#2f8f6a'; g.fillRect(x - 11, VH - 37, 20, 22); g.fillStyle = '#7fe0b0'; const h = Math.round(22 * (1 - st.rollCd / ROLL.cd)); if (st.rollCd > 0) g.fillRect(x - 11, VH - 15 - h, 20, h); tx('회피', x - 1, VH - 22, '#fff', 8, 'center'); keyTx('E', x - 1, VH - 3); if (mode === 'play') mbtn('메뉴', 1, VH - 44, 27, () => press('M'), '#123a5c'); if (mode === 'play') fullBtn(30, VH - 44); }
+  if (!TOUCH) SK.forEach((sk, i) => {  // 장착한 스킬 (폰은 터치 버튼이 대신함)
+    const x = VW - 84 - x4 + i * 28, y = VH - 38, ok = P.sk[P.sl[i]] > 0;
     g.fillStyle = '#1a1222'; g.fillRect(x - 2, y - 2, 28, 28); g.fillStyle = ok ? '#7fd4ff' : '#456'; g.fillRect(x - 1, y - 1, 26, 26);
     if (evolved(P.sl[i])) { g.fillStyle = (performance.now() / 300 | 0) % 2 ? '#ffe070' : '#fff6c0'; g.fillRect(x - 2, y - 2, 28, 28); glow(x + 12, y + 12, 22, '#ffd050', .5); }
-    icon(P.cls * 6 + P.sl[i], x, y); if (!ok) { g.fillStyle = '#000000b0'; g.fillRect(x, y, 24, 24); }
+    icon(icoOf(P.sl[i]), x, y); if (!ok) { g.fillStyle = '#000000b0'; g.fillRect(x, y, 24, 24); }
     if (st.scd[P.sl[i]] > 0) { g.fillStyle = '#000000b0'; g.fillRect(x, y, 24, Math.round(24 * st.scd[P.sl[i]] / sk.cd)); }
     else if (ok && P.mp < mpCost(P.sl[i])) { g.fillStyle = '#10309fa0'; g.fillRect(x, y, 24, 24); tx('MP', x + 12, y + 16, '#9cf', 9, 'center'); }
     keyTx(i + 1, x + 12, y + 35);
@@ -299,7 +301,7 @@ function drawHud(S, now) {
       m.m.forEach((r, j) => [...r].forEach((t, i) => { c.fillStyle = {h:'#b5402f', o:'#b5402f', '<':'#ff0', '>':'#ff0'}[t] || THC[m.th][{T:'G', '~':'w', '#':'r', '=':'p', n:'P'}[t] || 'g']; c.fillRect(i, j, 1, 1); }));
     }
     g.drawImage(m.mini, 4, 13, m.w * sc, m.h * sc);
-    for (const n of NPCS[P.map] || []) { g.fillStyle = '#ff0'; g.fillRect(4 + n.x / TS * sc - 1, 13 + n.y / TS * sc - 1, 2, 2); }
+    for (const n of npcs()) { g.fillStyle = '#ff0'; g.fillRect(4 + n.x / TS * sc - 1, 13 + n.y / TS * sc - 1, 2, 2); }
     if (b) { g.fillStyle = '#f0f'; g.fillRect(4 + b.x / TS * sc - 1, 13 + b.y / TS * sc - 1, 3, 3); }
     if ((now / 250 | 0) % 2) { g.fillStyle = '#f22'; g.fillRect(4 + P.x / TS * sc - 1, 13 + P.y / TS * sc - 1, 3, 3); }
   }
@@ -334,21 +336,21 @@ function drawMenu(S) {
   else tx(st.tab === 0 ? '+ 를 누르면 포인트 투자' : st.tab === 4 ? st.bind ? '새 키나 마우스 버튼을 누르세요 (Esc: 취소)' : TOUCH ? '줄을 누르면 실행' : '줄을 누르고 새 키를 누르세요' : '', 16, 151, st.bind ? '#ffe080' : '#aaa', 8);
 }
 const LEAF = ['#d8502c', '#9458d8', '#3a88e0', '#4cae3c', '#2cb0a0', '#d89830', '#4870c8', '#74b030'], TW = 216, TH = 236, TV = 104;  // 직업별 잎 색, 나무 그림 크기, 보이는 높이
-const LIMB = SKREQ.map((l, i) => {  // 부모 칸에서 옆으로 뻗었다가 위로 휘는 가지: p(0~1) → 점
+const LIMB = [...SKREQ, [5], [12], [12], [12], [15]].map((l, i) => {  // 부모 칸에서 옆으로 뻗었다가 위로 휘는 가지: p(0~1) → 점
   if (!l.length) return null;
   const [x0, y0] = TPOS[l[0]], [x1, y1] = TPOS[i], bx = x0 + (x1 - x0) * .75, by = y0 + (y1 - y0) * .3;
   return p => [(1 - p) ** 2 * x0 + 2 * p * (1 - p) * bx + p * p * x1 + Math.sin(p * 8 + i) * 2 * Math.sin(p * 3.14), (1 - p) ** 2 * y0 + 2 * p * (1 - p) * by + p * p * y1];
 });
 let treeC = null, treeK = '';
 function treeImg() {  // 찍은 만큼 가지에 물이 오르고 잎이 무성해지는 나무. 스킬을 찍을 때만 다시 그림
-  const key = P.cls + ':' + P.sk; if (treeK === key) return treeC;
-  treeK = key; treeC = treeC || document.createElement('canvas'); treeC.width = TW; treeC.height = TH;
-  const c = treeC.getContext('2d'), wood = [], leaf = [], D = (x, y, r, col) => disc(c, Math.round(x), Math.round(y), r, col);
-  const W0 = {1:6, 2:6, 6:9, 7:7, 5:5, 3:4, 4:4}, W1 = {1:4, 2:4, 6:7, 7:5, 5:3, 3:2, 4:2};
+  const key = P.cls + ':' + P.sk, up = treeUp(); if (treeK === key) return treeC;
+  treeK = key; treeC = treeC || document.createElement('canvas'); treeC.width = TW; treeC.height = TH + up;
+  const c = treeC.getContext('2d'); c.translate(0, up); const wood = [], leaf = [], D = (x, y, r, col) => disc(c, Math.round(x), Math.round(y), r, col);
+  const W0 = {1:6, 2:6, 6:9, 7:7, 5:5, 3:4, 4:4, 12:4, 15:4}, W1 = {1:4, 2:4, 6:7, 7:5, 5:3, 3:2, 4:2, 12:4, 15:2};
   const line = (f, a, b, on, n = 48) => { for (let k = 0; k <= n; k++) wood.push([...f(k / n), a + (b - a) * k / n, on]); };
   for (let k = 0; k <= 20; k++) wood.push([108 + Math.sin(k / 5), 226 - k * 1.8, 13 - k * .2, 1]);  // 밑동
   for (const [dx, s] of [[-42, .3], [-24, .1], [22, .15], [44, .35]]) line(p => [108 + dx * p, 214 + 14 * p + Math.sin(p * 3.1) * -6 * s], 6, 1, 1, 24);  // 뿌리
-  LIMB.forEach((f, i) => {
+  LIMB.slice(0, P.sk.length).forEach((f, i) => {
     if (!f) return; const on = P.sk[i] > 0; line(f, W0[i] || 3, W1[i] || 1, on);
     for (let k = 0; k < 3; k++) {  // 잔가지
       const p = .42 + k * .2, [x, y] = f(p), [u, v] = f(p + .02), a = Math.atan2(v - y, u - x) + (k + i & 1 ? 1 : -1) * (.7 + hs(i, k, 1) * .5), L = 11 + hs(i, k, 2) * 9;
@@ -357,7 +359,7 @@ function treeImg() {  // 찍은 만큼 가지에 물이 오르고 잎이 무성�
     }
   });
   P.sk.forEach((v, i) => {  // 찍은 칸 둘레의 잎 뭉치: 레벨이 높을수록 무성
-    if (!v || !i) return; const [x, y] = TPOS[i], n = 5 + Math.round(v / skMax(i) * 13), R = i < 6 ? 19 : 14;
+    if (!v || !i) return; const [x, y] = TPOS[i], n = 5 + Math.round(v / skMax(i) * 13), R = isAct(i) ? 19 : 14;
     for (let k = 0; k < n; k++) { const a = k * 2.4 + i, r = R * (.75 + hs(i, k, 4) * .55); leaf.push([x + Math.cos(a) * r, y + Math.sin(a) * r * .9, 4 + hs(i, k, 5) * 4 | 0]); }
   });
   c.fillStyle = '#1c2a1c'; c.fillRect(0, 228, TW, 8); for (let x = 0; x < TW; x += 3) { c.fillStyle = x % 2 ? '#35552c' : '#28431f'; c.fillRect(x, 227 - hs(x, 1, 1) * 4 | 0, 2, 9); }
@@ -375,44 +377,44 @@ function treeImg() {  // 찍은 만큼 가지에 물이 오르고 잎이 무성�
   return treeC;
 }
 function drawTree() {
-  const now = performance.now(), K = mySkills(), can = i => P.sp > 0 && P.sk[i] < skMax(i) && !skLock(i), Y0 = 22;
-  if (st.tcur !== st.cur || st.tyT == null) { st.tcur = st.cur; st.tyT = TPOS[st.cur][1] - TV / 2; }  // 고른 칸을 따라 나무를 오르내림
-  st.tyT = clamp(st.tyT, 0, TH - TV); if (!(now - st.tseen < 300)) st.ty = 0; st.tseen = now; st.ty += (st.tyT - st.ty) * .1;  // 탭을 열면 꼭대기부터 훑어 내려옴
+  const now = performance.now(), K = mySkills(), can = i => P.sp > 0 && P.sk[i] < skMax(i) && !skLock(i), Y0 = 22, up = treeUp(), H = TH + up;
+  if (st.tcur !== st.cur || st.tyT == null) { st.tcur = st.cur; st.tyT = TPOS[st.cur][1] + up - TV / 2; }  // 고른 칸을 따라 나무를 오르내림
+  st.tyT = clamp(st.tyT, 0, H - TV); if (!(now - st.tseen < 300)) st.ty = 0; st.tseen = now; st.ty += (st.tyT - st.ty) * .1;  // 탭을 열면 꼭대기부터 훑어 내려옴
   const ty = Math.round(st.ty);
   g.save(); g.beginPath(); g.rect(12, Y0, TW, TV); g.clip(); g.fillStyle = '#0a1226'; g.fillRect(12, Y0, TW, TV);
-  g.translate(12, Y0 - ty);
-  for (let i = 0; i < 40; i++) { g.globalAlpha = .3 + .3 * Math.sin(now / 500 + i); g.fillStyle = '#9fc8ff'; g.fillRect(hs(i, 1, 1) * TW | 0, hs(i, 2, 1) * TH | 0, 1, 1); } g.globalAlpha = 1;
-  glow(108, 110, 130, LEAF[P.cls], .22 + .02 * P.sk.filter(v => v).length); g.drawImage(treeImg(), 0, 0);
+  g.translate(12, Y0 - ty + up);
+  for (let i = 0; i < 40; i++) { g.globalAlpha = .3 + .3 * Math.sin(now / 500 + i); g.fillStyle = '#9fc8ff'; g.fillRect(hs(i, 1, 1) * TW | 0, (hs(i, 2, 1) * H | 0) - up, 1, 1); } g.globalAlpha = 1;
+  glow(108, 110, 130, LEAF[P.cls], .22 + .02 * P.sk.filter(v => v).length); g.drawImage(treeImg(), 0, -up);
   LIMB.forEach((f, i) => { if (f && P.sk[i]) glow(...f((now / 1600 + i * .3) % 1), 6, '#ffe890', .8); });  // 가지를 타고 오르는 기운
   K.forEach((k, i) => {
-    const [x, y] = TPOS[i], lv = P.sk[i], M = skMax(i), s = P.sl.indexOf(i), up = can(i), fr = lv >= M ? '#ffe060' : lv ? '#e0a030' : up ? '#7fd4ff' : '#4a5468', big = i < 6, sel = i === st.cur;
-    if (up) glow(x, y, big ? 26 : 19, lv ? '#ffb030' : '#40a0ff', .45 + .3 * Math.sin(now / 200));
-    if (i === 5 && lv) rays(x, y, 30, '#ffd860', .35, 12, now / 2500);
-    if (big) { if (sel) { g.fillStyle = '#fff'; g.fillRect(x - 16, y - 16, 32, 32); } g.fillStyle = '#1a1222'; g.fillRect(x - 15, y - 15, 30, 30); g.fillStyle = fr; g.fillRect(x - 13, y - 13, 26, 26); icon(P.cls * 6 + i, x - 12, y - 12); }
+    const [x, y] = TPOS[i], lv = P.sk[i], M = skMax(i), s = P.sl.indexOf(i), open = can(i), fr = lv >= M ? '#ffe060' : lv ? '#e0a030' : open ? '#7fd4ff' : '#4a5468', big = isAct(i), sel = i === st.cur;
+    if (open) glow(x, y, big ? 26 : 19, lv ? '#ffb030' : '#40a0ff', .45 + .3 * Math.sin(now / 200));
+    if (isUlt(i) && lv) rays(x, y, 30, '#ffd860', .35, 12, now / 2500);
+    if (big) { if (sel) { g.fillStyle = '#fff'; g.fillRect(x - 16, y - 16, 32, 32); } g.fillStyle = '#1a1222'; g.fillRect(x - 15, y - 15, 30, 30); g.fillStyle = fr; g.fillRect(x - 13, y - 13, 26, 26); icon(icoOf(i), x - 12, y - 12); }
     else { if (sel) disc(g, x, y, 13, '#ffffff'); disc(g, x, y, 12, '#1a1222'); disc(g, x, y, 11, fr); g.drawImage(ART, AT.icon[0] + (SKILLS.length * 6 + Object.keys(PASK).indexOf(k.pk)) * 24 + 4, AT.icon[1] + 4, 16, 16, x - 8, y - 8, 16, 16); }
-    if (!lv) { g.fillStyle = up ? '#0a183070' : '#0a1020c0'; big ? g.fillRect(x - 12, y - 12, 24, 24) : disc(g, x, y, 10, g.fillStyle); }
-    const t = lv || up ? `${lv}/${M}` : `Lv${k.lv}`, ly = y + (big ? 16 : 13); g.fillStyle = '#0a1020c0'; g.fillRect(x - 14, ly - 1, 28, 9);
-    tx(t, x, ly + 7, lv >= M ? '#ffe060' : lv ? '#fff' : up ? '#7fd4ff' : '#8a94a8', 7, 'center');
+    if (!lv) { g.fillStyle = open ? '#0a183070' : '#0a1020c0'; big ? g.fillRect(x - 12, y - 12, 24, 24) : disc(g, x, y, 10, g.fillStyle); }
+    const t = lv || open ? `${lv}/${M}` : k.jt ? `${k.jt}차` : `Lv${k.lv}`, ly = y + (big ? 16 : 13); g.fillStyle = '#0a1020c0'; g.fillRect(x - 14, ly - 1, 28, 9);
+    tx(t, x, ly + 7, lv >= M ? '#ffe060' : lv ? '#fff' : open ? '#7fd4ff' : '#8a94a8', 7, 'center');
     if (s >= 0 && lv) { g.fillStyle = '#c03030'; g.fillRect(x + 6, y - 17, 10, 10); tx(s + 1, x + 11, y - 9, '#fff', 7, 'center'); }
     if (st.skT && st.skT.i === i) { const p = (now - st.skT.t) / 600; if (p < 1) { glow(x, y, 46 * p + 10, '#ffe080', 1 - p); rays(x, y, 38 * p + 8, '#fff0b0', 1 - p, 12, p); for (let j = 0; j < 8; j++) disc(g, Math.round(x + Math.cos(j * .8) * 50 * p), Math.round(y + Math.sin(j * .8) * 40 * p + 20 * p * p), 1, LEAF[P.cls]); } }
   });
-  for (let i = 0; i < Math.min(10, P.sk.filter(v => v).length); i++) { const q = (now / 5000 + i * .37) % 1; g.fillStyle = i % 2 ? LEAF[P.cls] : shade(LEAF[P.cls], 1.4); g.globalAlpha = 1 - q * .5; g.fillRect(30 + i * 37 % 160 + Math.sin(q * 9 + i) * 8 | 0, q * TH | 0, 2, 1); } g.globalAlpha = 1;  // 흩날리는 잎
+  for (let i = 0; i < Math.min(10, P.sk.filter(v => v).length); i++) { const q = (now / 5000 + i * .37) % 1; g.fillStyle = i % 2 ? LEAF[P.cls] : shade(LEAF[P.cls], 1.4); g.globalAlpha = 1 - q * .5; g.fillRect(30 + i * 37 % 160 + Math.sin(q * 9 + i) * 8 | 0, (q * H | 0) - up, 2, 1); } g.globalAlpha = 1;  // 흩날리는 잎
   g.restore(); g.fillStyle = '#081020d0'; g.fillRect(12, Y0, TW, 14);
-  tx(evolved(st.cur) ? `★ ${skName(st.cur)}` : `${CLS[P.cls].n} 스킬트리`, 15, 33, evolved(st.cur) ? '#ffe070' : '#8df', 8); tx(`남은 포인트 ${P.sp}`, 225, 33, P.sp ? '#ffe066' : '#9ab', 8, 'right');
-  g.fillStyle = '#7fd4ff'; if (ty > 2) g.fillRect(117, Y0 + 9, 6, 1), g.fillRect(119, Y0 + 8, 2, 1); if (ty < TH - TV - 2) g.fillRect(117, Y0 + TV - 2, 6, 1), g.fillRect(119, Y0 + TV - 1, 2, 1);
+  tx(evolved(st.cur) ? `★ ${skName(st.cur)}` : `${jobN(P)} 스킬트리`, 15, 33, evolved(st.cur) ? '#ffe070' : '#8df', 8); tx(`남은 포인트 ${P.sp}`, 225, 33, P.sp ? '#ffe066' : '#9ab', 8, 'right');
+  g.fillStyle = '#7fd4ff'; if (ty > 2) g.fillRect(117, Y0 + 9, 6, 1), g.fillRect(119, Y0 + 8, 2, 1); if (ty < H - TV - 2) g.fillRect(117, Y0 + TV - 2, 6, 1), g.fillRect(119, Y0 + TV - 1, 2, 1);
   const i = st.cur, k = K[i], no = skLock(i);
-  mbtn('찍기', 14, 111, 28, () => press('A'), can(i) ? '#2f7a50' : '#3a4658'); if (i < 6 && P.sk[i]) for (const n of [1, 2, 3]) mbtn(`칸 ${n}`, 14 + n * 33, 111, 31, () => press(String(n)), P.sl[n - 1] === i ? '#c03030' : '#2b6ea8');
+  mbtn('찍기', 14, 111, 28, () => press('A'), can(i) ? '#2f7a50' : '#3a4658'); if (isAct(i) && P.sk[i]) for (let n = 1; n <= P.sl.length; n++) mbtn(`칸 ${n}`, 14 + n * 33, 111, 31, () => press(String(n)), P.sl[n - 1] === i ? '#c03030' : '#2b6ea8');
   g.fillStyle = '#0006'; g.fillRect(12, 127, 216, 25);
   tx(`${k.n}  ${k.d}`, 16, 137, '#ff8', 8);
   if (i < 6) { const d = EVO[P.cls][i][1], on = evolved(i); panel(8, 153, 224, 13); tx(on ? `★ 진화: ${d}` : `Lv10 ▸ ${d}`, 16, 163, on ? '#ffe070' : '#9ab', 8); }
-  tx(st.toast ? st.toast.s : no ? `필요: ${no}` : (i === 5 ? '궁극기 · ' : '') + skDesc(i), 16, 149, st.toast ? '#9f9' : no ? '#f99' : '#cde', 8);
+  tx(st.toast ? st.toast.s : no ? `필요: ${no}` : (isUlt(i) ? '궁극기 · ' : '') + skDesc(i), 16, 149, st.toast ? '#9f9' : no ? '#f99' : '#cde', 8);
 }
 function wrap(s, w) {
   const out = []; let line = '';
   for (const ch of s) { if (ch === '\n') { out.push(line); line = ''; } else if (g.measureText(line + ch).width > w) { out.push(line); line = ch; } else line += ch; }
   return out.concat(line);
 }
-const FACE = {촌장:'folk_m', 장로:'healer_m', 여관주인:'folk_f', 이동술사:'healer_f', 안내인:'ranger_f'};
+const FACE = {촌장:'folk_m', 장로:'healer_m', 여관주인:'folk_f', 이동술사:'healer_f', 안내인:'ranger_f', 전직관:'mage_m'};
 function drawAim(now) {  // 조준 표시: 주인공 → 커서 점선, 커서 둘레의 빛나는 고리 (적 위에서는 빨강)
   const m = !TOUCH && ptr && mode === 'play' && !hotAt(...ptr) && mouseAim(); if (!m || !m.d) return;
   const [hx0, hy0] = S2(P.x, P.y, 8), k = WS / HS, X = hx0 * k, Y = hy0 * k, [x, y] = ptr, L = hyp(x - X, y - Y) || 1, c = m.e ? '#ff4040' : '#ffe040', R = (m.e ? 11 : 13) + Math.sin(now / 160) * 1.5;
@@ -438,17 +440,17 @@ function drawTitle(now) {
   g.translate(VW - 240 >> 1, VH - 160 >> 1);
   tx('RUNE BLADE', 120, 34, '#7fd4ff', 28, 'center'); tx('피처폰 감성 액션 RPG', 120, 48, '#fff', 9, 'center');
   hx = VW - 240 >> 1; hy = VH - 160 >> 1;
-  const list = st.pick ? CLS.map(c => c.n) : SAVES.map((d, i) => `${i + 1}. ` + (d ? `${CLS[d.cls].n} Lv${d.lv}` : '새 캐릭터')), sel = st.pick ? null : SAVES[st.tc];
+  const list = st.pick ? CLS.map(c => c.n) : SAVES.map((d, i) => `${i + 1}. ` + (d ? `${jobN(d)} Lv${d.lv}` : '새 캐릭터')), sel = st.pick ? null : SAVES[st.tc];
   const lh = list.length > 7 ? 12 : 13; list.forEach((o, i) => { tx((st.tc === i ? '▶ ' : '   ') + o, 24, 71 + i * lh, st.tc === i ? '#ff8' : '#aaa', 10); hot('title' + i, 18, 61 + i * lh, 96, lh, () => { st.tc = i; st.del = null; sfx('sel'); }); });
   if (st.pick) {
     const c = CLS[st.tc];
     drawHero(170, 104, {k:heroKey({cls:st.tc, hair:HAIR[st.hc]}), fy:1, walk:1, w:HELD[st.tc], wc:'#ccccdd', wt:3, big:!st.tc, wood:'#a87038', s:3});
     tx(c.d, 170, 128, '#ccc', 8, 'center'); tx(`${HAIR[st.hc]}자 캐릭터`, 170, 141, '#8df', 8, 'center'); mbtn('◀', 124, 132, 13, () => press('L')); mbtn('▶', 203, 132, 13, () => press('R'));
-  } else if (sel) { drawHero(170, 104, {k:heroKey(sel), fy:1, walk:1, s:3}); tx(`Lv${sel.lv} ${CLS[sel.cls].n}`, 170, 128, '#fff', 10, 'center'); tx(MAPS[sel.map]?.name || '', 170, 141, '#8df', 8, 'center'); }
+  } else if (sel) { drawHero(170, 104, {k:heroKey(sel), fy:1, walk:1, s:3}); tx(`Lv${sel.lv} ${jobN(sel)}`, 170, 128, '#fff', 10, 'center'); tx(MAPS[sel.map]?.name || '', 170, 141, '#8df', 8, 'center'); }
   else tx('비어 있는 칸', 170, 104, '#9ab', 10, 'center');
   mbtn(st.pick ? '시작' : sel ? '이어하기' : '만들기', sel || st.pick && SAVES.some(d => d) ? 122 : 146, 146, 48, () => press('A'), '#2f7a50', 13);
   if (sel) { const sure = st.del === st.tc; mbtn(sure ? '정말 삭제?' : '삭제', 172, 146, 48, () => press('Q'), sure ? '#c02020' : '#5a3030', 13); }
-  if (st.pick) mbtn('체험 Lv40', 140, 53, 60, () => press('T'), '#8a5a20', 13);
+  if (st.pick) { const J = JOBS[st.tc]; mbtn('체험 Lv40', J ? 116 : 140, 53, J ? 52 : 60, () => press('T'), '#8a5a20', 13); if (J) mbtn('전직 체험', 172, 53, 52, () => press('Y'), '#5a3a9a', 13); }
   if (st.pick && SAVES.some(d => d)) mbtn('뒤로', 172, 146, 48, () => press('Q'), '#3a4658', 13);
   tx(st.pick ? '새 캐릭터' : '저장 칸', 24, 58, '#8df', 8);
 }
@@ -469,7 +471,7 @@ function drawBanner(now) {  // 보스 등장 WARNING 띠
   const a = Math.min(1, st.banner.t * 3, (2.4 - st.banner.t) * 6); g.globalAlpha = Math.max(0, a);
   g.fillStyle = '#000000b0'; g.fillRect(0, 50, VW, 30);
   for (let x = -((now / 20 | 0) % 12); x < VW; x += 12) { g.fillStyle = '#c01818'; g.fillRect(x, 50, 6, 3); g.fillRect(x + 6, 77, 6, 3); }
-  if ((now / 150 | 0) % 2) tx('WARNING', VW / 2, 66, '#ff4040', 12, 'center');
+  if ((now / 150 | 0) % 2 || st.banner.ok) tx(st.banner.ok ? 'CONGRATULATIONS!' : 'WARNING', VW / 2, 66, st.banner.ok ? '#ffe070' : '#ff4040', 12, 'center');
   tx(st.banner.s, VW / 2, 77, '#fff', 9, 'center'); g.globalAlpha = 1;
 }
 function drawPortal(l, cx, cy, now) {  // 맵 이동 포탈: 소용돌이치는 빛기둥. 보스에게 막혀 있으면 붉은색
@@ -513,7 +515,7 @@ function draw(now) {
   for (const l of m.links) at(l.x * TS + 8, l.y * TS + 10, (cx, cy) => drawPortal(l, cx, cy, now));
   if (!d3) for (const [k, x, y, w] of m.big || []) ents.push({y:y * TS + 13, f:() => cel(k, 0, (x + w / 2) * TS - cx, (y + 1) * TS - cy, {ay:1})});
   for (const e of En) if (Math.abs(e.x - P.x) < WW && Math.abs(e.y - P.y) < WH) ents.push({x:e.x, y:e.y, f:(cx, cy) => drawMon(e, cx, cy, now)});
-  for (const n of NPCS[P.map] || []) ents.push({x:n.x, y:n.y, f:(cx, cy) => drawHero(n.x - cx, n.y - cy, {k:'c_' + n.s, fy:1})});
+  for (const n of npcs()) ents.push({x:n.x, y:n.y, f:(cx, cy) => drawHero(n.x - cx, n.y - cy, {k:'c_' + n.s, fy:1})});
   for (const f of FX) if (SPRITE_FX[f.k]) { moveFx(f); ents.push({x:f.X, y:f.Y, f:(cx, cy) => drawSpriteFx(f, cx, cy, now)}); }
   for (const l of [st.bots, merc && merc.st.bots, ...FX.map(f => f.bots)]) for (const b of l || []) ents.push({x:b.x, y:b.y, f:(cx, cy) => drawBot(b, cx, cy, now)});
   ents.push({x:P.x, y:P.y, f:(cx, cy) => drawPlayer(cx, cy, now)});
@@ -551,7 +553,8 @@ function draw(now) {
   for (const t of Tx) at(t.x, t.y, (cx, cy) => drawTx(t, cx, cy));
   if (mode === 'play' && (fight || st.hitT > 0)) at(P.x, P.y, (cx, cy) => { g.save(); g.translate(P.x - cx, P.y - cy); drawHalo(now); g.restore(); });
   for (const l of m.links) if (hyp(l.x * TS + 8 - P.x, l.y * TS + 8 - P.y) < 60) { const [X, Y] = d3 ? proj3(l.x * TS + 8, l.y * TS) : [l.x * TS + 8 - cx, l.y * TS - cy], n = l.go ? `${P.fl + 1}층` : MAPS[l.to].name + (huntOn(MAPS[l.to]) ? ' (현상수배)' : ''), w = n.length * 5 + 4; tx(n, clamp(X, w, WW - w), clamp(Y - 24, 24, WH - 40), l.gate && !P.bosses[l.gate] ? '#ff9a9a' : '#bfe4ff', 8, 'center'); }  // 가까이 가면 어디로 가는지 표시
-  const Q = QUESTS[P.q]; if (Q && (!P.qa || prog() >= Q.need)) for (const n of NPCS[P.map] || []) if (/촌장|장로|안내인/.test(n.n)) at(n.x, n.y, (cx, cy) => tx(P.qa ? '보상!' : '!', n.x - cx, n.y - cy - 24 - Math.abs(Math.sin(now / 200)) * 3, P.qa ? '#9f9' : '#ffe040', P.qa ? 9 : 14, 'center'));
+  const Q = QUESTS[P.q]; if (Q && (!P.qa || prog() >= Q.need)) for (const n of npcs()) if (/촌장|장로|안내인/.test(n.n)) at(n.x, n.y, (cx, cy) => tx(P.qa ? '보상!' : '!', n.x - cx, n.y - cy - 24 - Math.abs(Math.sin(now / 200)) * 3, P.qa ? '#9f9' : '#ffe040', P.qa ? 9 : 14, 'center'));
+  if (jobReady()) for (const n of npcs()) if (n.on) at(n.x, n.y, (cx, cy) => tx('전직!', n.x - cx, n.y - cy - 24 - Math.abs(Math.sin(now / 200)) * 3, '#d0a0ff', 9, 'center'));
   if (merc) at(merc.P.x, merc.P.y, (cx, cy) => tx(merc.n, merc.P.x - cx, merc.P.y - cy - 20, '#9fe8d0', 7, 'center'));
   const n = nearNpc(); if (n && mode === 'play') at(n.x, n.y, (cx, cy) => tx((TOUCH ? '공격' : keyName('A')) + ': 대화', n.x - cx, n.y - cy - 14, '#ff8', 8, 'center'));
   g.setTransform(HS, 0, 0, HS, 0, 0);
@@ -561,6 +564,7 @@ function draw(now) {
   drawHud(S, now); drawAim(now);
   if (mode === 'menu') drawMenu(S);
   if (mode === 'talk') drawTalk(now);
+  if (mode === 'job') drawJob();
   if (mode === 'warp') {
     frame(VW - 240 >> 1, VH - 160 >> 1);
     panel(50, 4, 140, 150); mbtn('X', 174, 6, 14, () => press('M'), '#7a3030'); tx(st.nmL ? '악몽: 보스 선택' : '어디로 갈까요?', 120, 16, '#8df', 9, 'center');

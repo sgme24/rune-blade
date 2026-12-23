@@ -62,6 +62,7 @@ function clearFloor(e) {
   st.shake = .5; freeze = .25;
   if (En.some(o => o.boss && !o.ghost && o.hp > 0)) return msg('하나 남았다!');
   En = En.filter(o => !o.sum);
+  if (MAPS[P.map].job) return passExam();
   if (MAPS[P.map].nm) return clearNight();
   const s = floorS(P.fl), end = P.fl === TOP, ab = abyss(P.fl), sh = s.shard * (ab ? 2 : 1); P.bosses.tw = 1; if (end) P.bosses.ab9 = 1; P.tw = Math.max(P.tw, P.fl); P.gold += s.gold; P.shard += sh;
   const t = ab || P.fl > 10 && Math.random() < .25 ? 8 : 7, it = dropItem(t);

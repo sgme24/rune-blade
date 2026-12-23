@@ -42,12 +42,12 @@ if (typeof matchMedia === 'function') (() => {
   let tap = null;  // 나무는 끌어서 오르내리고, 안 끌고 떼면 그 칸을 누른 것
   g.canvas.addEventListener('pointermove', e => {
     if (!tap) return; const r = g.canvas.getBoundingClientRect(), dy = (e.clientY - r.top) * VH / r.height - (VH - 160 >> 1) - tap.y;
-    if (Math.abs(dy) > 5) tap.far = 1; if (tap.far) st.tyT = st.ty = clamp(tap.y0 - dy, 0, TH - TV);
+    if (Math.abs(dy) > 5) tap.far = 1; if (tap.far) st.tyT = st.ty = clamp(tap.y0 - dy, 0, TH + treeUp() - TV);
   });
   g.canvas.addEventListener('pointercancel', () => { tap = null; });
   g.canvas.addEventListener('pointerup', () => {
     const t = tap; tap = null; if (!t || t.far || mode !== 'menu' || st.tab !== 2) return;
-    const i = TPOS.findIndex(([a, b]) => Math.abs(t.x - 12 - a) < 17 && Math.abs(t.y - 22 + st.ty - b) < 19);
+    const i = TPOS.slice(0, P.sk.length).findIndex(([a, b]) => Math.abs(t.x - 12 - a) < 17 && Math.abs(t.y - 22 + st.ty - treeUp() - b) < 19);
     if (i >= 0) { if (i === st.cur) press('A'); else { st.cur = i; st.toast = null; sfx('sel'); } }
   });
   // 조준경 커서: 검은 테두리를 두른 노란 십자 (32px 넘으면 화면 가장자리에서 기본 커서로 바뀜)
@@ -62,7 +62,7 @@ if (typeof matchMedia === 'function') (() => {
   g.canvas.addEventListener('contextmenu', e => e.preventDefault());
   g.canvas.addEventListener('lostpointercapture', () => up('A'));
   addEventListener('blur', () => up('A'));
-  const sk = ['1', '2', '3'].map(k => btn(k, 's' + k, `<canvas width="24" height="24"></canvas><b></b><i>${k}</i>`));
+  const sk = ['1', '2', '3', '4'].map(k => btn(k, 's' + k, `<canvas width="24" height="24"></canvas><b></b><i>${k}</i>`));
   btn('Q', 'q', '판매<i>Q</i>'); btn('K', 'k', '강화<i>K</i>'); const rb = btn('E', 'e', '구르기');
   btn('M', 'menu', '메뉴'); btn('N', 'map', '지도');
 
@@ -91,7 +91,7 @@ if (typeof matchMedia === 'function') (() => {
   setInterval(() => {
     box.classList.toggle('inmenu', mode === 'menu'); rb.classList.toggle('dim', mode === 'play' && st.rollCd > 0);
     sk.forEach((b, i) => {
-      const [cv, tx] = b.children, id = P && P.sl && mode !== 'title' ? P.sl[i] : -1, k = id >= 0 ? mySkills()[id] : null, cd = k && mode === 'play' ? st.scd[id] : 0, n = k ? P.cls * 6 + id : -1, s = cd > 0 ? String(Math.ceil(cd)) : '';
+      b.style.display = i > 2 && !(P && P.sl && P.sl.length > i && mode !== 'title') ? 'none' : ''; const [cv, tx] = b.children, id = P && P.sl && mode !== 'title' ? P.sl[i] : -1, k = id >= 0 ? mySkills()[id] : null, cd = k && mode === 'play' ? st.scd[id] : 0, n = k ? icoOf(id) : -1, s = cd > 0 ? String(Math.ceil(cd)) : '';
       if (ART.complete && b.n !== n) { b.n = n; const c = cv.getContext('2d'); c.clearRect(0, 0, 24, 24); if (k) icon(n, 0, 0, c); }
       if (tx.textContent !== s) tx.textContent = s;
       b.classList.toggle('dim', !!k && (cd > 0 || !P.sk[id] || P.mp < mpCost(id)) && mode === 'play');

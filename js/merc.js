@@ -4,10 +4,10 @@
 // 기술 코드가 모두 P·st를 보므로, 용병 차례에만 P·st를 용병 것으로 바꿔 끼움 (asMerc). 용병이 만든 탄·효과는 by 표시로 끝까지 용병 것
 const MERC = .6;  // 용병이 주는 피해 비율
 const mercOk = k => { const d = SAVES[k]; return k !== slot && !!d && d.v === 3 && !!d.sk && !('melee' in d.eq); };
-const mercN = k => `${CLS[SAVES[k].cls].n} Lv${SAVES[k].lv}`;
+const mercN = k => `${jobN(SAVES[k])} Lv${SAVES[k].lv}`;
 function callMerc() {
   if (P.merc == null || !mercOk(P.merc)) return null;
-  const d = SAVES[P.merc]; return {P:{...d, sk:SKLV.map((_, i) => d.sk[i] || 0), x:P.x, y:P.y, map:P.map, mp:1e9}, st:newSt(), n:mercN(P.merc), lean:0, wait:1, stuck:0};
+  const d = SAVES[P.merc]; return {P:{...fixSk({...d}), x:P.x, y:P.y, map:P.map, mp:1e9}, st:newSt(), n:mercN(P.merc), lean:0, wait:1, stuck:0};
 }
 function asMerc(f) {
   if (!merc || merc.on) return f();

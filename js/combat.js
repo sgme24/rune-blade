@@ -8,7 +8,7 @@ function gainXp(n) {
     P.xp -= need(); P.lv++; P.pts += 2; P.sp++;
     const S = stat(); P.hp = S.mhp; P.mp = S.mmp;
     float(P.x, P.y - 26, 'LEVEL UP!', '#0ff');
-    const ni = mySkills().findIndex(k => k.lv === P.lv), nk = mySkills()[ni]; if (nk && !skLock(ni)) msg(`스킬트리에 ${nk.n} 개방! (메뉴 → 스킬)`); sfx('lvl'); FX.push({k:'ring', x:P.x, y:P.y, r:40, c:'#40ffff', t:.6, max:.6}, {k:'pillar', x:P.x, y:P.y, c:'#ffe070', t:.7, max:.7}); burst(P.x, P.y, '#ffe070', 16, 60, -40);
+    const ni = mySkills().findIndex(k => k.lv === P.lv), nk = mySkills()[ni]; if (nk && !skLock(ni)) msg(`스킬트리에 ${nk.n} 개방! (메뉴 → 스킬)`); if (JLV.includes(P.lv)) jobHint(); sfx('lvl'); FX.push({k:'ring', x:P.x, y:P.y, r:40, c:'#40ffff', t:.6, max:.6}, {k:'pillar', x:P.x, y:P.y, c:'#ffe070', t:.7, max:.7}); burst(P.x, P.y, '#ffe070', 16, 60, -40);
   }
 }
 const SWC = ['#dce6f2', '#96e058', '#b868ff', '#5a9cff', '#ffe050', '#8f98ff', '#ffac20', '#ff6838', '#50f0ff', '#ff60d0', '#ffe070', '#40f0d0', '#b890ff'];  // 칼 그림의 날 색 (낡은 검 + 세트 순서)
@@ -42,7 +42,7 @@ function hit(e, d, kx, ky) {
   if (e.hp <= 0) return;
   if (e.ghost || e.psi > 0) { if (merc && merc.on) return; e = observe(e); if (!e) return; }
   if (merc && merc.on) d = Math.max(1, Math.round(d * MERC));
-  const S = stat(), crit = Math.random() < S.crit; d = Math.max(1, Math.round(d * (1 - .2 * gearLack()) * (guarded(e) ? .15 : 1) * (e.corr > 0 ? 1.2 : 1) * engMul(e)));
+  const S = stat(), crit = Math.random() < S.crit; d = Math.max(1, Math.round(d * (1 - .2 * gearLack()) * (guarded(e) ? .15 : 1) * (e.corr > 0 ? 1.2 : 1) * engMul(e) * jobMul(e)));
   if (crit) d = Math.round(d * S.critD);
   if (S.six === 1 || S.six === 6) setDot(e, 3, Math.max(1, Math.round(S.atk * .2)), S.six === 1 ? '#b0f040' : '#ff9040');  // 중독 / 화상
   if (S.six === 2) e.slow = 2;
@@ -101,9 +101,9 @@ function hurtPlayer(a) {
   let d = Math.max(1, Math.round((a - stat().def * .5) * (st.guard > 0 ? .6 : 1) * (stat().six === 10 ? .75 : 1) * (1 + .3 * gearLack()) * (1 + eng('cut') / 100)));
   if (st.shield > 0) { const b = Math.min(st.shield, d); st.shield -= b; d -= b; if (!d) { st.inv = .5; float(P.x, P.y - 14, '막음', '#80c0ff'); return; } }
   P.hp -= d; st.inv = .7; st.shake = .15; st.punch = .6; st.hAt = performance.now(); float(P.x, P.y - 14, d, '#f44'); sfx('hurt'); freeze = Math.max(freeze, .05);
-  if (P.hp <= 0) {
+  if (P.hp <= 0 && !rewind()) {
     const tw = MAPS[P.map].tower; if (!tw) P.xp = Math.floor(P.xp * .8); const S = stat(); P.hp = S.mhp; P.mp = S.mmp;
-    const nm = MAPS[P.map].nm; goHome(P.home); say('시스템', nm ? '악몽에서 깨어났다... (잃은 것은 없다. 이동술사에게 말하면 다시 도전할 수 있다)' : tw ? `심연의 탑 ${P.fl}층에서 쓰러졌다... (잃은 것은 없다. 이동술사에게 말하면 다시 도전할 수 있다)` : '쓰러지고 말았다... 가까운 거점에서 눈을 떴다. (경험치 일부 손실)');
+    const nm = MAPS[P.map].nm, jb = MAPS[P.map].job; goHome(P.home); say('시스템', jb ? '전직 시험에 실패했다... (잃은 것은 없다. 전직관에게 말하면 다시 볼 수 있다)' : nm ? '악몽에서 깨어났다... (잃은 것은 없다. 이동술사에게 말하면 다시 도전할 수 있다)' : tw ? `심연의 탑 ${P.fl}층에서 쓰러졌다... (잃은 것은 없다. 이동술사에게 말하면 다시 도전할 수 있다)` : '쓰러지고 말았다... 가까운 거점에서 눈을 떴다. (경험치 일부 손실)');
   }
 }
 // 구르기: 가던 쪽(서 있으면 보는 쪽)으로 짧게 굴러 그동안 무적. 휘두르던 중에도 끊고 구를 수 있음

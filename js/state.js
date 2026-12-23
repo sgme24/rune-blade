@@ -10,7 +10,7 @@ let slot = (() => { try { return clamp(localStorage.getItem('xion-slot') | 0, 0,
 const save = () => { SAVES[slot] = P; store(SLOTK[slot], JSON.stringify(P)); store('xion-slot', slot); };
 const titleSt = () => SAVES.some(d => d) ? {tc:slot, hc:0} : {pick:1, tc:0, hc:0};  // pick: 새 캐릭터의 직업 고르기
 st = titleSt();
-const newSt = () => ({fx:0, fy:1, walk:0, cd:0, ci:0, ciT:0, sw:0, inv:0, scd:Array(6).fill(0), buff:0, guard:0, focus:0, swift:0, shield:0, shT:0, hits:0, hitT:0, shake:0, dark:0, flash:0, ult:null, cam:0, ax:0, ay:1, aimT:0, drag:null, fade:0, atk:0, roll:0, rollCd:0, fly:0, bots:[], rx:0, ry:0, after:0, dust:0, punch:0, kick:[0, 0],
+const newSt = () => ({fx:0, fy:1, walk:0, cd:0, ci:0, ciT:0, sw:0, inv:0, scd:Array(17).fill(0), buff:0, guard:0, focus:0, swift:0, shield:0, shT:0, hits:0, hitT:0, shake:0, dark:0, flash:0, ult:null, cam:0, ax:0, ay:1, aimT:0, drag:null, fade:0, atk:0, roll:0, rollCd:0, fly:0, bots:[], rx:0, ry:0, after:0, rwCd:0, hist:[], histT:0, dust:0, punch:0, kick:[0, 0],
   pend:[], toast:null, banner:null, talk:null, mini:0, tab:0, cur:0, spawn:0});
 
 const tileAt = (x, y) => (MAPS[P.map].m[y / TS | 0] || '')[x / TS | 0];
@@ -36,7 +36,7 @@ function stat() {
   let mhp = 30 + P.lv * 6 + P.def * 3 + sum('hp');
   if (P.lv >= 5) mhp = Math.round(mhp * 1.2);  // 예전 공통 지속 스킬 몫을 기본 성장으로
   mhp = Math.round(mhp * (1 + (pas('hp') + eng('hp')) / 100) * (P.cls === 6 ? .85 : 1));  // 천재공학자는 몸이 약한 대신 로봇이 막아 줌
-  return {atk, pow:atk + P.spi * (mag ? .25 : 1), cdr:mag ? 1 : 1 / (1 + P.spi * .008), critD:1.8 + (mag ? P.str * .005 : 0) + eng('critD') / 100, def, mhp, mmp:Math.round((40 + P.spi * 2 + P.lv * 3) * (1 + pas('mp') / 100)), spd:55 + pas('spd') + eng('spd') + sum('spd') + (P.cls === 1 ? 15 : 0) + (st.swift > 0 ? 15 : 0), cnt, six, crit:(six === 3 ? .25 : .12) + (mag ? P.str * .004 : 0) + (pas('crit') + eng('crit')) / 100 + (st.focus > 0 ? .4 : 0)};
+  return {atk, pow:atk + P.spi * (mag ? .25 : 1), cdr:mag ? 1 : 1 / (1 + P.spi * .008), critD:1.8 + (mag ? P.str * .005 : 0) + (pas('critD') + eng('critD')) / 100, def, mhp, mmp:Math.round((40 + P.spi * 2 + P.lv * 3) * (1 + pas('mp') / 100)), spd:55 + pas('spd') + eng('spd') + sum('spd') + (P.cls === 1 ? 15 : 0) + (st.swift > 0 ? 15 : 0), cnt, six, crit:(six === 3 ? .25 : .12) + (mag ? P.str * .004 : 0) + (pas('crit') + eng('crit')) / 100 + (st.focus > 0 ? .4 : 0)};
 }
 
 const statD = k => {
@@ -101,15 +101,19 @@ function newGame(ci, hair) {
   const c = CLS[ci];
   P = {cls:ci, hair, lv:1, xp:0, pts:0, str:c.str, def:c.def, spi:c.spi, hp:1, mp:1,
        eq:{weapon:null, helm:null, armor:null, boots:null, neck:null, ring:null}, bag:[],
-       q:0, qa:0, qn:0, bossDead:0, bosses:{}, home:'village', hubs:[], v:3, lab:1, rs:0, qr:1, gold:0, tw:0, shard:0, rune:0, eng:{}, map:'village', x:0, y:0};
+       q:0, qa:0, qn:0, bossDead:0, bosses:{}, home:'village', hubs:[], v:3, lab:1, rs:0, qr:1, gold:0, tw:0, shard:0, rune:0, eng:{}, jt:0, jb:0, map:'village', x:0, y:0};
   P.eq.weapon = mkItem('weapon', -1); P.eq.helm = mkItem('helm', -1); P.bag.push(mkItem('ring', -1));
   initSkills(P); st = newSt();
   const S = stat(); P.hp = S.mhp; P.mp = S.mmp;
   goHome('village');
   say('촌장', '어서 오시오, 모험가여! 세상 곳곳에서 마물의 우두머리들이 깨어나 큰일이오. 광장의 나에게 다가와 ' + (TOUCH ? '공격 버튼으로 말을 걸어 주시오.' : `클릭이나 ${keyName('A')}키로 말을 걸어 주시오.\n(메뉴 Enter / 스킬 ${['1', '2', '3'].map(keyName).join('·')} / 구르기 ${keyName('E')})`));
 }
-function trialGame(ci, hair) {  // 체험용: Lv40, 스킬 전부 만렙, 유적 장비 +8, 화염 신전까지 이동 가능
+function trialGame(ci, hair, late) {  // 체험용: Lv40, 스킬 전부 만렙, 유적 장비 +8, 화염 신전까지 이동 가능
   newGame(ci, hair); const m = CLS[ci].main;
+  if (late) {  // 전직 체험: Lv100, 천공 장비 +20. 1~3차 시험을 이어서 볼 수 있음
+    Object.assign(P, {lv:100, sk:P.sk.map((_, i) => skMax(i)), sl:[0, 1, 5], sp:45, gold:1e6, shard:300, bossDead:1, tw:50, q:25}); P[m] += 130; P[m === 'spi' ? 'str' : 'spi'] += 120; for (const k of [...TBOSS, 'ab9']) P.bosses[k] = 1;
+    for (const s of SLOTS) P.eq[s] = {...mkItem(s, 9), up:20}; P.hubs = ['village', 'oasis', ...THEMES.map(t => t.id), 'sky']; const S = stat(); P.hp = S.mhp; P.mp = S.mmp; goHome('village'); mode = 'play'; return msg('전직 체험! 마을의 전직관에게 말을 걸어 보자');
+  }
   P.lv = 40; P[m] += 62; P.def += 16; P.sk = P.sk.map((_, i) => skMax(i)); P.sl = [0, 1, 5]; P.sp = 0; P.gold = 20000; for (const s of SLOTS) P.eq[s] = {...mkItem(s, 5), up:8};
   P.hubs = ['village', 'oasis', 'field', 'swamp', 'snow', 'desert', 'cave', 'ruins', 'lava']; const S = stat(); P.hp = S.mhp; P.mp = S.mmp; goHome('ruins'); mode = 'play'; msg('체험 시작! 스킬 바꾸기: 메뉴 → 스킬');
 }
@@ -121,15 +125,16 @@ let mapN = 0;  // 맵에 들어올 때마다 +1: 쓰러져 옮겨진 뒤 이전 
 function enterMap(id) {
   mapN++;
   P.map = id; En = []; Sh = []; FX = []; Tx = []; st.pend = []; st.fade = .3;  // 이전 맵의 예약 공격이 따라오지 않게
-  const m = MAPS[id]; merc = m.tower || m.tier > 8 ? callMerc() : null; st.hb = null; st.nmL = 0;
+  const m = MAPS[id]; merc = !m.job && (m.tower || m.tier > 8) ? callMerc() : null; st.hb = null; st.nmL = 0;
   if (m.spawn) { P.home = id; if (!P.hubs.includes(id)) { P.hubs.push(id); if (m.intro) say('안내인', m.intro); } }  // 거점: 쓰러지면 돌아오는 곳 + 빠른 이동 목록
-  if (m.nm) fillNight(m); else if (m.tower) fillFloor(m);
+  if (m.job) fillExam(m); else if (m.nm) fillNight(m); else if (m.tower) fillFloor(m);
   else if (!m.safe) {
     if (m.mobs && (!huntOn(m) || MON[m.hb].rule === 'hunt')) for (let i = 0; i < m.mobs.n; i++) spawnMob();
     if (huntOn(m)) startHunt(m);
     if (m.boss && !P.bosses[m.boss.k]) En.push(mkMon(m.boss.k, 1, m.boss.x * TS + 8, m.boss.y * TS + 8));
     const q = gearLack(); if (q >= .5) st.pend.push({t:.6, f:() => msg(`${SETS[m.need].n} 세트 권장! 주는 피해 -${Math.round(q * 20)}% 받는 피해 +${Math.round(q * 30)}%`)});
   }
+  const q = jobHard(m); if (q > 1) for (const e of En) if (e.boss) e.hp = e.mh = Math.round(e.hp * q);
   save();
 }
 function mkMon(k, L, x, y) {

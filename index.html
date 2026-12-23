@@ -16,7 +16,7 @@
   #pad button,#joy{position:fixed;touch-action:none;box-sizing:border-box;border:2px solid #7fd4ff99;background:#12304ccc;color:#fff;border-radius:50%}
   #pad button{isolation:isolate;overflow:hidden;width:calc(13*var(--u));height:calc(13*var(--u));padding:0;font:bold calc(4*var(--u))/1.1 sans-serif;-webkit-tap-highlight-color:transparent}
   #pad canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;image-rendering:pixelated;z-index:-1} #pad b{text-shadow:0 0 3px #000,0 0 3px #000}
-  #pad .s1 i,#pad .s2 i,#pad .s3 i{display:none}
+  #pad .s1 i,#pad .s2 i,#pad .s3 i,#pad .s4 i{display:none}
   #pad button.on{background:#3a8fd0} #pad button.dim{opacity:.45}
   #pad i{display:block;font:calc(2.6*var(--u)) sans-serif;color:#ffe080} #pad b{font-size:calc(5*var(--u))}
   #pad{--r:calc(2*var(--u) + env(safe-area-inset-right));--l:calc(2*var(--u) + env(safe-area-inset-left));--b:calc(4*var(--u) + env(safe-area-inset-bottom));--t:calc(2*var(--u) + env(safe-area-inset-top))}
@@ -24,6 +24,7 @@
   #pad .s1{right:calc(var(--r) + 21*var(--u));bottom:var(--b)}
   #pad .s2{right:calc(var(--r) + 18*var(--u));bottom:calc(var(--b) + 15*var(--u))}
   #pad .s3{right:calc(var(--r) + 3*var(--u));bottom:calc(var(--b) + 22*var(--u))}
+  #pad .s4{right:calc(var(--r) + 32*var(--u));bottom:calc(var(--b) + 13*var(--u))}
   #pad .q{display:none;right:calc(var(--r) + 16*var(--u));bottom:calc(var(--b) + 30*var(--u))}
   #pad .k{display:none;right:calc(var(--r) + 1*var(--u));bottom:calc(var(--b) + 36*var(--u));border-color:#90ff90}
   #pad .e{right:calc(var(--r) + 17*var(--u));bottom:calc(var(--b) + 30*var(--u));border-color:#7fe0b0;background:#1f6a50cc;font-size:calc(3.4*var(--u))} #pad.inmenu .e{display:none}
@@ -63,6 +64,7 @@
 <script src="js/part2.js"></script>
 <script src="js/merc.js"></script>
 <script src="js/hunt.js"></script>
+<script src="js/job.js"></script>
 <script src="js/world3d.js"></script>
 <script src="js/draw.js"></script>
 <script src="js/touch.js"></script>
