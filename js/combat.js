@@ -72,7 +72,8 @@ function corpse(e) {
 }
 function kill(e) {
   if (ally) return asPlayer(() => kill(e));
-  if (guest() && e.nid && !e.nk) { e.tot += e.last + 1; e.hp = e.last = 1; return; }  // 쓰러졌는지는 방장이 정함
+  if (guest() && e.nid && !e.nk) { e.tot += e.last + 1; if (e.boss) net.did = 1; e.hp = e.last = 1; return; }  // 쓰러졌는지는 방장이 정함
+  if (netHold(e)) return;
   if (net && net.host && e.nid) netAll({t:'k', q:net.seq, i:e.nid});
   freeze = Math.max(freeze, .07); sfx('kill');
   gainXp(xpOf(e)); corpse(e);
