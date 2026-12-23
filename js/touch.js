@@ -42,7 +42,7 @@ if (typeof matchMedia === 'function') (() => {
   let tap = null;  // 나무는 끌어서 오르내리고, 안 끌고 떼면 그 칸을 누른 것
   g.canvas.addEventListener('pointermove', e => {
     if (!tap) return; const r = g.canvas.getBoundingClientRect(), dy = (e.clientY - r.top) * VH / r.height - (VH - 160 >> 1) - tap.y;
-    if (Math.abs(dy) > 5) tap.far = 1; if (tap.far) st.tyT = st.ty = clamp(tap.y0 - dy, 0, TH + treeUp() - TV);
+    if (Math.abs(dy) > 5) tap.far = 1; if (tap.far) st.tyT = st.ty = clamp(tap.y0 - dy, 0, 312);
   });
   g.canvas.addEventListener('pointercancel', () => { tap = null; });
   g.canvas.addEventListener('pointerup', () => {

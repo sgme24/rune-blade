@@ -43,7 +43,7 @@ function unequip(s) {
 const linkAt = (px, py) => MAPS[P.map].links.find(l => { const m = MAPS[P.map], x = Math.abs(l.x * TS + 8 - px), y = Math.abs(l.y * TS + 8 - py); return l.y === 0 || l.y === m.h - 1 ? y < 11 && x < 15 : x < 11 && y < 15; });  // 포탈은 길 폭만큼 넉넉하게
 function tickSt(dt) {  // 재사용 대기·지속시간·예약된 동작
   const m = MAPS[P.map];
-  for (const k of ['cd','sw','inv','buff','guard','focus','swift','shT','hitT','shake','ciT','dark','flash','aimT','fade','atk','dust','roll','rollCd','fly','after','rwCd']) st[k] = Math.max(0, st[k] - dt);
+  for (const k of ['cd','sw','inv','buff','guard','focus','swift','shT','hitT','shake','ciT','dark','flash','aimT','fade','atk','dust','roll','rollCd','fly','after','rwCd','awT','jCd','jB']) st[k] = Math.max(0, st[k] - dt);
   st.scd = st.scd.map(v => Math.max(0, v - dt));
   if (st.hitT <= 0) st.hits = 0;
   if (st.shT <= 0) st.shield = 0;
@@ -162,7 +162,10 @@ function loadGame(i) {
   P.eng ||= {}; if (P.rune == null && (P.rune = runeOwed())) later(0, () => msg(`각인이 생겼다! 지난 몫 각인석 ${P.rune}개 · 메뉴 → 장비`));
   P.tw = P.tw || 0; if (P.tw >= TOP) P.bosses.ab9 = 1; P.shard = P.shard || 0; if (P.bossDead && !P.tw) later(0, () => msg('이동술사에게 말하면 심연의 탑에 오를 수 있다!'));
   if (P.tw >= TOP && !P.hubs.includes('sky')) later(0, () => msg('새 대륙 아스테라가 열렸다! 이동술사에게 말해 보자'));
-  const old = P.v; P.v = 3; P.jt ||= 0; P.jb ||= 0; if (!P.sk) initSkills(P); fixSk(P); { const n = jobSp(); if (n) later(0, () => msg(`전직마다 스킬이 3개로 늘었다! 스킬P +${n}`)); } P.sk = P.sk.map((v, i) => P.lv < SKLV[i] ? 0 : v); jobHint();  // 스킬 개편 전 세이브: 레벨만큼 포인트 지급
+  const old = P.v; P.v = 3; P.jt ||= 0; P.jb ||= 0; if (!P.sk) initSkills(P); fixSk(P); if (!P.tr) {  // 스킬을 차수마다 나누기 전의 저장: 모두 돌려받고 새로 고름 (스탯으로 바꿨던 몫도 돌려받고 스탯은 그대로)
+    P.tr = 1; initSkills(P); P.sp = spAll(P); later(.1, () => msg(`스킬이 1·2·3차로 새로 나뉘었다! 스킬P ${P.sp}점을 돌려받았으니 메뉴 → 스킬에서 찍자`));
+  }
+  jobHint();
   if (!P.lab) { P.lab = 1; if (P.q === 22) P.q = 21; }  // 연구소가 생기기 전에 다 깬 세이브: 새 퀘스트부터 이어서
   const pd = st.pend;  // 안내 문구는 맵에 들어간 뒤에
   if (old >= 2 && (MAPS[P.map].nm || MAPS[P.map].job)) goHome(P.home); else if (old >= 2 && MAPS[P.map].tower) enterFloor(P.fl + (P.bosses.tw ? 1 : 0));  // 깬 층에서 저장했으면 다음 층 입구부터
@@ -209,7 +212,7 @@ const TABS = ['스탯', '장비', '스킬', '퀘스트', '설정'];
 function rows() {
   const t = st.tab;
   if (t === 0) return [['str','공격력'], ['def','방어력'], ['spi','정신력']].map(([k, n]) => ({s:`${n}  ${P[k]}${CLS[P.cls].main === k ? ' ★' : ''}`, d:statD(k), plus:P.pts > 0, act:() => { if (P.pts > 0) { P[k]++; P.pts--; } }}))
-    .concat({s:`스탯 초기화 (${resetCost() ? resetCost() + '골드' : '1회 무료'})`, c:'#ffe080', d:'찍은 포인트를 모두 돌려받는다', go:1, act:resetStats}, {s:`스킬 초기화 (${P.lv * 20}골드)`, c:'#ffe080', d:'찍은 스킬 포인트를 모두 돌려받는다', go:1, act:resetSkills}, spare() ? {s:`남는 스킬P ${spare()}점 → 스탯P`, c:'#80ffb0', d:'다 찍고 남은 스킬P를 스탯P로 (1:1)', go:1, act:spToStat} : [], SETS.map((o, i) => ({s:`[세트] ${o.n} ${stat().cnt[i]}/6`, c:stat().cnt[i] >= 3 ? o.c : '#777', d:`3개: ${o.d3} · 6개: ${o.d6}`})));
+    .concat({s:`스탯 초기화 (${resetCost() ? resetCost() + '골드' : '1회 무료'})`, c:'#ffe080', d:'찍은 포인트를 모두 돌려받는다', go:1, act:resetStats}, {s:`스킬 초기화 (${P.lv * 20}골드)`, c:'#ffe080', d:'찍은 스킬 포인트를 모두 돌려받는다', go:1, act:resetSkills}, SETS.map((o, i) => ({s:`[세트] ${o.n} ${stat().cnt[i]}/6`, c:stat().cnt[i] >= 3 ? o.c : '#777', d:`3개: ${o.d3} · 6개: ${o.d6}`})));
   if (t === 1 && st.eng) return engRows(st.eng);
   if (t === 1) return SLOTS.map(s => ({slot:s, q:() => { st.eng = s; st.cur = 0; }, e:P.eng[s] ? '◆ ' + ENG[s][P.eng[s][0]][0] + ' ' + engS(ENG[s][P.eng[s][0]], P.eng[s][1]) : '', s:`${SLOTN[s]}: ${P.eq[s] ? nm(P.eq[s]) : '-'}`, c:P.eq[s] && icol(P.eq[s]), it:P.eq[s], act:() => unequip(s), k:() => P.eq[s] && enhance(P.eq[s])}))
     .concat(P.bag.map((it, i) => ({s:`  ${nm(it)} (${SLOTN[it.slot]})`, c:icol(it), it, act:() => equip(i), k:() => enhance(it), q:() => sell(i)})));
@@ -220,12 +223,15 @@ function rows() {
   return [...J, P.qa ? {s:`${q.n}  ${prog()}/${q.need}`, d:q.d} : {s:`촌장·장로·안내인에게 말을 걸어보자`}, ...q.rs ? q.rs.split(', ').map((s, i) => ({s:`${i ? '      ' : '보상: '}${s}`, c:'#ffe080'})) : [], {s:prog() >= q.need && P.qa ? '완료! 촌장·장로·안내인에게 보고하자' : '', c:'#9f9'}, ...huntRows()];
 }
 // 스킬트리 칸의 가운데 위치 (216x236 나무 그림 안)와, 방향마다 커서가 옮겨 갈 가장 가까운 칸
-const TPOS = [[108, 190], [62, 156], [156, 150], [34, 106], [186, 100], [110, 32], [109, 142], [104, 90], [20, 152], [60, 64], [200, 146], [154, 56], [108, -98], [52, -82], [164, -86], [110, -164], [166, -152], [54, -148], [110, -26], [54, -10], [166, -14]];  // 12번부터는 전직 가지(2차·3차·1차): 나무 꼭대기 위로 자람
-const treeUp = () => P.jt ? 206 : 0;
+const TPOS = (() => {  // 차수마다 높이 104짜리 한 층. 아래 세 칸 [왼·가운데·오른쪽], 위 네 칸
+  const X = [[50, 60], [108, 64], [166, 60], [22, 34], [79, 31], [137, 31], [194, 34]], F = [[1, 0, 2, 7, 3, 6, 8], [4, 18, 5, 19, 9, 10, 20], [21, 12, 11, 13, 22, 23, 14], [24, 15, 27, 16, 25, 26, 17]], o = [];
+  F.forEach((l, t) => l.forEach((i, k) => { o[i] = [X[k][0], X[k][1] - t * 104]; })); return o;
+})();
+const treeUp = () => 312, tierY = t => (3 - t) * 104, tierGo = t => { const i = [0, 18, 12, 15][t]; st.toast = null; sfx('sel'); if (i < P.sk.length) st.cur = i; else if (t < 3) st.cur = [0, 4, 11][t]; else msg('전직하면 열린다'); };
 const treeNav = (k, i) => { const [X, Y] = {U:[0, -1], D:[0, 1], L:[-1, 0], R:[1, 0]}[k], [x, y] = TPOS[i]; return TPOS.slice(0, P.sk.length).reduce((b, [u, v], j) => {
   const f = (u - x) * X + (v - y) * Y, s = Math.abs((u - x) * Y) + Math.abs((v - y) * X), c = f + s * 2; return j !== i && f > 4 && s < f * 1.6 && c < b[1] ? [j, c] : b; }, [-1, 1e9])[0]; };
 function wheelMenu(d) {  // 목록이나 나무를 굴림
-  if (st.tab === 2) { st.tyT = st.ty = clamp(st.tyT + d * 24, 0, TH + treeUp() - TV); return; }
+  if (st.tab === 2) { st.tyT = clamp((Math.round(st.tyT / 104) + d) * 104, 0, 312); return; }
   st.top = clamp((st.top || 0) + d, 0, Math.max(0, rows().length - 8)); st.cur = clamp(st.cur, st.top, st.top + 7);
 }
 function menuKey(k) {

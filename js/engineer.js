@@ -2,10 +2,10 @@
 // ---------- 천재공학자: 함께 다니는 로봇과 기술 ----------
 // 로봇은 st.bots에 있어 용병으로 불려 가도 그대로 동작함. 드론 3대 + 방패 로봇 1대까지, 배터리(b.t)가 다하면 사라짐
 const BOTCAP = {drone:3, guard:1}, BOTT = 18;
-const botOk = e => e && e.hp > 0 && !e.ghost && !(e.psi > 0) && (!e.boss || e.seen) && hyp(e.x - P.x, e.y - P.y) < 190 + e.r;
+const botOk = e => e && e.hp > 0 && En.includes(e) && !e.ghost && !(e.psi > 0) && (!e.boss || e.seen) && hyp(e.x - P.x, e.y - P.y) < 190 + e.r;
 const botFoe = () => botOk(st.tgt) ? st.tgt : foes(P.x, P.y, 150).filter(botOk).sort((a, b) => hyp(a.x - P.x, a.y - P.y) - hyp(b.x - P.x, b.y - P.y))[0];  // 주인공이 마지막에 때린 적, 없으면 가까운 적
 function botHit(e, d) {  // 로봇이 자주 때려도 화면이 멈칫거리거나 표적이 바뀌지 않게
-  const z = freeze, {tgt, tgtT} = st; hit(e, Math.max(1, Math.round(d)), 0, 0); if (e.hp > 0) freeze = z;
+  if (isJob(6, 0)) d *= 1.35; const z = freeze, {tgt, tgtT} = st; hit(e, Math.max(1, Math.round(d)), 0, 0); if (e.hp > 0) freeze = z;
   if (tgt !== e && tgt && tgt.hp > 0) { st.tgt = tgt; st.tgtT = tgtT; }
 }
 const laser = (b, e, d, w = 2) => {

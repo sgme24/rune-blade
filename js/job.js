@@ -1,9 +1,9 @@
 'use strict';
 // ---------- 전직 ----------
-// P.jt = 마친 전직 (0~3차), P.jb = 갈래 (0·1), P.jp = 합격 보너스 스킬P를 받은 차수. 차수마다 공격(3차는 궁극기) 1개 + 패시브 2개 = 20포인트.
-// 전직 스킬은 P.sk 12~20번: 12~14 2차, 15~17 3차, 18~20 1차 (1차를 나중에 넣어서, 이미 저장된 번호를 지키려고 뒤에 붙임)
+// P.jt = 마친 전직 (0~3차), P.jb = 갈래 (0·1). 차수마다의 스킬 목록은 skills.js의 SKT.
+// 전직 스킬은 P.sk 12~27번: 12~14·21~23 2차, 15~17·24~27 3차, 18~20 1차. 21번부터와 다른 여섯 직업은 jobs2.js
 const JLV = [34, 70, 100], isJob = (c, b) => P.jt > 0 && P.cls === c && P.jb === b;
-const JSP = 5, FIRST = {jt:1, lv:0, mp:14, cd:8, req:[]}, LEARN = {jt:2, lv:0, mp:18, cd:10, req:[18]}, ULT = {jt:3, lv:0, mp:40, cd:45, req:[12]}, PV = (n, pk, v, jt = 2) => ({n, pk, v, jt, lv:0, req:[[18, 12, 15][jt - 1]], d:'패시브 (항상 적용)'});
+const FIRST = {jt:1, lv:0, mp:14, cd:8, req:[]}, LEARN = {jt:2, lv:0, mp:18, cd:10, req:[]}, ULT = {jt:3, lv:0, mp:40, cd:45, req:[]}, PV = (n, pk, v, jt = 2) => ({n, pk, v, jt, lv:0, req:[], d:'패시브 (항상 적용)'});
 const JOBS = {
   4: [
     {tn:['해석학자', '급수의 대가', '제타의 현자'], d:'한 적을 계속 때릴수록 피해가 커짐 (최대 +30%)', sk:[
@@ -30,7 +30,6 @@ const JOBS = {
       {...FIRST, ic:69, n:'전자 구름', m:.65, eq:'P = |ψ(r)|²', d:'확률 구름 속에서 12번 번쩍임', evo:['혼성 궤도', '구름이 넓어지고 20번 번쩍임'], f:c => JOBF.cloud(c)}, PV('스핀', 'crit', 1, 1), PV('배타 원리', 'def', 4, 1)]},
   ],
 };
-for (const c in JOBS) for (const b of JOBS[c]) b.all = [...SKILLS[c], ...b.sk];
 const jobN = p => p.jt ? JOBS[p.cls][p.jb].tn[p.jt - 1] : CLS[p.cls].n;
 const jobReady = () => !!JOBS[P.cls] && P.jt < 3 && P.lv >= JLV[P.jt];
 const jobHint = () => { if (jobReady()) later(2.3, () => msg(`${P.jt + 1}차 전직을 할 수 있다! 르네 마을의 전직관에게`)); };
@@ -39,6 +38,7 @@ const jobHint = () => { if (jobReady()) later(2.3, () => msg(`${P.jt + 1}차 전
 function jobMul(e) {  // 한 대마다의 피해 배수
   if (!P.jt) return 1;
   if (isJob(4, 0)) { e.ser = Math.min(20, e.serT > 0 ? e.ser + 1 : 0); e.serT = 3; return 1 + .015 * e.ser; }
+  const o = jobMul2(e); if (o) return o;  // 여섯 직업 (jobs2.js)
   if (isJob(5, 0)) return e.slow > 0 ? 1.15 : 1;
   if (isJob(5, 1) && Math.random() < .07) { float(e.x, e.y - 34, '터널링!', '#80ffe0', 12); ringFx(e.x, e.y, 20, '#80ffe0', .3); return 4; }
   return 1;
@@ -218,20 +218,14 @@ function fillExam(m) {
   const t = P.jt, s = EXAM[t], b = st.jx || 0; m.name = `${t + 1}차 전직 시험`; P.bosses.job = 0; st.scd.fill(0); shadeArt(heroKey({...P, jt:1, jb:b}));
   const e = mkMon('shade_', 1, m.boss.x * TS + 8, m.boss.y * TS + 8); En.push(Object.assign(e, {hp:s.hp, mh:s.hp, atk:s.atk, xp:P.lv * 10, n:`${JOBS[P.cls][b].tn[t]}의 그림자`, pats:SHADE[P.cls][t], scol:CCOL[P.cls]}, t > 1 && {frenzy:1}));
 }
-// 스탯으로 바꿨던 스킬 포인트: 지금까지 받았어야 할 양과의 차이
-const spOwed = () => { const got = P.lv - 1 + JSP * (P.jp || 0) + QUESTS.slice(0, P.q).filter(q => /스킬P/.test(q.rs || '')).length + HUNTS.filter((_, i) => P.bosses['h' + i]).length; return Math.max(0, got - P.sp - P.sk.reduce((a, v) => a + v, 0) + 1); };
-const fixSk = p => {  // 칸 수를 맞추고, 최대 레벨보다 많이 찍힌 패시브는 스킬P로 돌려줌
-  p.sk = Array.from({length:p.jt ? 21 : 12}, (_, i) => { const v = p.sk[i] || 0, o = i > 11 && !isAct(i) ? Math.max(0, v - 5) : 0; p.sp += o; return v - o; }); return p;
-};
-const jobSp = () => { const n = JSP * (P.jt - (P.jp || 0)); P.sp += n; P.jp = P.jt; return n; };  // 합격 보너스
+const fixSk = p => { p.sk = Array.from({length:p.jt ? 28 : 12}, (_, i) => p.sk[i] || 0); return p; };
 function promote(b) {
-  const back = spOwed(); P.jb = b; P.jt++; fixSk(P); P.sp += back; jobSp(); if (P.jt === 2) P.sl.push([0, 1, 2, 3, 4, 5].find(i => P.sk[i] && !P.sl.includes(i)) ?? 3);
-  return back;
+  P.jb = b; P.jt++; fixSk(P); if (P.jt === 2) P.sl.push([0, 1, 2, 3, 4, 5].find(i => P.sk[i] && !P.sl.includes(i)) ?? 3);
 }
 function passExam() {
-  const b = st.jx || 0, back = promote(b), J = JOBS[P.cls][b]; P.bosses.job = 1; st.flash = .5; for (const r of [100, 70, 40]) ringFx(P.x, P.y, r, CCOL[P.cls], .9); pix('column', P.x, P.y + 3, {s:1, t:1.6, c:CCOL[P.cls], at:P}); burst(P.x, P.y, '#ffe070', 30, 110, -50); sfx('lvl');
+  const b = st.jx || 0; promote(b); const J = JOBS[P.cls][b]; P.bosses.job = 1; st.flash = .5; for (const r of [100, 70, 40]) ringFx(P.x, P.y, r, CCOL[P.cls], .9); pix('column', P.x, P.y + 3, {s:1, t:1.6, c:CCOL[P.cls], at:P}); burst(P.x, P.y, '#ffe070', 30, 110, -50); sfx('lvl');
   st.banner = {s:`${P.jt}차 전직! ${jobN(P)}`, t:2.4, ok:1}; rest();
-  later(2.6, () => { goHome('village'); say('전직관', `축하하오, ${jobN(P)}여! ` + [`새 힘을 얻었소: ${J.d}. 스킬트리 위에는 새 가지가 자랐소. 첫 스킬은 [${J.sk[6].n}]!`, `스킬 칸이 네 개로 늘었소. 새 스킬은 [${J.sk[0].n}]!`, `새 궁극기 [${J.sk[3].n}]! 더 가르칠 것이 없구려.`][P.jt - 1] + ` 스킬P ${JSP}점도 받으시오.${back ? ` 예전에 스탯으로 바꾼 ${back}점도 돌려주겠소. 스탯은 그대로요.` : ''}`); });
+  later(2.6, () => { goHome('village'); say('전직관', `축하하오, ${jobN(P)}여! ` + [`새 힘을 얻었소: ${J.d}. 스킬트리 위에는 새 가지가 자랐소. 첫 스킬은 [${J.sk[6].n}]!`, `스킬 칸이 네 개로 늘었소. 새 스킬은 [${J.sk[0].n}]!`, `새 궁극기 [${J.sk[3].n}]! 더 가르칠 것이 없구려.`][P.jt - 1]); });
 }
 const swapCost = () => P.lv * 200;
 function swapJob() {  // 다른 갈래로: 전직 스킬에 쓴 포인트는 모두 돌려받음
@@ -253,7 +247,7 @@ function drawJob() {
   tx(P.jt ? `${P.jt}차 ${jobN(P)}` : '1차 전직: 갈래를 고르세요', 120, 16, '#8df', 9, 'center');
   JOBS[P.cls].forEach((J, i) => {
     const x = 11 + i * 110, on = st.cur === i, mine = !P.jt || P.jb === i; rbox(x, 21, 108, 112, 6, on ? '#1f4470' : '#0c2036', on ? '#ffe060' : '#3a5a7a', on ? 1.4 : .8); hot('갈래' + i, x, 21, 108, 112, () => { if (st.cur !== i) jobKey('R'); });
-    g.globalAlpha = mine ? 1 : .5; drawHero(x + 20, 47, {k:heroKey({...P, jt:1, jb:i}), fy:1, walk:on, s:1.5}); tx(J.tn[Math.max(0, P.jt - 1)], x + 40, 36, '#ffe080', 10); tx(mine && P.jt ? '지금 갈래' : ' ', x + 40, 47, '#8f8', 8);
+    g.globalAlpha = mine ? 1 : .5; drawHero(x + 20, 47, {k:heroKey({...P, jt:1, jb:i}), fy:1, walk:on, s:1.5}); { const n = J.tn[Math.max(0, P.jt - 1)]; tx(n, x + 40, 36, '#ffe080', n.length > 7 ? 8 : 10); } tx(mine && P.jt ? '지금 갈래' : ' ', x + 40, 47, '#8f8', 8);
     g.font = fontFor(8); wrap(J.d, 98).slice(0, 5).forEach((l, n) => tx(l.trim(), x + 5, 60 + n * 10, '#fff', 8));
     [6, 0, 3].forEach((s, n) => tx(`${n + 1}차 ${J.sk[s].n}`, x + 5, 109 + n * 11, P.jt > n && mine ? '#9f9' : '#9cd', 8)); g.globalAlpha = 1;
   });
@@ -261,4 +255,4 @@ function drawJob() {
 }
 NPCS.village.push({n:'전직관', ...at(12, 12), s:'mage_m', talk:jobTalk, on:() => !!JOBS[P.cls]});
 // 전직한 만큼 단단해지는 보스: 새 스킬에 맞춰 탑 후반과 신대륙만
-const jobHard = m => m.job ? 1 : P.jt > 1 && (m.tier > 8 || m.tower && !m.nm && P.fl > 36) ? P.jt > 2 ? 2.2 : 1.8 : 1;
+const jobHard = m => m.job ? 1 : P.jt > 1 && (m.tier > 8 || m.tower && !m.nm && P.fl > 36) ? P.jt > 2 ? 2 : 1.6 : 1;

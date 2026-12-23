@@ -10,7 +10,7 @@ function flaskAt(x, y, rot, c, s = 1) {  // 플라스크 한 병 (손에 든 것
 function dope(e, k, c) {
   if (e.hp <= 0) return; const o = e.el;
   if (!o || o.k === k) { e.el = {k, t:6}; return; }
-  if (e.rx > 0) return; e.el = null; e.rx = .6; REACT[[o.k, k].sort().join('-')](e, c, st.buff > 0 ? 1.4 : 1);  // 촉매를 쓰는 동안 반응이 더 셈
+  if (e.rx > 0) return; e.el = null; e.rx = .6; REACT[[o.k, k].sort().join('-')](e, c, st.buff > 0 ? 1.4 : 1); if (isJob(7, 1)) { st.jB = 5; const S = stat(); P.hp = Math.min(S.mhp, P.hp + S.mhp * .03); }  // 촉매를 쓰는 동안 반응이 더 셈
 }
 const REACT = {
   'acid-base'(e, c, m) { float(e.x, e.y - 46, '중화 폭발!', '#ffffff', 12); pix('splash', e.x, e.y + 4, {s:.8, t:.8, c:'#c0ffe8'}); ringFx(e.x, e.y, 34, '#c0ffe8', .4); explode(e.x, e.y, 34, c.d(2.2 * m)); },

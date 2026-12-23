@@ -334,8 +334,8 @@ function drawMenu(S) {
   else if (r && r.eng) mbtn(`새기기${K('J')} (각인석 ${r.eng})`, 13, 141, 110, () => press('A'), '#7a3a8a');
   else tx(st.tab === 0 ? '+ 를 누르면 포인트 투자' : st.tab === 4 ? st.bind ? '새 키나 마우스 버튼을 누르세요 (Esc: 취소)' : TOUCH ? '줄을 누르면 실행' : '줄을 누르고 새 키를 누르세요' : '', 16, 151, st.bind ? '#ffe080' : '#aaa', 8);
 }
-const LEAF = ['#d8502c', '#9458d8', '#3a88e0', '#4cae3c', '#2cb0a0', '#d89830', '#4870c8', '#74b030'], TW = 216, TH = 236, TV = 104;  // 직업별 잎 색, 나무 그림 크기, 보이는 높이
-const LIMB = [...SKREQ, [18], [12], [12], [12], [15], [15], [5], [18], [18]].map((l, i) => {  // 부모 칸에서 옆으로 뻗었다가 위로 휘는 가지: p(0~1) → 점
+const LEAF = ['#d8502c', '#9458d8', '#3a88e0', '#4cae3c', '#2cb0a0', '#d89830', '#4870c8', '#74b030'], TW = 216, TH = 124, TV = 104;  // 직업별 잎 색, 나무 그림 크기, 보이는 높이
+const LIMB = [[], [0], [0], [0], [18], [18], [0], [1], [2], [18], [18], [12], [18], [21], [11], [12], [24], [27], [0], [4], [5], [12], [12], [12], [15], [15], [15], [15]].map((l, i) => {  // 부모 칸에서 옆으로 뻗었다가 위로 휘는 가지: p(0~1) → 점
   if (!l.length) return null;
   const [x0, y0] = TPOS[l[0]], [x1, y1] = TPOS[i], bx = x0 + (x1 - x0) * .75, by = y0 + (y1 - y0) * .3;
   return p => [(1 - p) ** 2 * x0 + 2 * p * (1 - p) * bx + p * p * x1 + Math.sin(p * 8 + i) * 2 * Math.sin(p * 3.14), (1 - p) ** 2 * y0 + 2 * p * (1 - p) * by + p * p * y1];
@@ -345,11 +345,11 @@ function treeImg() {  // 찍은 만큼 가지에 물이 오르고 잎이 무성�
   const key = P.cls + ':' + P.sk, up = treeUp(); if (treeK === key) return treeC;
   treeK = key; treeC = treeC || document.createElement('canvas'); treeC.width = TW; treeC.height = TH + up;
   const c = treeC.getContext('2d'); c.translate(0, up); const wood = [], leaf = [], D = (x, y, r, col) => disc(c, Math.round(x), Math.round(y), r, col);
-  const W0 = {1:6, 2:6, 6:9, 7:7, 5:5, 3:4, 4:4, 12:4, 15:4, 18:4}, W1 = {1:4, 2:4, 6:7, 7:5, 5:3, 3:2, 4:2, 12:4, 15:2, 18:4};
+  const W0 = {18:9, 12:7, 15:5, 1:5, 2:5, 4:4, 5:4, 21:4, 11:4}, W1 = {18:7, 12:5, 15:4, 1:3, 2:3, 4:3, 5:3, 21:2, 11:2};
   const line = (f, a, b, on, n = 48) => { for (let k = 0; k <= n; k++) wood.push([...f(k / n), a + (b - a) * k / n, on]); };
-  for (let k = 0; k <= 20; k++) wood.push([108 + Math.sin(k / 5), 226 - k * 1.8, 13 - k * .2, 1]);  // 밑동
-  for (const [dx, s] of [[-42, .3], [-24, .1], [22, .15], [44, .35]]) line(p => [108 + dx * p, 214 + 14 * p + Math.sin(p * 3.1) * -6 * s], 6, 1, 1, 24);  // 뿌리
-  LIMB.slice(0, P.sk.length).forEach((f, i) => {
+  for (let k = 0; k <= 20; k++) wood.push([108 + Math.sin(k / 5), 114 - k * 2.6, 13 - k * .2, 1]);  // 밑동
+  for (const [dx, s] of [[-42, .3], [-24, .1], [22, .15], [44, .35]]) line(p => [108 + dx * p, 102 + 14 * p + Math.sin(p * 3.1) * -6 * s], 6, 1, 1, 24);  // 뿌리
+  LIMB.forEach((f, i) => {
     if (!f) return; const on = P.sk[i] > 0; line(f, W0[i] || 3, W1[i] || 1, on);
     for (let k = 0; k < 3; k++) {  // 잔가지
       const p = .42 + k * .2, [x, y] = f(p), [u, v] = f(p + .02), a = Math.atan2(v - y, u - x) + (k + i & 1 ? 1 : -1) * (.7 + hs(i, k, 1) * .5), L = 11 + hs(i, k, 2) * 9;
@@ -361,7 +361,7 @@ function treeImg() {  // 찍은 만큼 가지에 물이 오르고 잎이 무성�
     if (!v || !i) return; const [x, y] = TPOS[i], n = 5 + Math.round(v / skMax(i) * 13), R = isAct(i) ? 19 : 14;
     for (let k = 0; k < n; k++) { const a = k * 2.4 + i, r = R * (.75 + hs(i, k, 4) * .55); leaf.push([x + Math.cos(a) * r, y + Math.sin(a) * r * .9, 4 + hs(i, k, 5) * 4 | 0]); }
   });
-  c.fillStyle = '#1c2a1c'; c.fillRect(0, 228, TW, 8); for (let x = 0; x < TW; x += 3) { c.fillStyle = x % 2 ? '#35552c' : '#28431f'; c.fillRect(x, 227 - hs(x, 1, 1) * 4 | 0, 2, 9); }
+  c.fillStyle = '#1c2a1c'; c.fillRect(0, 116, TW, 8); for (let x = 0; x < TW; x += 3) { c.fillStyle = x % 2 ? '#35552c' : '#28431f'; c.fillRect(x, 115 - hs(x, 1, 1) * 4 | 0, 2, 9); }
   for (const [x, y, r] of wood) D(x, y, Math.round(r) + 1, '#140e14');
   for (const [x, y, r, on] of wood) D(x, y, Math.round(r), on ? '#7a4a2a' : '#454254');
   for (const [x, y, r, on] of wood) if (r > 1) { D(x - r * .35, y - r * .2, Math.round(r * .4), on ? '#a86e3c' : '#5c586c'); if ((x * 3 + y * 5 | 0) % 7 < 1) D(x + r * .4, y, Math.max(0, Math.round(r * .2)), on ? '#54301c' : '#322f3e'); }
@@ -377,34 +377,34 @@ function treeImg() {  // 찍은 만큼 가지에 물이 오르고 잎이 무성�
 }
 function drawTree() {
   const now = performance.now(), K = mySkills(), can = i => P.sp > 0 && P.sk[i] < skMax(i) && !skLock(i), Y0 = 22, up = treeUp(), H = TH + up;
-  if (st.tcur !== st.cur || st.tyT == null) { st.tcur = st.cur; st.tyT = TPOS[st.cur][1] + up - TV / 2; }  // 고른 칸을 따라 나무를 오르내림
+  if (st.tcur !== st.cur || st.tyT == null) { st.tcur = st.cur; st.tyT = tierY(SKT[st.cur]); }  // 고른 칸을 따라 나무를 오르내림
   st.tyT = clamp(st.tyT, 0, H - TV); if (!(now - st.tseen < 300)) st.ty = 0; st.tseen = now; st.ty += (st.tyT - st.ty) * .1;  // 탭을 열면 꼭대기부터 훑어 내려옴
   const ty = Math.round(st.ty);
   g.save(); g.beginPath(); g.rect(12, Y0, TW, TV); g.clip(); g.fillStyle = '#0a1226'; g.fillRect(12, Y0, TW, TV);
   g.translate(12, Y0 - ty + up);
   for (let i = 0; i < 40; i++) { g.globalAlpha = .3 + .3 * Math.sin(now / 500 + i); g.fillStyle = '#9fc8ff'; g.fillRect(hs(i, 1, 1) * TW | 0, (hs(i, 2, 1) * H | 0) - up, 1, 1); } g.globalAlpha = 1;
-  glow(108, 110, 130, LEAF[P.cls], .22 + .02 * P.sk.filter(v => v).length); g.drawImage(treeImg(), 0, -up);
+  glow(108, 50 - 104 * SKT[st.cur], 130, LEAF[P.cls], .22 + .02 * P.sk.filter(v => v).length); g.drawImage(treeImg(), 0, -up);
   LIMB.forEach((f, i) => { if (f && P.sk[i]) glow(...f((now / 1600 + i * .3) % 1), 6, '#ffe890', .8); });  // 가지를 타고 오르는 기운
   K.forEach((k, i) => {
     const [x, y] = TPOS[i], lv = P.sk[i], M = skMax(i), s = P.sl.indexOf(i), open = can(i), fr = lv >= M ? '#ffe060' : lv ? '#e0a030' : open ? '#7fd4ff' : '#4a5468', big = isAct(i), sel = i === st.cur;
     if (open) glow(x, y, big ? 26 : 19, lv ? '#ffb030' : '#40a0ff', .45 + .3 * Math.sin(now / 200));
     if (isUlt(i) && lv) rays(x, y, 30, '#ffd860', .35, 12, now / 2500);
     if (big) { rbox(x - 14, y - 14, 28, 28, 6, '#0a1222', sel ? '#ffffff' : '#0a1222', 3); g.save(); g.beginPath(); g.roundRect(x - 12, y - 12, 24, 24, 5); g.clip(); icon(icoOf(i), x - 12, y - 12); g.restore(); rbox(x - 12.5, y - 12.5, 25, 25, 5, null, fr, 1.6); }
-    else { circ(x, y, 11.5); g.fillStyle = '#0a1222'; g.fill(); g.strokeStyle = sel ? '#ffffff' : '#0a1222'; g.lineWidth = 3; g.stroke(); circ(x, y, 10.5); g.fillStyle = fr; g.fill(); g.lineWidth = 1; g.drawImage(ART, AT.icon[0] + (SKILLS.length * 6 + Object.keys(PASK).indexOf(k.pk)) * 24 + 4, AT.icon[1] + 4, 16, 16, x - 8, y - 8, 16, 16); }
+    else { circ(x, y, 11.5); g.fillStyle = '#0a1222'; g.fill(); g.strokeStyle = sel ? '#ffffff' : '#0a1222'; g.lineWidth = 3; g.stroke(); circ(x, y, 10.5); g.fillStyle = fr; g.fill(); g.lineWidth = 1; const n = k.sb != null ? icoOf(k.sb) : SKILLS.length * 6 + Object.keys(PASK).indexOf(k.pk); g.save(); circ(x, y, 9); g.clip(); g.drawImage(ART, AT.icon[0] + n * 24 + (k.sb != null ? 0 : 4), AT.icon[1] + (k.sb != null ? 0 : 4), k.sb != null ? 24 : 16, k.sb != null ? 24 : 16, x - 9, y - 9, 18, 18); g.restore(); if (k.sb != null) tx('▲', x + 8, y - 4, '#ffe060', 7, 'center'); }
     if (!lv) { const q = open ? '#0a183070' : '#0a1020c0'; rbox(x - (big ? 12 : 10), y - (big ? 12 : 10), big ? 24 : 20, big ? 24 : 20, big ? 5 : 10, q); }
-    const t = lv || open ? `${lv}/${M}` : k.jt ? `${k.jt}차` : `Lv${k.lv}`, ly = y + (big ? 16 : 13); rbox(x - 14, ly - 1, 28, 9.5, 4, '#0a1020c0');
+    const t = lv || open ? `${lv}/${M}` : SKT[i] > P.jt ? `${SKT[i]}차` : SKT[i] ? '잠김' : `Lv${k.lv}`, ly = y + (big ? 16 : 13); rbox(x - 14, ly - 1, 28, 9.5, 4, '#0a1020c0');
     tx(t, x, ly + 7, lv >= M ? '#ffe060' : lv ? '#fff' : open ? '#7fd4ff' : '#8a94a8', 7, 'center');
     if (s >= 0 && lv) { circ(x + 12, y - 12, 5.5); g.fillStyle = '#d03838'; g.fill(); tx(s + 1, x + 12, y - 9.4, '#fff', 7, 'center'); }
     if (st.skT && st.skT.i === i) { const p = (now - st.skT.t) / 600; if (p < 1) { glow(x, y, 46 * p + 10, '#ffe080', 1 - p); rays(x, y, 38 * p + 8, '#fff0b0', 1 - p, 12, p); for (let j = 0; j < 8; j++) disc(g, Math.round(x + Math.cos(j * .8) * 50 * p), Math.round(y + Math.sin(j * .8) * 40 * p + 20 * p * p), 1, LEAF[P.cls]); } }
   });
   for (let i = 0; i < Math.min(10, P.sk.filter(v => v).length); i++) { const q = (now / 5000 + i * .37) % 1; g.fillStyle = i % 2 ? LEAF[P.cls] : shade(LEAF[P.cls], 1.4); g.globalAlpha = 1 - q * .5; g.fillRect(30 + i * 37 % 160 + Math.sin(q * 9 + i) * 8 | 0, (q * H | 0) - up, 2, 1); } g.globalAlpha = 1;  // 흩날리는 잎
   g.restore(); g.fillStyle = '#081020d0'; g.fillRect(12, Y0, TW, 14);
-  tx(evolved(st.cur) ? `★ ${skName(st.cur)}` : `${jobN(P)} 스킬트리`, 15, 33, evolved(st.cur) ? '#ffe070' : '#8df', 8); tx(`남은 포인트 ${P.sp}`, 225, 33, P.sp ? '#ffe066' : '#9ab', 8, 'right');
+  TIERN.forEach((n, t) => { const on = SKT[st.cur] === t; mbtn(n, 13 + t * 30, 23, 29, () => tierGo(t), on ? '#c08020' : t > P.jt ? '#2a3442' : '#24527a', 12); }); tx(`남은 포인트 ${P.sp}`, 225, 33, P.sp ? '#ffe066' : '#9ab', 8, 'right');
   g.fillStyle = '#7fd4ff'; if (ty > 2) g.fillRect(117, Y0 + 9, 6, 1), g.fillRect(119, Y0 + 8, 2, 1); if (ty < H - TV - 2) g.fillRect(117, Y0 + TV - 2, 6, 1), g.fillRect(119, Y0 + TV - 1, 2, 1);
   const i = st.cur, k = K[i], no = skLock(i);
-  mbtn('찍기', 14, 111, 28, () => press('A'), can(i) ? '#2f7a50' : '#3a4658'); if (isAct(i) && P.sk[i]) for (let n = 1; n <= P.sl.length; n++) mbtn(`칸 ${n}`, 14 + n * 33, 111, 31, () => press(String(n)), P.sl[n - 1] === i ? '#c03030' : '#2b6ea8');
+  mbtn('찍기', 14, 111, 28, () => press('A'), can(i) ? '#2f7a50' : '#3a4658'); mbtn('최대', 44, 111, 28, () => upMax(st.cur), can(i) ? '#2f7a50' : '#3a4658'); if (isAct(i) && P.sk[i]) for (let n = 1; n <= P.sl.length; n++) mbtn(`칸 ${n}`, 44 + n * 32, 111, 30, () => press(String(n)), P.sl[n - 1] === i ? '#c03030' : '#2b6ea8');
   rbox(12, 127, 216, 25, 4, '#0006');
-  tx(`${k.n}  ${k.d}`, 16, 137, '#ff8', 8);
+  tx(`${evolved(i) ? '★ ' : ''}${skName(i)}  ${k.d}`, 16, 137, '#ff8', 8);
   if (isAct(i)) { const d = evoOf(i)[1], on = evolved(i); panel(8, 153, 224, 13); tx(on ? `★ 진화: ${d}` : `Lv10 ▸ ${d}`, 16, 163, on ? '#ffe070' : '#9ab', 8); }
   tx(st.toast ? st.toast.s : no ? `필요: ${no}` : (isUlt(i) ? '궁극기 · ' : '') + skDesc(i), 16, 149, st.toast ? '#9f9' : no ? '#f99' : '#cde', 8);
 }

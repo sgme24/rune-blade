@@ -10,7 +10,7 @@ let slot = (() => { try { return clamp(localStorage.getItem('xion-slot') | 0, 0,
 const save = () => { SAVES[slot] = P; store(SLOTK[slot], JSON.stringify(P)); store('xion-slot', slot); };
 const titleSt = () => SAVES.some(d => d) ? {tc:slot, hc:0} : {pick:1, tc:0, hc:0};  // pick: 새 캐릭터의 직업 고르기
 st = titleSt();
-const newSt = () => ({fx:0, fy:1, walk:0, cd:0, ci:0, ciT:0, sw:0, inv:0, scd:Array(17).fill(0), buff:0, guard:0, focus:0, swift:0, shield:0, shT:0, hits:0, hitT:0, shake:0, dark:0, flash:0, ult:null, cam:0, ax:0, ay:1, aimT:0, drag:null, fade:0, atk:0, roll:0, rollCd:0, fly:0, bots:[], rx:0, ry:0, after:0, rwCd:0, hist:[], histT:0, dust:0, punch:0, kick:[0, 0],
+const newSt = () => ({fx:0, fy:1, walk:0, cd:0, ci:0, ciT:0, sw:0, inv:0, scd:Array(28).fill(0), awT:0, jCd:0, jB:0, buff:0, guard:0, focus:0, swift:0, shield:0, shT:0, hits:0, hitT:0, shake:0, dark:0, flash:0, ult:null, cam:0, ax:0, ay:1, aimT:0, drag:null, fade:0, atk:0, roll:0, rollCd:0, fly:0, bots:[], rx:0, ry:0, after:0, rwCd:0, hist:[], histT:0, dust:0, punch:0, kick:[0, 0],
   pend:[], toast:null, banner:null, talk:null, mini:0, tab:0, cur:0, spawn:0});
 
 const tileAt = (x, y) => (MAPS[P.map].m[y / TS | 0] || '')[x / TS | 0];
@@ -102,7 +102,7 @@ function newGame(ci, hair) {
   const c = CLS[ci];
   P = {cls:ci, hair, lv:1, xp:0, pts:0, str:c.str, def:c.def, spi:c.spi, hp:1, mp:1,
        eq:{weapon:null, helm:null, armor:null, boots:null, neck:null, ring:null}, bag:[],
-       q:0, qa:0, qn:0, bossDead:0, bosses:{}, home:'village', hubs:[], v:3, lab:1, rs:0, qr:1, gold:0, tw:0, shard:0, rune:0, eng:{}, jt:0, jb:0, map:'village', x:0, y:0};
+       q:0, qa:0, qn:0, bossDead:0, bosses:{}, home:'village', hubs:[], v:3, lab:1, rs:0, qr:1, gold:0, tw:0, shard:0, rune:0, eng:{}, tr:1, jt:0, jb:0, map:'village', x:0, y:0};
   P.eq.weapon = mkItem('weapon', -1); P.eq.helm = mkItem('helm', -1); P.bag.push(mkItem('ring', -1));
   initSkills(P); st = newSt();
   const S = stat(); P.hp = S.mhp; P.mp = S.mmp;
@@ -112,10 +112,10 @@ function newGame(ci, hair) {
 function trialGame(ci, hair, late) {  // 체험용: Lv40, 스킬 전부 만렙, 유적 장비 +8, 화염 신전까지 이동 가능
   newGame(ci, hair); const m = CLS[ci].main;
   if (late) {  // 전직 체험: Lv100, 천공 장비 +20. 1~3차 시험을 이어서 볼 수 있음
-    Object.assign(P, {lv:100, sk:P.sk.map((_, i) => skMax(i)), sl:[0, 1, 5], sp:45, gold:1e6, shard:300, bossDead:1, tw:50, q:25}); P[m] += 130; P[m === 'spi' ? 'str' : 'spi'] += 120; for (const k of [...TBOSS, 'ab9']) P.bosses[k] = 1;
-    for (const s of SLOTS) P.eq[s] = {...mkItem(s, 9), up:20}; P.hubs = ['village', 'oasis', ...THEMES.map(t => t.id), 'sky']; const S = stat(); P.hp = S.mhp; P.mp = S.mmp; goHome('village'); mode = 'play'; return msg('전직 체험! 마을의 전직관에게 말을 걸어 보자');
+    Object.assign(P, {lv:100, sk:P.sk.map((_, i) => skMax(i)), sl:[0, 1, 5], sp:0, gold:1e6, shard:300, bossDead:1, tw:50, q:25}); P[m] += 130; P[m === 'spi' ? 'str' : 'spi'] += 120; for (const k of [...TBOSS, 'ab9']) P.bosses[k] = 1;
+    for (const s of SLOTS) P.eq[s] = {...mkItem(s, 9), up:20}; P.hubs = ['village', 'oasis', ...THEMES.map(t => t.id), 'sky']; const S = stat(); P.hp = S.mhp; P.mp = S.mmp; initSkills(P); P.sp = spAll(P); rest(); goHome('village'); mode = 'play'; return msg('전직 체험! 마을의 전직관에게 말을 걸어 보자');
   }
-  P.lv = 40; P[m] += 62; P.def += 16; P.sk = P.sk.map((_, i) => skMax(i)); P.sl = [0, 1, 5]; P.sp = 0; P.gold = 20000; for (const s of SLOTS) P.eq[s] = {...mkItem(s, 5), up:8};
+  P.lv = 40; P[m] += 62; P.def += 16; P.sk = P.sk.map((_, i) => SKT[i] < 2 ? skMax(i) : 0); P.sl = [0, 1, 5]; P.sp = 0; P.tr = 1; P.gold = 20000; for (const s of SLOTS) P.eq[s] = {...mkItem(s, 5), up:8};
   P.hubs = ['village', 'oasis', 'field', 'swamp', 'snow', 'desert', 'cave', 'ruins', 'lava']; const S = stat(); P.hp = S.mhp; P.mp = S.mmp; goHome('ruins'); mode = 'play'; msg('체험 시작! 스킬 바꾸기: 메뉴 → 스킬');
 }
 const goHome = id => goMap(id, ...MAPS[id].spawn);
