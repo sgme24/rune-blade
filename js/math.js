@@ -12,7 +12,7 @@ const eq = (e, s) => { e.eq = {s, t:performance.now()}; };
 function drawEq(e, now) {  // 보스 머리 위 칠판
   if (!e.eq || now - e.eq.t > 2600) return;
   const h = AT['b_' + e.k][3] * bossS(e), [X, Y] = W3.on ? proj3(e.x, e.y, h * STAND) : [e.x - view[0], e.y - view[1] - h];
-  g.font = fontFor(12) + ', "Malgun Gothic", sans-serif'; const w = g.measureText(e.eq.s).width + 12, x = clamp(X, w / 2 + 2, WW - w / 2 - 2), y = clamp(Y - 6, 26, WH - 60);
+  g.font = fontFor(12); const w = g.measureText(e.eq.s).width + 12, x = clamp(X, w / 2 + 2, WW - w / 2 - 2), y = clamp(Y - 6, 26, WH - 60);
   g.fillStyle = '#8c6440'; g.fillRect(x - w / 2 - 1, y - 13, w + 2, 18); g.fillStyle = '#1e4438'; g.fillRect(x - w / 2, y - 12, w, 16); tx(e.eq.s, x, y, '#f0fff4', 12, 'center');
 }
 

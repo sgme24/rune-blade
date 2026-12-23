@@ -162,7 +162,7 @@ function loadGame(i) {
   P.eng ||= {}; if (P.rune == null && (P.rune = runeOwed())) later(0, () => msg(`각인이 생겼다! 지난 몫 각인석 ${P.rune}개 · 메뉴 → 장비`));
   P.tw = P.tw || 0; if (P.tw >= TOP) P.bosses.ab9 = 1; P.shard = P.shard || 0; if (P.bossDead && !P.tw) later(0, () => msg('이동술사에게 말하면 심연의 탑에 오를 수 있다!'));
   if (P.tw >= TOP && !P.hubs.includes('sky')) later(0, () => msg('새 대륙 아스테라가 열렸다! 이동술사에게 말해 보자'));
-  const old = P.v; P.v = 3; P.jt ||= 0; P.jb ||= 0; if (!P.sk) initSkills(P); fixSk(P); P.sk = P.sk.map((v, i) => P.lv < SKLV[i] ? 0 : v); jobHint();  // 스킬 개편 전 세이브: 레벨만큼 포인트 지급
+  const old = P.v; P.v = 3; P.jt ||= 0; P.jb ||= 0; if (!P.sk) initSkills(P); fixSk(P); { const n = jobSp(); if (n) later(0, () => msg(`전직마다 스킬이 3개로 늘었다! 스킬P +${n}`)); } P.sk = P.sk.map((v, i) => P.lv < SKLV[i] ? 0 : v); jobHint();  // 스킬 개편 전 세이브: 레벨만큼 포인트 지급
   if (!P.lab) { P.lab = 1; if (P.q === 22) P.q = 21; }  // 연구소가 생기기 전에 다 깬 세이브: 새 퀘스트부터 이어서
   const pd = st.pend;  // 안내 문구는 맵에 들어간 뒤에
   if (old >= 2 && (MAPS[P.map].nm || MAPS[P.map].job)) goHome(P.home); else if (old >= 2 && MAPS[P.map].tower) enterFloor(P.fl + (P.bosses.tw ? 1 : 0));  // 깬 층에서 저장했으면 다음 층 입구부터
@@ -220,8 +220,8 @@ function rows() {
   return [...J, P.qa ? {s:`${q.n}  ${prog()}/${q.need}`, d:q.d} : {s:`촌장·장로·안내인에게 말을 걸어보자`}, ...q.rs ? q.rs.split(', ').map((s, i) => ({s:`${i ? '      ' : '보상: '}${s}`, c:'#ffe080'})) : [], {s:prog() >= q.need && P.qa ? '완료! 촌장·장로·안내인에게 보고하자' : '', c:'#9f9'}, ...huntRows()];
 }
 // 스킬트리 칸의 가운데 위치 (216x236 나무 그림 안)와, 방향마다 커서가 옮겨 갈 가장 가까운 칸
-const TPOS = [[108, 190], [62, 156], [156, 150], [34, 106], [186, 100], [110, 32], [109, 142], [104, 90], [20, 152], [60, 64], [200, 146], [154, 56], [110, -26], [54, -10], [166, -14], [108, -86], [160, -74]];  // 12번부터는 전직 가지: 나무 꼭대기 위로 자람
-const treeUp = () => P.jt ? 128 : 0;
+const TPOS = [[108, 190], [62, 156], [156, 150], [34, 106], [186, 100], [110, 32], [109, 142], [104, 90], [20, 152], [60, 64], [200, 146], [154, 56], [108, -98], [52, -82], [164, -86], [110, -164], [166, -152], [54, -148], [110, -26], [54, -10], [166, -14]];  // 12번부터는 전직 가지(2차·3차·1차): 나무 꼭대기 위로 자람
+const treeUp = () => P.jt ? 206 : 0;
 const treeNav = (k, i) => { const [X, Y] = {U:[0, -1], D:[0, 1], L:[-1, 0], R:[1, 0]}[k], [x, y] = TPOS[i]; return TPOS.slice(0, P.sk.length).reduce((b, [u, v], j) => {
   const f = (u - x) * X + (v - y) * Y, s = Math.abs((u - x) * Y) + Math.abs((v - y) * X), c = f + s * 2; return j !== i && f > 4 && s < f * 1.6 && c < b[1] ? [j, c] : b; }, [-1, 1e9])[0]; };
 function wheelMenu(d) {  // 목록이나 나무를 굴림

@@ -36,7 +36,8 @@ function stat() {
   let mhp = 30 + P.lv * 6 + P.def * 3 + sum('hp');
   if (P.lv >= 5) mhp = Math.round(mhp * 1.2);  // 예전 공통 지속 스킬 몫을 기본 성장으로
   mhp = Math.round(mhp * (1 + (pas('hp') + eng('hp')) / 100) * (P.cls === 6 ? .85 : 1));  // 천재공학자는 몸이 약한 대신 로봇이 막아 줌
-  return {atk, pow:atk + P.spi * (mag ? .25 : 1), cdr:mag ? 1 : 1 / (1 + P.spi * .008), critD:1.8 + (mag ? P.str * .005 : 0) + (pas('critD') + eng('critD')) / 100, def, mhp, mmp:Math.round((40 + P.spi * 2 + P.lv * 3) * (1 + pas('mp') / 100)), spd:55 + pas('spd') + eng('spd') + sum('spd') + (P.cls === 1 ? 15 : 0) + (st.swift > 0 ? 15 : 0), cnt, six, crit:(six === 3 ? .25 : .12) + (mag ? P.str * .004 : 0) + (pas('crit') + eng('crit')) / 100 + (st.focus > 0 ? .4 : 0)};
+  const crit = (six === 3 ? .25 : .12) + (mag ? P.str * .004 : 0) + (pas('crit') + eng('crit')) / 100 + (st.focus > 0 ? .4 : 0), over = Math.max(0, crit - 1);  // 100%를 넘은 치명타 확률은 1%당 치명타 피해 1%로
+  return {atk, pow:atk + P.spi * (mag ? .25 : 1), cdr:mag ? 1 : 1 / (1 + P.spi * .008), critD:1.8 + (mag ? P.str * .005 : 0) + (pas('critD') + eng('critD')) / 100 + over, def, mhp, mmp:Math.round((40 + P.spi * 2 + P.lv * 3) * (1 + pas('mp') / 100)), spd:55 + pas('spd') + eng('spd') + sum('spd') + (P.cls === 1 ? 15 : 0) + (st.swift > 0 ? 15 : 0), cnt, six, crit:crit - over, over};
 }
 
 const statD = k => {

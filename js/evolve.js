@@ -130,5 +130,6 @@ const EVO = [
     ['초우라늄 원소', '무거운 원소가 붕괴해 한 번 더(8배)', c => { const [x, y] = aimSpot(60, 130); for (let i = 0; i < 4; i++) later(3 + i * .15, () => ringFx(x, y, 30 + i * 16, '#80ff60', .4)); later(3.7, () => { st.flash = .3; st.shake = .4; sfx('boom'); pix('dark', x, y + 20, {s:.8, t:1.4}); pix('plasma', x, y - 6, {s:1.6, t:1, c:'#80ff60'}); area(x, y, 115, () => c.d(8), .5); }); }],
   ],
 ];
-const evolved = i => i < 6 && P.sk[i] >= SKMAX, skName = i => evolved(i) ? EVO[P.cls][i][0] : mySkills()[i].n;
+const evoOf = i => i < 6 ? EVO[P.cls][i] : mySkills()[i].evo;  // [이름, 설명]. 전직 스킬은 기술 안에서 c.evo를 보고 달라짐
+const evolved = i => isAct(i) && P.sk[i] >= SKMAX, skName = i => evolved(i) ? evoOf(i)[0] : mySkills()[i].n;
 EVO.forEach((l, c) => l.forEach((e, i) => { e[1] = times(e[1], bal(i, c, true)); }));
