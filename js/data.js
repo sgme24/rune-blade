@@ -9,7 +9,9 @@ const CLS = [
   {n:'아인슈타인', main:'spi', str:2, def:2, spi:6, mode:'ranged', col:'#e90', d:'원거리 · 시공간을 휘는 스킬'},
   {n:'천재공학자', main:'spi', str:2, def:1, spi:7, mode:'ranged', col:'#d72', d:'원거리 · 로봇을 거느림, 약한 몸'},
   {n:'화학자', main:'spi', str:2, def:2, spi:6, mode:'ranged', col:'#7b3', d:'원거리 · 시약을 섞어 반응 폭발'},
+  {n:'흑점', main:'str', str:5, def:3, spi:2, mode:'melee', col:'#e73', d:'근접 · 죽은 별이 대신 때림'},
 ];
+const near1 = c => CLS[c].mode === 'melee';  // 붙어서 싸우는 직업
 const HAIR = ['남', '여'];  // 캐릭터 모습 (예전 세이브의 머리색 값은 '남'으로 취급)
 const SLOTS = ['weapon', 'helm', 'armor', 'boots', 'neck', 'ring'];
 const SLOTN = {weapon:'무기', helm:'투구', armor:'갑옷', boots:'신발', neck:'목걸이', ring:'반지'};

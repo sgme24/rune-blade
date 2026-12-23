@@ -23,8 +23,8 @@ function mbtn(n, x, y, w, f, c = '#2b6ea8', h = 13) {
 const fullBtn = (x, y) => { if (!TOUCH && document.fullscreenEnabled) mbtn(document.fullscreenElement ? '창으로' : '전체화면', x, y, 44, fullTgl, '#123a5c'); };
 function panel(x, y, w, h) { rbox(x + .5, y + .5, w - 1, h - 1, 6, vgrad(y, h, '#16365cf2', '#0a1c36f2'), '#7fd4ffc0'); }
 
-const heroKey = p => 'c_' + ['warrior', 'ninja', 'mage', 'ranger', 'euler', 'einstein', 'engineer', 'chemist'][p.cls] + (p.jt ? 'ab'[p.jb] : '') + (p.hair === '여' ? '_f' : '_m');
-const HELD = ['sword', 'sword', 'staff', 'bow', 'staff', 'staff', 'palm', 'flask'];
+const heroKey = p => 'c_' + ['warrior', 'ninja', 'mage', 'ranger', 'euler', 'einstein', 'engineer', 'chemist', 'sunspot'][p.cls] + (p.jt ? 'ab'[p.jb] : '') + (p.hair === '여' ? '_f' : '_m');
+const HELD = ['sword', 'sword', 'staff', 'bow', 'staff', 'staff', 'palm', 'flask', 'palm'];
 function drawWeapon(x, y, o, side, back, flip, s) {
   if (o.w === 'palm') { if (o.swing) { const L = hyp(o.fx, o.fy) || 1; glow(x + o.fx / L * 9 * s, y - 3 * s + o.fy / L * 5 * s, 10 * s, o.wc, 1 - o.p * .6); } return; }  // 손바닥에서 나가는 빛
   if (o.w === 'flask') { const l = flip || back ? -1 : 1, q = o.swing ? o.p : 0; return flaskAt(x + (l * 6 + o.fx * 6 * q) * s, y + (1 - 9 * Math.sin(q * 3.14)) * s, l * .2 + q * 2, o.wc, .75 * s); }
@@ -63,7 +63,7 @@ function drawHero(x, y, o) {
   cell(o.k, o.walk ? [0, 1, 2, 1][(performance.now() / 110 | 0) % 4] : 1, back ? 0 : side ? (flip ? 3 : 1) : 2, 16, 18, x - 8 * s, y - 13 * s, s);
   if (o.w && !back) drawWeapon(x, y, wo, side, back, flip, s);
 }
-const CCOL = ['#ff9a30', '#a050ff', '#4a90ff', '#50e080', '#40e8d0', '#ffb040', '#ff8a30', '#a0f040'];  // 직업별 기운 색
+const CCOL = ['#ff9a30', '#a050ff', '#4a90ff', '#50e080', '#40e8d0', '#ffb040', '#ff8a30', '#a0f040', '#ff7040'];  // 직업별 기운 색
 const heroLook = () => {
   const w = P.eq.weapon, held = HELD[P.cls];
   return {k:heroKey(P), fx:st.aimT > 0 ? st.ax : st.fx, fy:st.aimT > 0 ? st.ay : st.fy, w:held, wt:w ? w.t + 1 : 0, up:w ? w.up : 0, wc:held === 'sword' ? wcol() : w ? icol(w) : '#998877', wood:w && w.t >= 0 ? icol(w) : '#8a5a2e', big:P.cls === 0,
@@ -85,9 +85,9 @@ function moveFx(f) {  // 위 그림들의 지금 위치
 let lean = 0;
 function drawPlayer(cx, cy, now) {
   // 몸놀림: 걸을 때 통통 튀며 기울고, 공격할 때 앞으로 내딛고, 맞으면 움찔하고, 서 있을 때 숨을 쉼
-  const X0 = P.x - cx, Y0 = P.y - cy, q = st.atk > 0 ? 1 - st.atk / .24 : 1, snap = st.atk > 0 ? Math.min(1, q * 6) * (1 - Math.max(0, q - .3) / .7) ** 2 : 0, go = snap * (P.cls < 2 ? 9 : -4), ca = clamp((now - (st.skAt || -999)) / 420, 0, 1), cast = ca < 1 ? ca < .25 ? -Math.sin(ca * 6.283) : Math.sin((ca - .25) * 4.19) : 0, hu = Math.max(0, 1 - (now - (st.hAt || -999)) / 260), step = st.walk ? Math.abs(Math.sin(now / 110)) : 0;
-  lean += ((st.walk ? st.fx * .16 : 0) + (st.atk > 0 ? st.ax * .22 * (P.cls < 2 ? 1 : -.5) : 0) + cast * .16 * (st.ax < 0 ? -1 : 1) - lean) * .25;
-  const sy = 1 + (st.walk ? step * .07 - .03 : .025 * Math.sin(now / 380)) - hu * .18 + snap * (P.cls < 2 ? -.1 : .06) + cast * .2;  // cast: 웅크렸다가(-) 몸을 펴며(+) 내지름
+  const X0 = P.x - cx, Y0 = P.y - cy, q = st.atk > 0 ? 1 - st.atk / .24 : 1, snap = st.atk > 0 ? Math.min(1, q * 6) * (1 - Math.max(0, q - .3) / .7) ** 2 : 0, go = snap * (near1(P.cls) ? 9 : -4), ca = clamp((now - (st.skAt || -999)) / 420, 0, 1), cast = ca < 1 ? ca < .25 ? -Math.sin(ca * 6.283) : Math.sin((ca - .25) * 4.19) : 0, hu = Math.max(0, 1 - (now - (st.hAt || -999)) / 260), step = st.walk ? Math.abs(Math.sin(now / 110)) : 0;
+  lean += ((st.walk ? st.fx * .16 : 0) + (st.atk > 0 ? st.ax * .22 * (near1(P.cls) ? 1 : -.5) : 0) + cast * .16 * (st.ax < 0 ? -1 : 1) - lean) * .25;
+  const sy = 1 + (st.walk ? step * .07 - .03 : .025 * Math.sin(now / 380)) - hu * .18 + snap * (near1(P.cls) ? -.1 : .06) + cast * .2;  // cast: 웅크렸다가(-) 몸을 펴며(+) 내지름
   if (st.down > 0) { shadow(X0, Y0, 8); g.save(); g.translate(X0, Y0 + 1); g.rotate(1.57); cell(heroKey(P), 1, 2, 16, 18, -8, -13); g.restore(); return; }  // 쓰러짐
   if (st.roll > 0) {  // 몸을 말아 한 바퀴
     const p = 1 - st.roll / ROLL.t, dir = st.rx < -.1 ? -1 : 1;
@@ -335,7 +335,7 @@ function drawMenu(S) {
   else if (r && r.eng) mbtn(`새기기${K('J')} (각인석 ${r.eng})`, 13, 141, 110, () => press('A'), '#7a3a8a');
   else tx(st.tab === 0 ? '+ 를 누르면 포인트 투자' : st.tab === 4 ? st.bind ? '새 키나 마우스 버튼을 누르세요 (Esc: 취소)' : TOUCH ? '줄을 누르면 실행' : '줄을 누르고 새 키를 누르세요' : '', 16, 151, st.bind ? '#ffe080' : '#aaa', 8);
 }
-const LEAF = ['#d8502c', '#9458d8', '#3a88e0', '#4cae3c', '#2cb0a0', '#d89830', '#4870c8', '#74b030'], TW = 216, TH = 124, TV = 104;  // 직업별 잎 색, 나무 그림 크기, 보이는 높이
+const LEAF = ['#d8502c', '#9458d8', '#3a88e0', '#4cae3c', '#2cb0a0', '#d89830', '#4870c8', '#74b030', '#b05030'], TW = 216, TH = 124, TV = 104;  // 직업별 잎 색, 나무 그림 크기, 보이는 높이
 const LIMB = [[], [0], [0], [0], [18], [18], [0], [1], [2], [18], [18], [12], [18], [21], [11], [12], [24], [27], [0], [4], [5], [12], [12], [12], [15], [15], [15], [15]].map((l, i) => {  // 부모 칸에서 옆으로 뻗었다가 위로 휘는 가지: p(0~1) → 점
   if (!l.length) return null;
   const [x0, y0] = TPOS[l[0]], [x1, y1] = TPOS[i], bx = x0 + (x1 - x0) * .75, by = y0 + (y1 - y0) * .3;
@@ -441,7 +441,7 @@ function drawTitle(now) {
   tx('RUNE BLADE', 120, 34, '#7fd4ff', 28, 'center'); tx(invite ? `방 ${invite}에 초대받음: 캐릭터를 고르세요` : '피처폰 감성 액션 RPG', 120, 48, invite ? '#80e0c0' : '#fff', 9, 'center');
   hx = VW - 240 >> 1; hy = VH - 160 >> 1;
   const list = st.pick ? CLS.map(c => c.n) : SAVES.map((d, i) => `${i + 1}. ` + (d ? `${jobN(d)} Lv${d.lv}` : '새 캐릭터')), sel = st.pick ? null : SAVES[st.tc];
-  const lh = list.length > 7 ? 12 : 13; list.forEach((o, i) => { tx((st.tc === i ? '▶ ' : '   ') + o, 24, 71 + i * lh, st.tc === i ? '#ff8' : '#aaa', 10); hot('title' + i, 18, 61 + i * lh, 96, lh, () => { st.tc = i; st.del = null; sfx('sel'); }); });
+  const lh = list.length > 8 ? 10.5 : list.length > 7 ? 12 : 13; list.forEach((o, i) => { tx((st.tc === i ? '▶ ' : '   ') + o, 24, 71 + i * lh, st.tc === i ? '#ff8' : '#aaa', 10); hot('title' + i, 18, 61 + i * lh, 96, lh, () => { st.tc = i; st.del = null; sfx('sel'); }); });
   if (st.pick) {
     const c = CLS[st.tc];
     drawHero(170, 104, {k:heroKey({cls:st.tc, hair:HAIR[st.hc]}), fy:1, walk:1, w:HELD[st.tc], wc:'#ccccdd', wt:3, big:!st.tc, wood:'#a87038', s:3});
@@ -522,6 +522,8 @@ function draw(now) {
   for (const a of pals) ents.push({x:a.P.x, y:a.P.y, f:(cx, cy) => drawAlly(a, cx, cy, now)});
   if (merc) ents.push({x:merc.P.x, y:merc.P.y, f:(cx, cy) => drawMerc(cx, cy, now)});
   if (st.dark > 0 && !d3) { g.fillStyle = `rgba(4,2,20,${Math.min(.62, st.dark * 1.5)})`; g.fillRect(0, 0, WW, WH); }  // 궁극기: 세상이 어두워짐
+  if (d3) { const f = st.gray > 0 ? 'grayscale(1) contrast(1.15)' : ''; if (W3.c.style.filter !== f) W3.c.style.filter = f; }  // 사건의 지평선: 세상이 흑백으로 굳음
+  else if (st.gray > 0) { g.save(); g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, 0, WW, WH); g.restore(); }
   const fight = bossOn(), draws = f => f.k === 'math' ? by(f, () => f.dr(f, now)) : at(f.x, f.y, (cx, cy) => f.k === 'circle' ? drawCircle(f, cx, cy) : drawFx(f, cx, cy), FLAT3[f.k]), shots = s => at(s.x, s.y, (cx, cy) => by(s, () => drawShot(s, cx, cy)));
   if (!fight) for (const f of FX) if (f.k === 'circle') at(f.x, f.y, (cx, cy) => drawCircle(f, cx, cy));
   ents.sort((a, b) => a.y - b.y).forEach(e => d3 ? stand3(e.x, e.y, e.f) : e.f(cx, cy));

@@ -12,7 +12,7 @@ function gainXp(n) {
   }
 }
 const SWC = ['#dce6f2', '#96e058', '#b868ff', '#5a9cff', '#ffe050', '#8f98ff', '#ffac20', '#ff6838', '#50f0ff', '#ff60d0', '#ffe070', '#40f0d0', '#b890ff'];  // 칼 그림의 날 색 (낡은 검 + 세트 순서)
-const wcol = () => { const w = P.eq.weapon, t = w ? w.t : -1; return P.cls < 2 ? SWC[t + 1] : t < 0 ? '#80b8ff' : icol(w); };  // 기본 공격 이펙트 색 = 들고 있는 무기 색
+const wcol = () => { const w = P.eq.weapon, t = w ? w.t : -1; return near1(P.cls) ? SWC[t + 1] : t < 0 ? '#80b8ff' : icol(w); };  // 기본 공격 이펙트 색 = 들고 있는 무기 색
 let mouse = null; const view = [0, 0];  // 마우스 위치(화면 속 세계 좌표)와 카메라. 키보드로 공격하면 mouse를 비워 자동 조준으로 돌아감
 function mouseAim() {  // 마우스가 가리키는 적과 방향
   if (!mouse) return null;
@@ -123,10 +123,11 @@ function attack() {
   if (st.cd > 0 || st.roll > 0 || st.down > 0) return;
   st.ci = st.ciT > 0 ? (st.ci + 1) % 4 : 0; st.ciT = .7;
   const mo = MOT[CLS[P.cls].mode][st.ci], S = stat();
-  st.cd = mo.cd; st.sw = .15; st.atk = .24; st.mo = mo; sfx(P.cls < 2 ? 'swing' : 'shot');
+  st.cd = mo.cd; st.sw = .15; st.atk = .24; st.mo = mo; sfx(near1(P.cls) ? 'swing' : 'shot');
   const R = mo.r * (P.cls ? 1 : 1.25), a = aim(range()), far = P.cls === 3 ? 1.75 : 1; netAct('a', st.ci);  // 궁수는 화살이 빠르고 멀리 감
   const sw = {}, dmg = () => Math.max(1, Math.round(S.atk * mo.m * (.9 + Math.random() * .2)));
-  if (P.cls < 2) {
+  if (near1(P.cls)) {
+    if (P.cls === 8) { const L = R - 6; flyFist(P.x - st.ay * 9, P.y + st.ax * 9, P.x + st.ax * L, P.y + st.ay * L, .09, mo.kb ? .95 : .62, 16); }
     FX.push({k:'slash', x:P.x, y:P.y - 3, fx:st.ax, fy:st.ay, r:R, arc:mo.arc, big:!!mo.kb, c:wcol(), t:.2, max:.2});
     for (const e of En) {
       const dx = e.x - P.x, dy = e.y - P.y, L = hyp(dx, dy) || 1, kb = mo.kb || 1;

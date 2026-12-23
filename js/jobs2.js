@@ -11,11 +11,14 @@ function jobMul2(e) {  // 한 대마다의 피해 배수 (job.js의 jobMul이 �
   if (k === 13) return st.bots.length ? 1 : 1.25;  // 슈트 파일럿
   if (k === 14 && !(st.jCd > 0)) { st.jCd = .5; const {x, y} = e, d = stat().pow * 1.1; later(.12, () => { FX.push({k:'boom', x, y, r:18, t:.3, max:.3}); area(x, y, 22, () => Math.round(d), .2); }); }  // 폭약 전문가
   if (k === 15) return st.jB > 0 ? 1.25 : 1;  // 연금술사
+  if (k === 16) { e.ht = (e.ht || 0) + 1; if (e.ht >= 10 && !(st.jCd > 0)) { e.ht = 0; st.jCd = .7; const {x, y} = e, d = stat().pow * 2.4; later(.06, () => { pix('plasma', x, y - 6, {s:.45, t:.5, c:'#ffb060'}); ringFx(x, y, 28, '#ffe4b0', .3); area(x, y, 28, () => Math.round(d), .2); }); } return 1; }  // 초신성
+  if (k === 17) return e.slow > 0 ? 1.2 : 1;  // 특이점
   return 0;
 }
 function jobCast(c) {  // 스킬을 쓸 때마다 (버프 제외)
   if (isJob(1, 1)) later(.25, () => { const e = near2(0); if (!e) return; for (const k of [-1, 1]) { const u = 30 * k; FX.push({k:'trail', x:e.x - u, y:e.y - 20, x2:e.x + u, y2:e.y + 8, up:6, t:.3, max:.3}); } cutFx(e, .7, '#80c0ff'); hit(e, c.d(1.5), 0, 0); });  // 환영이 한 번 더 벰
   if (isJob(3, 1)) { const e = near2(0); if (e) snap(c, e.x, e.y, 20, 1.5, .35); }  // 발밑에 덫
+  if (isJob(8, 1)) { const [X, Y] = aimSpot(35, 90), l = foes(X, Y, 85); ringFx(X, Y, 60, '#a080ff', .35); for (const e of l) e.slow = Math.max(e.slow || 0, 1.5); mathFx({x:X, y:Y, t:.3, c:'#a080ff', u:(f, dt) => { for (const e of l) if (!e.boss && e.hp > 0) { const x = X - e.x, y = Y - e.y, L = hyp(x, y) || 1; if (L > 14) moveE(e, x / L * Math.min(L, 120 * dt), y / L * Math.min(L, 120 * dt)); } }, dr() {}}); }  // 적을 끌어모아 늦춤
 }
 function jobHurt() {  // 성기사: 맞으면 빛으로 되갚음
   if (!isJob(0, 1) || st.jCd > 0) return; st.jCd = 1; const d = stat().pow * 3;
@@ -165,6 +168,7 @@ const J2 = {
 // 갈래 하나의 스킬 16개를 P.sk 12~27번 순서로 늘어놓음. a = [이름, 화면 배율, 설명, 진화 이름, 진화 설명, 기술, 공식]
 const PN = {atk:'공격', crit:'치명', critD:'치명 피해', skd:'스킬 피해', cd:'스킬 대기', def:'방어', hp:'최대 HP', leech:'흡혈', spd:'속도'};
 const awD = o => Object.entries(o).map(([k, v]) => `${PN[k]} ${v > 0 ? '+' : ''}${v}${k === 'spd' ? '' : '%'}`).join(' · ');
+Object.assign(J2, SUNJ);
 let JIC = 70;  // 아이콘 번호 (tools/atlas.py의 순서와 같음)
 const jact = (base, [n, m, d, en, ed, f, eq], ic) => ({...base, ic, n, m, d, evo:[en, ed], f:c => J2[f](c), ...(eq && {eq})});
 const jaw = ([n, aw, col], ic) => ({jt:3, lv:0, mp:20, cd:60, req:[], ic, n, buff:15, aw, d:awD(aw), evo:[`궁극 ${n}`, '효과가 1.5배로 커짐'], f:c => { st.awT = 15 * c.t; st.flash = .2; pix('column', P.x, P.y + 3, {s:.9, t:1.4, c:col, at:P}); pix('mana', P.x, P.y + 6, {s:.9, t:1, c:col}); for (const r of [70, 46, 24]) ringFx(P.x, P.y, r, col, .7);
@@ -244,13 +248,25 @@ JOBS[7] = [
     ['호문쿨루스', 1.02, '적을 쫓아다니는 작은 생명', '쌍둥이 호문쿨루스', '둘이 함께 싸움', 'homun', 'C₂H₅NO₂ → 생명?'], '연금_비전:skd:4 순환:cd:-3',
     ['연성진', .65, '산·금속·염기를 번갈아 묻힘', '대연성진', '12번 돌고 폭발', 'circle', '하나는 전체, 전체는 하나'],
     ['현자의 돌', 1.7, 'HP 30% 회복, 붉은 빛(40배)', '완전한 돌', '한 번 더 빛남(22배)', 'stone', 'Hg + S → ?'], '황금_육체:hp:5 진리:atk:4', ['불로불사', {def:25, leech:1, atk:10}, '#ffd040'])];
+JIC = 144;  // 흑점 아이콘은 맨 뒤 (138~143은 기본 스킬)
+JOBS[8] = [
+  jbranch(8, ['초신성', '극초신성', '별의 파괴자'], '같은 적을 10번 때릴 때마다 쌓인 열이 폭발',
+    ['코로나 주먹', 2.8, '불붙은 큰 주먹을 두 번 휘두름', '코로나 분출', '불길이 앞으로 길게 뻗음', 'corona'], '달군_주먹:critD:5 식지_않는_심장:hp:4',
+    ['백열 연격', .95, '하얗게 달아오른 주먹 12번', '백열 폭주', '18번 두드림', 'barrage'], '과열:crit:2 핵융합:skd:4',
+    ['홍염 고리', 1, '몸을 따라다니며 솟는 불고리', '대홍염', '더 넓게 14번 돌고 폭발', 'loop'],
+    ['별의 최후', 1.7, '별이 부풀며 난타하고 터짐(40배)', '초신성 폭발', '주먹이 사방으로 터져 나감(22배)', 'laststar'], '별의_죽음:atk:4 흑체:def:5', ['백열', {atk:15, critD:20}, '#ff9c4a']),
+  jbranch(8, ['특이점', '심연의 별', '시간의 끝'], '스킬을 쓰면 적이 끌려오고 느려짐. 느려진 적에게 피해 +20%',
+    ['조석력', 5.6, '잡아당겨 찢는 힘, 둔화', '겹조석', '다른 방향으로 한 번 더', 'tidal'], '깊은_우물:cd:-2 사건의_기억:mp:6',
+    ['강착 원반', 1, '적을 휘감아 도는 원반 10번', '블레이자', '더 넓게 14번 돌고 폭발', 'disk'], '시공_압축:skd:4 탈출_속도:spd:2',
+    ['떠도는 검은 별', 1.05, '적을 쫓아가며 삼키는 검은 별', '굶주린 검은 별', '더 크고 더 오래 감', 'drift'],
+    ['정지한 우주', 1.7, '시간을 멈추고 붕괴시킴(40배)', '우주의 끝', '한 번 더 붕괴함(22배)', 'endtime'], '영겁:hp:5 종말:atk:4', ['무중력', {cd:-20, skd:15}, '#a080ff'])];
 [[4, 0, ['구분구적법', 1, '막대가 가늘어지며 넓이가 됨', '정적분', '12번 채우고 더 크게 폭발', 'riemann', '∫f dx = lim Σ f(xᵢ)Δx'], ['수렴의 경지', {skd:18, critD:20}, '#ffe060']],
   [4, 1, ['호프 고리', 1.05, '서로 걸린 고리들이 10번 조임', '올뭉치', '고리가 겹겹이 14번', 'hopf', 'S¹ → S³ → S²'], ['연결 공간', {cd:-20, skd:12}, '#c080ff']],
   [5, 0, ['중력 렌즈', .85, '휜 빛이 한 점에 모임, 둔화', '아인슈타인 고리', '13번 모인 뒤 더 크게 폭발', 'lens', 'θ = 4GM/c²b'], ['광속 사고', {cd:-15, atk:15}, '#ffe0a0']],
   [5, 1, ['이중 슬릿', 1, '간섭무늬를 따라 10번 관통', '양자 지우개', '14번 관통', 'slit', 'd·sinθ = nλ'], ['중첩 상태', {crit:15, critD:25}, '#60ffe0']]]
   .forEach(([c, b, a3, aw], i) => jrest(c, JOBS[c][b], a3, aw, 130 + i * 2, 131 + i * 2));
 // 갈래마다의 피해 보정: [1차 기술, 12번과 궁극기, 넓은 2차 기술]. 화면의 배율과 "n배" 설명에도 같이 적용됨
-const JQ = {0:[[1.6, 1.97, 1.99], [1.6, 2.84, 2.85]], 1:[[1.6, 1.51, 1.18], [1.6, 1.53, 1.3]], 2:[[1.4, 1.64, 1.5], [1.4, 1.85, 1.34]], 3:[[1.9, 1.39, 1.16], [1.9, 1.83, 1.54]], 4:[[1.25, 0.95, 0.9], [1.25, 0.72, 0.76]], 5:[[1.25, 1.07, 0.97], [1, 1.04, 1.64]], 6:[[1.8, 1.45, 1.3], [1.8, 1.43, 1.11]], 7:[[1.4, 1.7, 1.4], [1.4, 1.35, 0.45]]};
+const JQ = {0:[[1.6, 1.97, 1.99], [1.6, 2.84, 2.85]], 1:[[1.6, 1.51, 1.18], [1.6, 1.53, 1.3]], 2:[[1.4, 1.64, 1.5], [1.4, 1.85, 1.34]], 3:[[1.9, 1.39, 1.16], [1.9, 1.83, 1.54]], 4:[[1.25, 0.95, 0.9], [1.25, 0.72, 0.76]], 5:[[1.25, 1.07, 0.97], [1, 1.04, 1.64]], 6:[[1.8, 1.45, 1.3], [1.8, 1.43, 1.11]], 7:[[1.4, 1.7, 1.4], [1.4, 1.35, 0.45]], 8:[[1.9, 2.3, 1.8], [1.7, 1.8, 1.35]]};
 for (const c in JOBS) JOBS[c].forEach((b, j) => { b.sk.forEach((k, i) => { if (!k.m) return; const q = k.q = JQ[c][j][i === 6 ? 0 : i === 9 ? 2 : 1]; k.d = times(k.d, q); k.evo[1] = times(k.evo[1], q); }); b.all = [...SKILLS[c], ...b.sk]; });
 Object.assign(SHADE, {
   0:[['charge', 'line', 'jump'], ['quake', 'charge', 'line', 'jump'], ['quake', 'lance', 'charge', 'cross', 'jump']],
@@ -259,4 +275,5 @@ Object.assign(SHADE, {
   3:[['line', 'spiral', 'charge'], ['line', 'cross', 'spiral', 'blink'], ['lance', 'gaps', 'line', 'blink', 'spiral']],
   6:[['line', 'ring', 'charge'], ['lance', 'line', 'cross', 'ring'], ['lance', 'beams', 'line', 'orbit', 'cross']],
   7:[['rain', 'ring', 'line'], ['rain', 'heat', 'cross', 'line'], ['heat', 'rain', 'vortex', 'orbit', 'cross']],
+  8:[['charge', 'ring', 'jump'], ['pull', 'charge', 'cross', 'ring'], ['pull', 'charge', 'orbit', 'jump', 'gaps']],
 });

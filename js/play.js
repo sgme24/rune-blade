@@ -43,7 +43,7 @@ function unequip(s) {
 const linkAt = (px, py) => MAPS[P.map].links.find(l => { const m = MAPS[P.map], x = Math.abs(l.x * TS + 8 - px), y = Math.abs(l.y * TS + 8 - py); return l.y === 0 || l.y === m.h - 1 ? y < 11 && x < 15 : x < 11 && y < 15; });  // 포탈은 길 폭만큼 넉넉하게
 function tickSt(dt) {  // 재사용 대기·지속시간·예약된 동작
   const m = MAPS[P.map];
-  for (const k of ['cd','sw','inv','buff','guard','focus','swift','shT','hitT','shake','ciT','dark','flash','aimT','fade','atk','dust','roll','rollCd','fly','after','rwCd','awT','jCd','jB']) st[k] = Math.max(0, st[k] - dt);
+  for (const k of ['cd','sw','inv','buff','guard','focus','swift','shT','hitT','shake','ciT','dark','gray','flash','aimT','fade','atk','dust','roll','rollCd','fly','after','rwCd','awT','jCd','jB']) st[k] = Math.max(0, st[k] - dt);
   st.scd = st.scd.map(v => Math.max(0, v - dt));
   if (st.hitT <= 0) st.hits = 0;
   if (st.shT <= 0) st.shield = 0;

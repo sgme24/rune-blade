@@ -1,6 +1,6 @@
 'use strict';
 // ---------- 궁수 기술과 Lv10 진화 ----------
-const range = () => P.cls < 2 ? 55 : P.cls === 3 ? 200 : 120;  // 자동 조준 거리. 궁수가 가장 멂
+const range = () => near1(P.cls) ? 55 : P.cls === 3 ? 200 : 120;  // 자동 조준 거리. 궁수가 가장 멂
 const beam = (x, y, a, L, w, d, c) => {  // 곧게 뻗는 빛줄기: 닿은 적을 앞에서부터 모두 꿰뚫음
   const X = x + Math.cos(a) * L, Y = y + Math.sin(a) * L; let n = 0;
   for (const e of En.filter(e => e.hp > 0 && segD(e.x, e.y, x, y, X, Y) < w + e.r).sort((p, q) => hyp(p.x - x, p.y - y) - hyp(q.x - x, q.y - y))) hit(e, d(n++), Math.cos(a) * 2, Math.sin(a) * 2);
@@ -128,6 +128,14 @@ const EVO = [
     ['테르밋', '남은 분말에 불이 붙어 폭발(3배)', c => { const x = P.x + Math.cos(c.a) * 46, y = P.y + Math.sin(c.a) * 46; later(.75, () => { pix('fpillar', x, y + 6, {s:.6, t:1.1}); explode(x, y, 48, c.d(3)); }); }],
     ['방탄 섬유', '끝날 때 사슬이 조여 터짐(4배)', c => { const [x, y] = aimSpot(60, 130); later(3.3, () => { pix('plasma', x, y - 6, {s:.9, t:.9, c:'#60ffd0'}); ringFx(x, y, 62, '#60ffd0', .5); area(x, y, 66, () => c.d(4), .4); }); }],
     ['초우라늄 원소', '무거운 원소가 붕괴해 한 번 더(8배)', c => { const [x, y] = aimSpot(60, 130); for (let i = 0; i < 4; i++) later(3 + i * .15, () => ringFx(x, y, 30 + i * 16, '#80ff60', .4)); later(3.7, () => { st.flash = .3; st.shake = .4; sfx('boom'); pix('dark', x, y + 20, {s:.8, t:1.4}); pix('plasma', x, y - 6, {s:1.6, t:1, c:'#80ff60'}); area(x, y, 115, () => c.d(8), .5); }); }],
+  ],
+  [
+    ['무너지는 별', '마지막에 두 주먹을 함께 내려침(3배)', c => later(.72, () => { const x = P.x + Math.cos(c.a) * 34, y = P.y + Math.sin(c.a) * 34; for (const s of [-1, 1]) flyFist(x + s * 34, y - 14, x + s * 7, y, .16, 1.3, 74); later(.16, () => { st.shake = .25; pix('slam', x, y + 4, {s:.5, t:1}); explode(x, y, 44, c.d(3)); }); })],
+    ['조석 파괴', '끌려온 자리에서 짓눌러 터뜨림(3배)', c => later(.55, () => { const x = P.x + Math.cos(c.a) * 26, y = P.y + Math.sin(c.a) * 26; ringFx(x, y, 56, '#ffb060', .5); pix('implode', x, y - 6, {s:.9, t:.5, c:'#ff7a30'}); area(x, y, 52, () => c.d(3), 0); })],
+    ['개기일식', '켜는 순간 둘레를 태움(4배)', c => { st.flash = .2; for (const r of [100, 76, 52]) ringFx(P.x, P.y, r, '#ffb060', .7); for (let i = 0; i < 6; i++) pix('fpillar', P.x + Math.cos(i * 1.047) * 46, P.y + Math.sin(i * 1.047) * 46 + 5, {s:.5, t:.9}); area(P.x, P.y, 95, () => c.d(4), 1); }],
+    ['쌍성 충돌', '엇갈린 방향에서 한 쌍이 더', c => later(.34, () => SUN.clap(c, 1.57, 2.8))],
+    ['태양 폭풍', '바람이 그칠 때 크게 밀어냄(3배)', c => later(3.1, () => { st.shake = .3; pix('nova', P.x, P.y, {s:.9, t:.7, c:'#ff9c4a'}); for (const r of [98, 70]) ringFx(P.x, P.y, r, '#ffcf90', .6); area(P.x, P.y, 92, () => c.d(3), 3); })],
+    ['별의 무덤', '무너진 자리가 한 번 더 폭발(8배)', c => { const [x, y] = aimSpot(50, 120); later(2.75, () => { burstStar(x, y, 122, '#ff5a20'); area(x, y, 122, () => c.d(8), .6); }); }],
   ],
 ];
 const evoOf = i => i < 6 ? EVO[P.cls][i] : mySkills()[i].evo;  // [이름, 설명]. 전직 스킬은 기술 안에서 c.evo를 보고 달라짐

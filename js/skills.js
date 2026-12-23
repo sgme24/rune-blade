@@ -101,6 +101,14 @@ const SKILLS = [
     {n:'중합 반응', ic:'중', m:.75, eq:'n CH₂=CH₂ → (CH₂–CH₂)ₙ', d:'고분자 사슬로 적을 모아 묶음', f:c => CHEM.poly(c)},
     {n:'주기율표', ic:'주', m:.55, eq:'Z = 1, 2, 3 … 118', d:'원소가 쏟아진 뒤 대폭발(7배)', f:c => CHEM.table(c)},
   ],
+  [ // 흑점: 등 뒤에 뜬 죽은 별이 대신 때림 (내용은 sunspot.js). ic = 아이콘 번호
+    {n:'별의 연타', ic:138, m:.62, d:'별의 주먹이 앞을 6번 두드림', f:c => SUN.rush(c)},
+    {n:'중력 낚기', ic:139, m:2.6, d:'앞쪽 적을 코앞으로 끌어옴, 둔화', f:c => SUN.pull(c)},
+    {n:'일식', ic:140, buff:10, d:'공격 +30%, 별이 곁에서 함께 때림', f:c => SUN.eclipse(c)},
+    {n:'별의 충돌', ic:141, m:5, d:'큰 주먹 둘이 양쪽에서 맞부딪침', f:c => SUN.clap(c)},
+    {n:'태양풍', ic:142, m:.7, d:'몸에서 9번 퍼지는 바람, 둔화', f:c => SUN.wind(c)},
+    {n:'사건의 지평선', ic:143, m:1.8, d:'모두 멈추고 10번 때린 뒤 폭발(7배)', f:c => SUN.horizon(c)},
+  ],
 ];
 // 패시브 (트리 6~11번 칸, Lv5까지): 종류 → [이름, 1레벨당 수치, 단위]
 const PASK = {atk:['공격력', 3, '%'], crit:['치명타', 2, '%'], hp:['최대 HP', 4, '%'], def:['방어력', 5, '%'], spd:['속도', 2, ''], cd:['스킬 대기', -3, '%'], mp:['최대 MP', 8, '%'], leech:['피해 흡혈', .5, '%'], skd:['스킬 피해', 4, '%'], critD:['치명타 피해', 4, '%']};
@@ -113,6 +121,7 @@ const PASK = {atk:['공격력', 3, '%'], crit:['치명타', 2, '%'], hp:['최대
   ['광속 불변:atk', '사고 실험:crit', '우주 상수:mp', '통일장 이론:skd', '관성:def', '상대성:cd'],
   ['동력로 출력:atk', '조준 보정:crit', '예비 배터리:mp', '로봇 공학:skd', '합금 장갑:def', '빠른 재장전:cd'],
   ['고농도:atk', '정밀 계량:crit', '증류:mp', '반응 수율:skd', '실험복:def', '예비 시약:cd'],
+  ['권갑 숙련:atk', '흑염:crit', '맥동:leech', '붕괴:skd', '암흑 피부:def', '별의 심장:hp'],
 ].forEach((l, c) => l.forEach(x => { const [n, pk] = x.split(':'); SKILLS[c].push({n, pk, d:'패시브 (항상 적용)'}); }));
 // 직업 밸런스: 스킬마다의 피해 배수(액티브 6개) + 마지막은 진화했을 때 직업 전체에 더 곱하는 배수. 화면의 배율·"n배" 설명에도 같이 적용됨
 const BAL = [
@@ -122,6 +131,7 @@ const BAL = [
   [1.15, 1.05, .75, 1.4, 1.4, 1.5, 1.1],
   [1, 1, 1, 1, 1, 1, 1],
   [1, .85, 1, 1.2, 1.4, 1.3, 1],
+  [1, 1, 1, 1, 1, 1, 1],
   [1, 1, 1, 1, 1, 1, 1],
   [1, 1, 1, 1, 1, 1, 1],
 ];
@@ -145,7 +155,7 @@ function useSkill(slot) {
   if (isUlt(i)) { st.dark = 2; st.flash = .3; st.shake = .3; st.ult = {n:skName(i), t:.9}; }  // 궁극기 연출
   P.mp -= mpCost(i); st.skAt = performance.now(); st.scd[i] = sk.cd * (S.six === 5 ? .7 : 1) * S.cdr * (1 + (pas('cd') + eng('cd')) / 100); sfx('skill');
   const t = skMul(P.sk[i]), pow = S.pow * t * boostOf(i) * (1 + (pas('skd') + eng('skd')) / 100);
-  const evo = evolved(i), c = {t, evo, x:P.x, y:P.y, a:aim(P.cls < 2 ? 70 : range()), d:m => Math.max(1, Math.round(pow * m * bal(i) * (.9 + Math.random() * .2)))};
+  const evo = evolved(i), c = {t, evo, x:P.x, y:P.y, a:aim(near1(P.cls) ? 70 : range()), d:m => Math.max(1, Math.round(pow * m * bal(i) * (.9 + Math.random() * .2)))};
   if (evo) { FX.push({k:'circle', x:P.x, y:P.y, r:isUlt(i) ? 84 : 42, c:'#ffe070', t:.8, max:.8}); ringFx(P.x, P.y, 48, '#fff0a0', .5); burst(P.x, P.y, '#ffe070', 14, 90, -60); float(P.x, P.y - (sk.eq ? 44 : 32), skName(i) + '!', '#ffe070', 12); }  // 진화한 기술은 금빛
   if (sk.eq) { float(P.x, P.y - 30, sk.eq, '#d0fff0', 12); Tx.at(-1).t = 1.4; }
   else if (!evo && !isUlt(i) && i > 1) float(P.x, P.y - 24, sk.n, '#ffe066', 9);
