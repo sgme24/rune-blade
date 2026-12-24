@@ -145,7 +145,7 @@ function treeGeo(kind) {
 }
 const TREE3 = {}, tree3 = k => TREE3[k] ||= k === 't_bush' || LEAF3[k] ? treeGeo(k) : rockGeo(k);  // 처음 쓸 때 만들어 계속 재사용
 function init3() {
-  const c = document.createElement('canvas'), r = W3.r = new THREE.WebGLRenderer({canvas:c, antialias:true, powerPreference:'high-performance'});
+  const c = document.createElement('canvas'), r = W3.r = new THREE.WebGLRenderer({canvas:c, antialias:true, alpha:true, powerPreference:'high-performance'});
   c.style.cssText = 'position:absolute;display:none;border-radius:4px'; g2.canvas.before(c); W3.c = c;
   const v = W3.tone = document.createElement('div'); v.style.cssText = 'position:absolute;display:none;pointer-events:none;border-radius:4px'; c.after(v);
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -362,7 +362,7 @@ function begin3(m, now) {  // 이 맵을 3D로 그릴 수 있으면 카메라를
   if (W3.dead) { hide3(); return false; }
   try {
     if (!W3.r) init3();
-    if (W3.map !== m) { for (const o of W3.own || []) o.dispose(); if (W3.sc) for (const b of W3.batch.values()) W3.sc.remove(b.o); W3.sun?.dispose(); build3(m); }
+    if (W3.map !== m) { for (const o of W3.own || []) o.dispose(); if (W3.sc) for (const b of W3.batch.values()) W3.sc.remove(b.o); W3.sun?.dispose(); build3(m); warm3(m); }
   } catch (e) { console.warn('3D를 쓸 수 없어 2D로 그립니다', e); hide3(); W3.dead = true; return false; }
   const T3 = THEME3[m.th], c = g.canvas, w = c.width, h = c.height, cam = W3.cam;
   if (!W3.on) { W3.on = true; W3.c.style.display = W3.tone.style.display = 'block'; c.style.background = 'transparent'; c.style.position = 'relative'; }
@@ -400,7 +400,9 @@ function motes3(now) {  // 나뭇잎·눈·모래·불티: 화면이 아니라 �
 function stand3(x, y, f) { pen3.x = x; pen3.y = y; pen3.n = 0; g = pen3; try { f(x, y); } finally { g = g2; } }
 const FLAT3 = {warn:1, slash:1, ring:1, wave:1, trail:1, bolt:1};  // 땅에 눕는 효과는 시점만큼 납작하게
 function over3(x, y, f, flat) { const [X, Y, s] = proj3(x, y); g.save(); g.translate(X, Y); g.scale(s, s * (flat ? Math.sin(PITCH) : 1)); f(x, y); g.restore(); }
-function end3() {
+function end3(cut) {  // cut: 주인공만 따로 찍어 둘지
+  sweep3();
   for (const b of W3.batch.values()) { b.o.visible = b.n > 0; b.o.geometry.setDrawRange(0, b.n * 6); if (b.n) b.p.needsUpdate = b.u.needsUpdate = b.c.needsUpdate = b.f.needsUpdate = true; }
+  if (cut) { const n = 64 * WS; if (body.canvas.width !== n) body.canvas.width = body.canvas.height = n; body.setTransform(1, 0, 0, 1, 0, 0); body.clearRect(0, 0, n, n); if (cut3(body, n)) W3.cut = tick3; }
   W3.r.render(W3.sc, W3.cam);
 }

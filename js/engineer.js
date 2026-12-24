@@ -81,13 +81,13 @@ function poseBot(b, dt, to) {  // 자세를 목표로 부드럽게 옮김. 쏘�
   for (const k in t) p[k] += (t[k] - p[k]) * u; p.ph += dt * 11 * p.w;
 }
 function drawBot(b, cx, cy, now) {
-  const x = b.x - cx, y = b.y - cy, flip = b.fx < 0; 
-  if (b.k === 'titan') { const [h, q, lean, R, L, sep] = titanPose(b.T); shadow(x, y, 22 * (1 - Math.min(.6, h / 200))); return drawRig('r_sold', x, y, 2.5, flip, {h, q, lean, R, L, sep, core:1}, now); }
+  const x = b.x - cx, y = b.y - cy, flip = b.fx < 0, b3 = bot3(b, now);
+  if (b.k === 'titan') { const [h, q, lean, R, L, sep] = titanPose(b.T); shadow(x, y, 22 * (1 - Math.min(.6, h / 200))); if (b3) return; return drawRig('r_sold', x, y, 2.5, flip, {h, q, lean, R, L, sep, core:1}, now); }
   if (b.t < 3 && (now / 90 | 0) % 2) return;  // 배터리가 다 되어 가면 깜빡임
-  if (b.k === 'drone') { const h = 22 + Math.sin(now / 200 + b.a) * 2; shadow(x, y, 4); glow(x, y - h + 8, 7 + Math.sin(now / 60) * 1.5, '#ff9030', .8); glow(x, y - h, 14, '#50c8ff', .35); return cel('r_drone', now / 260 % 2, x, y - h, {rot:Math.sin(now / 420 + b.a) * .07}); }  // 아래로 이온 분사, 둘레에 푸른 역장
+  if (b.k === 'drone') { const h = 22 + Math.sin(now / 200 + b.a) * 2; shadow(x, y, 4); glow(x, y - h + 8, 7 + Math.sin(now / 60) * 1.5, '#ff9030', .8); glow(x, y - h, 14, '#50c8ff', .35); return b3 || cel('r_drone', now / 260 % 2, x, y - h, {rot:Math.sin(now / 420 + b.a) * .07}); }  // 아래로 이온 분사, 둘레에 푸른 역장
   shadow(x, y, 7 * b.s);
   if (b.k === 'guard') { glow(x + (flip ? -10 : 10) * b.s, y - 8 * b.s, 13 * b.s, b.blk > 0 ? '#ffffff' : '#40a0ff', b.blk > 0 ? .9 : .4); }
-  if (b.p) drawRig(b.k === 'guard' ? 'r_guard' : 'r_sold', x, y, .85 * b.s, flip, {...b.p, h:b.h || 0}, now);
+  if (b.p && !b3) drawRig(b.k === 'guard' ? 'r_guard' : 'r_sold', x, y, .85 * b.s, flip, {...b.p, h:b.h || 0}, now);
 }
 const ENGINEER = {
   palm(c, k = 1) { sfx('crit'); pix('thrust', P.x, P.y - 8, {s:1.4 * k, t:.45, rot:c.a, c:'#ffa040'}); beam(P.x, P.y, c.a, 180, 13 * k, () => c.d(2.3 * k), '#ff9a30'); ringFx(P.x + Math.cos(c.a) * 12, P.y + Math.sin(c.a) * 12, 18, '#ffe0a0', .25); },

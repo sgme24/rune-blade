@@ -29,3 +29,13 @@
 three.js r159 (MIT) - js/lib/three.min.js, https://threejs.org
 
 PeerJS 1.5.5 (MIT) - js/lib/peerjs.min.js, https://peerjs.com (친구와 같이 하기를 켤 때만 불러옴)
+
+3D 캐릭터 (js/m3, 모두 CC0 1.0)  변경: 부품 섞기, 색, 동작 추리기, 텍스처 축소 (tools/models.js)
+- 주인공·주민·인간형 몬스터·골렘·무기·동작: KayKit by Kay Lousberg (Adventurers, Skeletons, Mystery Monthly, Character Animations)
+  https://kaylousberg.com
+- 늑대·거미·박쥐·비룡·뱀·상어·공룡·돌연변이·대형 로봇·해골 유령: Quaternius
+  https://quaternius.com
+- 드래곤: "Cethiel's Dragon 3D" by Cethiel
+  https://opengameart.org/content/cethiels-dragon-3d
+- 눈알·크라켄·해파리·슬라임·별·드론·날개·일식 고리: 코드로 직접 만듦 (js/puppet.js)
+위 도트 그림은 3D 모델을 불러오는 동안과 3D를 못 쓰는 기기에서 쓰임

@@ -32,7 +32,8 @@ function hole(x, y, h, r, al, now, hot = myHot()) {  // 블랙홀: 바닥에 누
 }
 const flare = (x, y, s, t = .9) => P.jt && P.jb ? pix('column', x, y - 2, {s:s * .55, t, c:'#b890ff'}) : pix('fpillar', x, y, {s, t});  // 불기둥. 특이점은 보랏빛 기둥
 function deadStar(x, y, s, al, now, hot = '#ff9c4a', tilt = 0) {
-  const [X, Y, k] = S2(x, y, 0), z = s * k, b = 5 + Math.sin(now / 260) * 2; if (al <= 0) return;
+  if (al <= 0) return; if (star3('dead' + hot, x, y, s, al, now, hot, 0)) return;
+  const [X, Y, k] = S2(x, y, 0), z = s * k, b = 5 + Math.sin(now / 260) * 2;
   glow(X, Y - 46 * z, 44 * z, hot, al * .4);
   g.save(); g.globalAlpha = Math.min(1, al); g.imageSmoothingEnabled = false; g.translate(X, Y - (42 + b) * z); g.rotate(tilt); g.scale(z, z); g.drawImage(STAR, (now / 130 | 0) % 4 * 72, hotI(hot) * 84, 72, 84, -36, -42, 72, 84); g.restore();
 }
@@ -45,6 +46,8 @@ function myStar(now) {
   o.n = now; o.x += (X - o.x) * k; o.y += (Y - o.y) * k; o.s += ((f?.s || (buff ? .82 : .7)) - o.s) * k; o.al += ((f?.gone ? 0 : f ? (bossOn() ? .75 : .95) : buff ? .95 : .85) - o.al) * k;
   if (o.al < .03) return;
   o.l.push([o.x, o.y]); if (o.l.length > 7) o.l.shift();
+  const aim = f && f.d ? ang3(Math.cos(f.a), Math.sin(f.a)) : st.aimT > 0 ? ang3(st.ax, st.ay) : ang3(st.fx, st.fy);
+  if (star3(o, o.x, o.y, o.s, o.al, now, hot, aim, f && !f.gone ? [f.d ? 'punch' : 'raise', f.d ? now / 170 | 0 : f, f.d ? .2 : .5] : null)) return;
   if (f && f.d) for (const i of [0, 3]) if (o.l[i]) deadStar(...o.l[i], o.s, o.al * (.16 + i * .05), now, hot, tilt);  // 튀어나갈 때의 잔상
   deadStar(o.x, o.y, o.s, o.al, now, hot, tilt);
   if (!f) for (const s of [-1, 1]) starFist(o.x + s * 21, o.y + 2, 19 + Math.sin(now / 260 + s) * 3, s > 0 ? .9 : 2.24, .5, o.al, hot, 0);  // 쉴 때는 두 주먹이 곁에 떠 있음

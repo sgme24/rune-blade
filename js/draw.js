@@ -53,11 +53,12 @@ function drawWeapon(x, y, o, side, back, flip, s) {
   }
   g.restore();
 }
-const headAt = (k, x, y, s) => cell(k, 1, 2, 16, 18, x, y, s, 0, 12);  // 얼굴만 (초상화)
+const headAt = (k, x, y, s) => face3(k, x, y, s) || cell(k, 1, 2, 16, 18, x, y, s, 0, 12);  // 얼굴만 (초상화)
 function drawHero(x, y, o) {
   const s = o.s || 1, fx = o.fx || 0, fy = o.fy == null ? 1 : o.fy;
   const side = Math.abs(fx) > Math.abs(fy), back = !side && fy < 0, flip = side && fx < 0, wo = {...o, fx, fy};
   x = Math.round(x); y = Math.round(y);
+  if (on3() ? hero3(o.who, {...o, x:pen3.x, y:pen3.y}, performance.now()) : flat3(x, y, o)) return on3() && shadow(x, y, 6 * s);
   shadow(x, y, 6 * s);
   if (o.w && back) drawWeapon(x, y, wo, side, back, flip, s);
   cell(o.k, o.walk ? [0, 1, 2, 1][(performance.now() / 110 | 0) % 4] : 1, back ? 0 : side ? (flip ? 3 : 1) : 2, 16, 18, x - 8 * s, y - 13 * s, s);
@@ -73,8 +74,8 @@ const SPRITE_FX = {corpse:1, coin:1, tent:1};
 function drawSpriteFx(f, cx, cy, now) {  // 쓰러지는 몬스터·동전: 캐릭터처럼 세워서 그림
   const a = f.max - f.t, p = a / f.max, x = f.X - cx, y = f.Y - cy;
   if (f.k === 'coin') { const w = Math.abs(Math.cos(now / 70 + f.max * 20)) * 3 + 1; g.fillStyle = '#8a5a10'; g.fillRect(x - w / 2 - .7, y - f.h - 4.7, w + 1.4, 5.4); g.fillStyle = w > 2.4 ? '#ffe878' : '#ffc832'; g.fillRect(x - w / 2, y - f.h - 4, w, 4); return; }
-  if (f.k === 'tent') { cel('f_tent', (now / 90 + f.x | 0) % 8, x, y + 6, {ay:1, s:.75, sy:Math.max(.02, Math.min(1, p * 5, (1 - p) * 4))}); return; }
-  const e = f.e, fl = (P.x - e.x) > 0;
+  if (f.k === 'tent') { if (on3() && pose3(f, MOB3.tent, {sc:W3.sc, x:f.X, y:f.Y, a:f.x, s:MOB3.tent.h, sy:Math.max(.02, Math.min(1, p * 5, (1 - p) * 4)), now})) return; cel('f_tent', (now / 90 + f.x | 0) % 8, x, y + 6, {ay:1, s:.75, sy:Math.max(.02, Math.min(1, p * 5, (1 - p) * 4))}); return; }
+  const e = f.e, fl = (P.x - e.x) > 0; if (corpse3(f, now)) return;
   if (e.boss) { const s = bossS(e), v = Math.max(.02, 1 - Math.max(0, p - .35) / .65); cel('b_' + e.k, e.form | 0, x + (rnd(5) - 2) * (1 - p), y + 8, {s, ay:1, sy:v, flip:!fl, w:(now / 60 | 0) % 3 === 0}); return; }
   const H = AT['m_' + e.k][3], s = p > .75 ? (1 - p) * 4 : 1; shadow(x, y + 1, 8 * s); cel('m_' + e.k, 0, x, y + 7 - H / 2 - 46 * Math.sin(p * 2.6) * (1 - p * .3), {ay:.5, s, rot:(f.vx < 0 ? -1 : 1) * p * 7, flip:fl, w:p < .15});
 }
@@ -88,10 +89,10 @@ function drawPlayer(cx, cy, now) {
   const X0 = P.x - cx, Y0 = P.y - cy, q = st.atk > 0 ? 1 - st.atk / .24 : 1, snap = st.atk > 0 ? Math.min(1, q * 6) * (1 - Math.max(0, q - .3) / .7) ** 2 : 0, go = snap * (near1(P.cls) ? 9 : -4), ca = clamp((now - (st.skAt || -999)) / 420, 0, 1), cast = ca < 1 ? ca < .25 ? -Math.sin(ca * 6.283) : Math.sin((ca - .25) * 4.19) : 0, hu = Math.max(0, 1 - (now - (st.hAt || -999)) / 260), step = st.walk ? Math.abs(Math.sin(now / 110)) : 0;
   lean += ((st.walk ? st.fx * .16 : 0) + (st.atk > 0 ? st.ax * .22 * (near1(P.cls) ? 1 : -.5) : 0) + cast * .16 * (st.ax < 0 ? -1 : 1) - lean) * .25;
   const sy = 1 + (st.walk ? step * .07 - .03 : .025 * Math.sin(now / 380)) - hu * .18 + snap * (near1(P.cls) ? -.1 : .06) + cast * .2;  // cast: 웅크렸다가(-) 몸을 펴며(+) 내지름
-  if (st.down > 0) { shadow(X0, Y0, 8); g.save(); g.translate(X0, Y0 + 1); g.rotate(1.57); cell(heroKey(P), 1, 2, 16, 18, -8, -13); g.restore(); return; }  // 쓰러짐
+  if (st.down > 0) { shadow(X0, Y0, 8); if (me3(now)) return; g.save(); g.translate(X0, Y0 + 1); g.rotate(1.57); cell(heroKey(P), 1, 2, 16, 18, -8, -13); g.restore(); return; }  // 쓰러짐
   if (st.roll > 0) {  // 몸을 말아 한 바퀴
     const p = 1 - st.roll / ROLL.t, dir = st.rx < -.1 ? -1 : 1;
-    shadow(X0, Y0, 7); g.save(); g.translate(X0, Y0 - 3 - Math.sin(p * Math.PI) * 7); g.rotate(dir * p * 6.283); g.scale(1.05, .82); g.translate(0, 4);
+    shadow(X0, Y0, 7); if (me3(now)) return; g.save(); g.translate(X0, Y0 - 3 - Math.sin(p * Math.PI) * 7); g.rotate(dir * p * 6.283); g.scale(1.05, .82); g.translate(0, 4);
     cell(heroKey(P), 1, Math.abs(st.rx) > .4 ? (st.rx < 0 ? 3 : 1) : st.ry < 0 ? 0 : 2, 16, 18, -8, -13); g.restore(); return;
   }
   g.save(); g.translate(X0 + st.ax * go + Math.sin(now / 18) * hu * 2, Y0 + st.ay * go * .6 + 5 - step * 2.5 - Math.min(1, st.fly * 4, (1.6 - st.fly) * 5) * 20 - (st.fly <= 0 && air() ? Math.min(1, st.awT * 3) * (9 + 2 * Math.sin(now / 300)) : 0) - Math.max(0, cast) * 5); g.rotate(lean); g.scale(2 - sy, sy); g.translate(0, -5);
@@ -101,9 +102,9 @@ function drawBody(cx, cy, now) {
   const x = P.x - cx, y = P.y - cy, up = !bare && (st.buff > 0 || st.focus > 0);
   if (up) { cel('f_mag', 1 + (now / 90 | 0) % 3, x, y + 2, {sy:.6}); glow(x, y - 4, 22 + 3 * Math.sin(now / 90), CCOL[P.cls], .55); }  // 강화 중: 발밑 마법진 + 타오르는 기운
   if (st.fly > 0) for (const k of [-3, 3]) glow(x + k, y + 8, 9 + 3 * Math.sin(now / 30), '#ff9030', .9);
-  else if (st.inv > 0 && (now / 60 | 0) % 2 && !bare) return;
+  else if (st.inv > 0 && (now / 60 | 0) % 2 && !bare && !on3()) return;
   if (P.jt > 2 && !bare) { glow(x, y - 6, 19 + 2 * Math.sin(now / 300), CCOL[P.cls], .5); g.strokeStyle = CCOL[P.cls]; g.lineWidth = 1; for (let i = 0; i < 2; i++) { const q = (now / 1600 + i / 2) % 1; g.globalAlpha = 1 - q; g.beginPath(); g.ellipse(x, y + 4 - q * 20, 11 - q * 3, 4, 0, 0, 7); g.stroke(); } g.globalAlpha = 1; }  // 3차: 몸을 감고 오르는 오라
-  drawHero(x, y, {...heroLook(), walk:st.walk}); if (bare) return;
+  drawHero(x, y, {...heroLook(), walk:st.walk, st, who:P}); if (bare) return;
   if (P.jt > 1) for (let i = 0; i < P.jt; i++) { const q = now / 700 + i * 6.283 / P.jt; glow(x + Math.cos(q) * 12, y - 4 + Math.sin(q) * 5, 3, i & 1 ? '#ffffff' : CCOL[P.cls], .9); }  // 2차부터 둘레를 도는 빛
   if (up) for (let i = 0; i < 6; i++) { const q = (now / 600 + i / 6) % 1; glow(x + Math.sin(i * 2.4 + now / 300) * 10, y + 4 - q * 30, 3, CCOL[P.cls], 1 - q); }
   if (st.shield > 0) { glow(x, y - 4, 20, '#3080ff', .5); g.strokeStyle = '#a0d8ffcc'; circ(x, y - 4, 16); g.stroke(); }
@@ -115,12 +116,14 @@ function drawMon(e, cx, cy, now) {
   const still = halt > 0; if (still) now = haltAt; else e.hx = P.x - e.x;  // 시간 정지: 멈춘 순간의 자세와 방향 그대로
   const hq = still ? 0 : Math.max(0, 1 - (now - (e.hAt || -999)) / 220), x = Math.round(e.x - cx - (e.kx || 0) * (e.kd || 0) * hq * hq), y = Math.round(e.y - cy - (e.ky || 0) * (e.kd || 0) * hq * hq), hurt = e.t > 0 || (e.cast > 0 && !still && !e.aura && (now / 70 | 0) % 2);  // 피격·돌진 예고 시 하얗게 번쩍
   const dx = e.hx ?? P.x - e.x, dy = P.y - e.y, d = hyp(dx, dy) || 1, ph = now / 1000 + (e.ph ??= Math.random() * 7);
+  const m3 = mon3(e, now);
   if (e.boss) {
     const k = AT['b_' + e.k], s = bossS(e);
     const lift = e.jt > 0 ? Math.sin((1 - e.jt / .9) * Math.PI) * 50 : e.fly ? 7 + Math.sin(ph * 4) * 4 : 0;
     shadow(x, y + 2, Math.min(44, k[2] * s * .3) * (lift > 12 ? .6 : 1));
     if (e.aura) glow(x, y - k[3] * s * .4, k[3] * s * .7, e.aura, .5);
     if (e.raged) glow(x, y - k[3] * s * .4, k[3] * s * .75, '#ff2010', .4 + .15 * Math.sin(now / 90));
+    if (m3) return;
     if ((e.ghost || e.psi > 0) && ((now / 45 | 0) + (e.x | 0)) % 3 === 0) return;  // 중첩 상태: 있다 없다 함
     if (!still) { if (e.cast > 0) { e.wind = Math.min(1, (e.wind || 0) + .07); e.relAt = now; } else e.wind = 0; }
     const wu = e.wind, re = Math.max(0, 1 - (now - (e.relAt || -999)) / 380) ** 2 * (wu ? 0 : 1), sd = dx < 0 ? -1 : 1;
@@ -129,7 +132,7 @@ function drawMon(e, cx, cy, now) {
   }
   const run = d < 70, lunge = e.cd > .6 ? Math.sin((.9 - e.cd) / .3 * Math.PI) * 15 : 0, al = Math.max(0, 1 - (now - (e.agAt || -999)) / 300), hop = (e.fly ? 9 + Math.sin(ph * 7) * 4 : Math.abs(Math.sin(ph * (run ? 11 : 6))) * (run ? 5 : 2)) + Math.sin(al * Math.PI) * 14;  // 한 장짜리 그림: 들썩임 + 덤벼들기
   shadow(x, y + 1, e.fly ? 7 : 10);
-  cel('m_' + e.k, 0, x + dx / d * lunge, y + 7 - hop + dy / d * lunge, {ay:1, flip:dx > 0, rot:Math.sin(ph * (run ? 11 : 6)) * (run ? .09 : .05) + Math.sign(dx) * lunge * .015 + (e.kx || 0) * hq * .4, sy:1 + .05 * Math.sin(ph * (run ? 22 : 12)) - hq * .22, sx:1 + hq * .2, w:hurt});
+  if (!m3) cel('m_' + e.k, 0, x + dx / d * lunge, y + 7 - hop + dy / d * lunge, {ay:1, flip:dx > 0, rot:Math.sin(ph * (run ? 11 : 6)) * (run ? .09 : .05) + Math.sign(dx) * lunge * .015 + (e.kx || 0) * hq * .4, sy:1 + .05 * Math.sin(ph * (run ? 22 : 12)) - hq * .22, sx:1 + hq * .2, w:hurt});
   if (now - (e.agAt || -999) < 550) { const Y = y - 46 - hop * .5; g.fillStyle = '#2a0c10'; g.fillRect(x - 3, Y - 1, 6, 14); g.fillStyle = '#ff5a40'; g.fillRect(x - 2, Y, 4, 7); g.fillRect(x - 2, Y + 9, 4, 3); }  // 느낌표
   if (e.hp < e.mh) bar(x - 9, y - 30 - (e.fly ? 6 : 0), 18, 2, e.hp / e.mh, '#f44');
 }
@@ -435,8 +438,8 @@ function drawTitle(now) {
   const m = MAPS.village;
   g.drawImage(mapImg(m), -Math.round((now / 40) % Math.max(1, m.w * TS - VW)), 0);
   g.fillStyle = '#081424c0'; g.fillRect(0, 0, VW, VH);
-  cel('b_demon', 0, VW / 2, VH / 2 + 100 + Math.sin(now / 600) * 4, {s:VH / 125, ay:1}); g.fillStyle = '#08142490'; g.fillRect(0, 0, VW, VH);  // 뒤에 도사린 마왕
-  tx('그림: Antifarea · Redshrike 외 (CREDITS.txt)', VW / 2, VH - 5, '#789', 8, 'center');
+  const dm = shot3(MOB3.demon, {live:1, now, a:.2, pitch:-.05, h:1.7}); if (dm) snap3(dm, VW / 2 - VH * .72, VH * -.2, VH * 1.44); else cel('b_demon', 0, VW / 2, VH / 2 + 100 + Math.sin(now / 600) * 4, {s:VH / 125, ay:1}); g.fillStyle = '#08142490'; g.fillRect(0, 0, VW, VH);  // 뒤에 도사린 마왕
+  tx('모델: Kay Lousberg · Quaternius 외 (CREDITS.txt)', VW / 2, VH - 5, '#789', 8, 'center');
   if (!TOUCH) { tx(`이동 WASD · 공격 왼쪽 클릭 · 구르기 ${keyName('E')} · 스킬 ${['1', '2', '3'].map(keyName).join(' ')} · 메뉴 Enter`, VW / 2, VH - 17, '#9ab', 8, 'center'); fullBtn(VW - 47, 3); }
   g.translate(VW - 240 >> 1, VH - 160 >> 1);
   tx('RUNE BLADE', 120, 34, '#7fd4ff', 28, 'center'); tx(invite ? `방 ${invite}에 초대받음: 캐릭터를 고르세요` : '피처폰 감성 액션 RPG', 120, 48, invite ? '#80e0c0' : '#fff', 9, 'center');
@@ -445,9 +448,9 @@ function drawTitle(now) {
   const lh = list.length > 8 ? 10.5 : list.length > 7 ? 12 : 13; list.forEach((o, i) => { tx((st.tc === i ? '▶ ' : '   ') + o, 24, 71 + i * lh, st.tc === i ? '#ff8' : '#aaa', 10); hot('title' + i, 18, 61 + i * lh, 96, lh, () => { st.tc = i; st.del = null; sfx('sel'); }); });
   if (st.pick) {
     const c = CLS[st.tc];
-    drawHero(170, 104, {k:heroKey({cls:st.tc, hair:HAIR[st.hc]}), fy:1, walk:1, w:HELD[st.tc], wc:'#ccccdd', wt:3, big:!st.tc, wood:'#a87038', s:3});
+    drawHero(170, 104, {k:heroKey({cls:st.tc, hair:HAIR[st.hc]}), fy:1, walk:1, w:HELD[st.tc], wc:'#ccccdd', wt:3, big:!st.tc, wood:'#a87038', s:3, live:1});
     tx(c.d, 170, 128, '#ccc', 8, 'center'); tx(`${HAIR[st.hc]}자 캐릭터`, 170, 141, '#8df', 8, 'center'); mbtn('◀', 124, 132, 13, () => press('L')); mbtn('▶', 203, 132, 13, () => press('R'));
-  } else if (sel) { drawHero(170, 104, {k:heroKey(sel), fy:1, walk:1, s:3}); tx(`Lv${sel.lv} ${jobN(sel)}`, 170, 128, '#fff', 10, 'center'); tx(MAPS[sel.map]?.name || '', 170, 141, '#8df', 8, 'center'); }
+  } else if (sel) { drawHero(170, 104, {k:heroKey(sel), fy:1, walk:1, s:3, live:1}); tx(`Lv${sel.lv} ${jobN(sel)}`, 170, 128, '#fff', 10, 'center'); tx(MAPS[sel.map]?.name || '', 170, 141, '#8df', 8, 'center'); }
   else tx('비어 있는 칸', 170, 104, '#9ab', 10, 'center');
   mbtn(st.pick ? '시작' : sel ? '이어하기' : '만들기', sel || st.pick && SAVES.some(d => d) ? 122 : 146, 146, 48, () => press('A'), '#2f7a50', 13);
   if (sel) { const sure = st.del === st.tc; mbtn(sure ? '정말 삭제?' : '삭제', 172, 146, 48, () => press('Q'), sure ? '#c02020' : '#5a3030', 13); }
@@ -485,9 +488,9 @@ function drawPortal(l, cx, cy, now) {  // 맵 이동 포탈: 소용돌이치는 
 const bossOn = () => En.some(e => e.boss && e.seen && e.hp > 0), pad = () => document.createElement('canvas').getContext('2d'), veil = pad(), body = pad(), rim = pad();
 let foeInk = 0;  // 보스 공격을 그리는 동안 1: 선에 어두운 테두리를 둘러 밝은 효과 위에서도 보임
 function drawHalo(now) {  // 효과에 묻히지 않게 주인공을 맨 위에 한 번 더: 발밑 고리 + 밝은 윤곽선 + 몸
-  const n = 64 * WS, l = lean, d = W3.on ? -2.3 : 0;  // d: 3D에서 세운 그림과 발 위치를 맞춤
-  for (const c of [body, rim]) { if (c.canvas.width !== n) c.canvas.width = c.canvas.height = n; else { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, n, n); } c.imageSmoothingEnabled = false; }
-  body.setTransform(WS, 0, 0, WS, 32 * WS, 42 * WS); const o = g; g = body; bare = 1; try { drawPlayer(P.x, P.y, now); } finally { g = o; bare = 0; lean = l; }
+  const n = 64 * WS, l = lean, cut = W3.on && W3.cut === tick3, d = W3.on && !cut ? -2.3 : 0;  // d: 3D에서 세운 그림과 발 위치를 맞춤
+  for (const c of cut ? [rim] : [body, rim]) { if (c.canvas.width !== n) c.canvas.width = c.canvas.height = n; else { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, n, n); } c.imageSmoothingEnabled = false; }
+  if (!cut) { body.setTransform(WS, 0, 0, WS, 32 * WS, 42 * WS); const o = g; g = body; bare = 1; try { drawPlayer(P.x, P.y, now); } finally { g = o; bare = 0; lean = l; } }
   for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) rim.drawImage(body.canvas, x * WS, y * WS);
   rim.globalCompositeOperation = 'source-in'; rim.fillStyle = '#f4fcff'; rim.fillRect(0, 0, n, n); rim.globalCompositeOperation = 'source-over'; rim.drawImage(body.canvas, 0, 0);
   for (const [c, w] of [['#06222ec0', 3.5], ['#70e0ff', 1.6]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(0, 4, 10, 6, 0, 0, 6.283); g.stroke(); } g.lineWidth = 1;
@@ -532,7 +535,7 @@ function draw(now) {
   for (const l of m.links) at(l.x * TS + 8, l.y * TS + 10, (cx, cy) => drawPortal(l, cx, cy, now));
   if (!d3) for (const [k, x, y, w] of m.big || []) ents.push({y:y * TS + 13, f:() => cel(k, 0, (x + w / 2) * TS - cx, (y + 1) * TS - cy, {ay:1})});
   for (const e of En) if (Math.abs(e.x - P.x) < WW && Math.abs(e.y - P.y) < WH) ents.push({x:e.x, y:e.y, f:(cx, cy) => drawMon(e, cx, cy, now)});
-  for (const n of npcs()) ents.push({x:n.x, y:n.y, f:(cx, cy) => drawHero(n.x - cx, n.y - cy, {k:'c_' + n.s, fy:1})});
+  for (const n of npcs()) ents.push({x:n.x, y:n.y, f:(cx, cy) => drawHero(n.x - cx, n.y - cy, {k:'c_' + n.s, fy:1, who:n})});
   for (const f of FX) if (SPRITE_FX[f.k]) { moveFx(f); ents.push({x:f.X, y:f.Y, f:(cx, cy) => drawSpriteFx(f, cx, cy, now)}); }
   const pals = allies.filter(here); for (const l of [st.bots, merc && merc.st.bots, ...pals.map(a => a.st.bots), ...FX.map(f => f.bots)]) for (const b of l || []) ents.push({x:b.x, y:b.y, f:(cx, cy) => drawBot(b, cx, cy, now)});
   ents.push({x:P.x, y:P.y, f:(cx, cy) => drawPlayer(cx, cy, now)});
@@ -543,7 +546,7 @@ function draw(now) {
   const fight = bossOn(), draws = f => f.k === 'math' ? by(f, () => f.dr(f, now)) : at(f.x, f.y, (cx, cy) => f.k === 'circle' ? drawCircle(f, cx, cy) : drawFx(f, cx, cy), FLAT3[f.k]), shots = s => at(s.x, s.y, (cx, cy) => by(s, () => drawShot(s, cx, cy)));
   if (!fight) for (const f of FX) if (f.k === 'circle') at(f.x, f.y, (cx, cy) => drawCircle(f, cx, cy));
   ents.sort((a, b) => a.y - b.y).forEach(e => d3 ? stand3(e.x, e.y, e.f) : e.f(cx, cy));
-  if (d3) end3();
+  if (d3) end3(mode === 'play' && (fight || halt > 0 || st.hitT > 0 || air()));
   // 순서: 내 효과 → 보스의 예고·공격·탄 → 주인공. 보스전에서는 내 효과를 따로 모아 옅게 얹어 보스와 예고가 묻히지 않게 함
   stars(pals).forEach(draws);  // 별은 효과가 아니라 동료라 보스전에서도 옅게 하지 않음
   const mine = FX.filter(f => f.who !== 'foe' && (fight || f.k !== 'circle')), help = f => f.by || f.who === 'bot';
