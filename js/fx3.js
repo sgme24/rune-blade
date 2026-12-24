@@ -1,11 +1,11 @@
 'use strict';
 // ---------- 3D 이펙트: 스킬이 부르는 그리기 함수(line2·fill2·glow·pix…)를 받아 화면 대신 3D 세계에 입체로 놓음 ----------
 // 3D를 못 쓰는 기기에서는 예전 2D 그림이 그대로 나옴. 적의 예고는 몸이나 내 효과에 가려지지 않게 깊이 검사 없이 맨 위에 그림
-const F3 = {on:0, foe:0, k:1, sk:1, n:0, pr:null, base:null, B:{}, I:new Map(), G:{}, C:new Map(), at:{x:0, y:0, h:0, X:0, Y:0, k:1}, R:[1, 0, 0], U:[0, 1, 0], D:[0, 0, 1]};
+const F3 = {gl:[], on:0, foe:0, k:1, sk:1, n:0, pr:null, base:null, B:{}, I:new Map(), G:{}, C:new Map(), at:{x:0, y:0, h:0, X:0, Y:0, k:1}, R:[1, 0, 0], U:[0, 1, 0], D:[0, 0, 1]};
 const fc3 = c => { let v = F3.C.get(c); if (!v) { const s = c.length === 5 ? 4 : c.length === 9 ? 7 : c.length; v = new THREE.Color(c.slice(0, s)); v.al = s < c.length ? parseInt(c.slice(s), 16) / (s === 4 ? 15 : 255) : 1; F3.C.set(c, v); } return v; };
 const mix3 = (a, b, t) => { const x = hex6(a), y = hex6(b), m = s => Math.round((x >> s & 255) * (1 - t) + (y >> s & 255) * t); return '#' + (1 << 24 | m(16) << 16 | m(8) << 8 | m(0)).toString(16).slice(1); };
 const PAL3 = new Map(), pal3 = c => { if (!PAL3.has(c)) PAL3.set(c, [mix3(c, '#ffffff', .75), mix3(c, '#ffffff', .3), c, shade(c, .6), shade(c, .3)]); return PAL3.get(c); };
-const FIRE3 = ['#fff6d0', '#ffd050', '#ff8a20', '#d83c10', '#5a2a24', '#352a30'], out3 = p => 1 - (1 - p) ** 3, add2 = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const FIRE3 = ['#ffdc90', '#ffb840', '#ff8a20', '#d83c10', '#5a2a24', '#352a30'], out3 = p => 1 - (1 - p) ** 3, add2 = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const DITH3 = 'if (fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) >= ALPHA) discard;\n';
 
 // ---------- 납작한 면 묶음. L 빛(더하기), D 덮는 색, P 뭉게뭉게한 연기·불, S 불투명한 판. F가 붙으면 적의 것(항상 보임) ----------
@@ -21,13 +21,15 @@ void main() {
 function soft3(x, y, h, r, c, a, sd = 0) {  // 뭉게구름 한 덩이
   const C = fc3(c), A = clamp(a, 0, 1) * F3.k; if (A <= 0 || r < .3) return; const o = add2([x, Math.max(h, r * .35), y], F3.D, r * .4), e = (s, t) => add2(add2(o, F3.R, s * r), F3.U, t * r), z = (sd % 13 | 0) * 8; quad3(fb3('P'), [e(-1, -1), e(1, -1), e(1, 1), e(-1, 1)], C, A, DISC3.map(q => [q[0] + z, q[1] + z]));
 }
+// 빛은 '스크린'으로 섞음: 여러 겹이 겹쳐도 하얗게 타지 않고 색이 남음
+const SCR3 = () => ({blending:THREE.CustomBlending, blendSrc:THREE.OneFactor, blendDst:THREE.OneMinusSrcColorFactor, blendSrcAlpha:THREE.ZeroFactor, blendDstAlpha:THREE.OneFactor}), PRE3 = 'gl_FragColor.rgb *= min(1., gl_FragColor.a) * .85;\n';
 function fb3(name) {
   let b = F3.B[name]; if (!b) {
     const N = name === 'L' ? 42000 : 15000, geo = new THREE.BufferGeometry(), A = n => new THREE.BufferAttribute(new Float32Array(N * n), n).setUsage(THREE.DynamicDrawUsage), p = A(3), c = A(4), u = A(2), S = name === 'S';
     geo.setAttribute('position', p); geo.setAttribute('col', c); geo.setAttribute('uv', u);
-    const m = new THREE.ShaderMaterial({transparent:!S, depthWrite:S, depthTest:name[1] !== 'F', side:THREE.DoubleSide, forceSinglePass:true, blending:name[0] === 'L' ? THREE.AdditiveBlending : THREE.NormalBlending,
+    const m = new THREE.ShaderMaterial({transparent:!S, depthWrite:S, depthTest:name[1] !== 'F', side:THREE.DoubleSide, forceSinglePass:true, ...(name === 'L' ? SCR3() : {blending:name === 'LF' ? THREE.AdditiveBlending : THREE.NormalBlending}),
       vertexShader:'attribute vec4 col; varying vec4 vC; varying vec2 vU; void main() { vC = col; vU = uv; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
-      fragmentShader:name === 'P' ? PUFF3 : `varying vec4 vC; varying vec2 vU; void main() { float f = max(0., 1. - length(vU)); f = f * f * (3. - 2. * f); ${S ? DITH3.replace('ALPHA', 'vC.a') : ''} gl_FragColor = vec4(${name[0] === 'L' ? 'pow(vC.rgb, vec3(1.7))' : 'vC.rgb'}, ${S ? '1.' : name[0] === 'L' ? 'vC.a * f * .72' : 'vC.a * f'}); #include <colorspace_fragment>\n}`.replace(' #include', '\n#include')});
+      fragmentShader:name === 'P' ? PUFF3 : `varying vec4 vC; varying vec2 vU; void main() { float f = max(0., 1. - length(vU)); f = f * f * (3. - 2. * f); ${S ? DITH3.replace('ALPHA', 'vC.a') : ''} gl_FragColor = vec4(${name[0] === 'L' ? 'pow(vC.rgb, vec3(1.7))' : 'vC.rgb'}, ${S ? '1.' : name[0] === 'L' ? 'vC.a * f * .72' : 'vC.a * f'}); #include <colorspace_fragment>\n${name === 'L' ? PRE3 : ''}}`.replace(' #include', '\n#include')});
     const o = new THREE.Mesh(geo, m); o.frustumCulled = false; o.renderOrder = {S:0, D:20, P:21, L:22, DF:30, LF:31}[name]; b = F3.B[name] = {o, p, c, u, N, n:0};
   }
   return b;
@@ -52,7 +54,8 @@ function tiles3(x, y, s, c, a) {
   if (F3.foe) quad3(fb3('DF'), sq(s / 2), C, A); else if (s >= 8) { quad3(fb3('D'), sq(s * .85), C, Math.min(1, A * 1.7), DISC3); ins3('ball', x, y, .4, s * .5, s * .13, s * .5, c, {e:.55}); } else { const r = s * .5 * (.4 + .6 * clamp(a, 0, 1)); ins3('gem', x, y, 2 + r, r, r, r, c, {e:.9, ry:x + y}); }
 }
 function glows3(q, r, c, a) {  // 빛 덩이. 땅에 잘리지 않게 카메라 쪽으로 조금 당김
-  const C = fc3(c), A = al3(a, C); if (A <= 0 || r < .3) return; const o = add2(q, F3.D, Math.min(r * .7, 16)), R = r * 1.1, e = (s, t) => add2(add2(o, F3.R, s * R), F3.U, t * R); quad3(bat3('L'), [e(-1, -1), e(1, -1), e(1, 1), e(-1, 1)], C, A, DISC3);
+  const C = fc3(c); let A = al3(a, C); if (A <= 0 || r < .3) return; if (!F3.foe && r > 12) { let n = 0; for (const [x, y, R, v] of F3.gl) n += v * Math.max(0, 1 - Math.hypot(q[0] - x, q[2] - y) / (R + r)); F3.gl.push([q[0], q[2], r, A]); A *= .75 / (1 + 1.6 * n); }  // 큰 빛이 겹칠수록 약하게: 폭발이 하얗게 타지 않음
+  const o = add2(q, F3.D, Math.min(r * .7, 16)), R = r * 1.1, e = (s, t) => add2(add2(o, F3.R, s * R), F3.U, t * R); quad3(bat3('L'), [e(-1, -1), e(1, -1), e(1, 1), e(-1, 1)], C, A, DISC3);
   if (r < 6 && !F3.foe) insQ(q, r * .3, c, 1);
 }
 const insQ = (q, r, c, e) => ins3('ball', q[0], q[2], q[1], r, r, r, c, {e});
@@ -87,9 +90,9 @@ const FXM3 = s => {  // 조각마다 진하기(점묘로 옅어짐)와 스스로
   s.vertexShader = 'attribute vec2 fx; varying vec2 vFx;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFx = fx;');
   s.fragmentShader = 'varying vec2 vFx;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + DITH3.replace('ALPHA', 'vFx.x') + 'totalEmissiveRadiance += diffuseColor.rgb * vFx.y * .8; diffuseColor.rgb *= 1. - .72 * min(1., vFx.y);');
 };
-const shellMat3 = tube => new THREE.ShaderMaterial({transparent:true, depthWrite:false, side:THREE.DoubleSide, blending:THREE.AdditiveBlending,
+const shellMat3 = tube => new THREE.ShaderMaterial({transparent:true, depthWrite:false, side:THREE.DoubleSide, ...SCR3(),
   vertexShader:'attribute vec2 fx; varying vec2 vFx; varying vec3 vN, vV, vC; varying float vH; void main() { vec4 p = modelViewMatrix * instanceMatrix * vec4(position, 1.); vN = mat3(viewMatrix) * normalize(mat3(instanceMatrix) * normal); vV = -p.xyz; vC = instanceColor; vFx = fx; vH = uv.y; gl_Position = projectionMatrix * p; }',
-  fragmentShader:`varying vec2 vFx; varying vec3 vN, vV, vC; varying float vH; void main() { float f = pow(1. - abs(dot(normalize(vN), normalize(vV))), 2.2) * .75 + .035; ${tube ? 'f *= (1. - vH) * (1. - vH) * .75;' : ''} gl_FragColor = vec4(pow(vC, vec3(1.7)), vFx.x * f);\n#include <colorspace_fragment>\n}`});
+  fragmentShader:`varying vec2 vFx; varying vec3 vN, vV, vC; varying float vH; void main() { float f = pow(1. - abs(dot(normalize(vN), normalize(vV))), 2.2) * .75 + .035; ${tube ? 'f *= (1. - vH) * (1. - vH) * .75;' : ''} gl_FragColor = vec4(pow(vC, vec3(1.7)), vFx.x * f);\n#include <colorspace_fragment>\n${PRE3}}`});
 let O3 = null;
 function ins3(k, x, y, h, sx, sy, sz, c, {a = 1, e = .25, dir, q, rx = 0, ry = 0, rz = 0} = {}) {  // 조각 하나. dir: 조각의 +y가 볼 방향 [x, 높이, y]
   let m = F3.I.get(k); if (!m) {
@@ -103,7 +106,7 @@ function ins3(k, x, y, h, sx, sy, sz, c, {a = 1, e = .25, dir, q, rx = 0, ry = 0
   m.o.setMatrixAt(m.n, d.matrix); m.o.setColorAt(m.n, fc3(c)); m.fx.setXY(m.n++, clamp(a, 0, 1) * (light ? F3.k : F3.foe ? 1 : F3.sk), e);
 }
 const shell3 = (x, y, h, r, c, a, sy = 1) => ins3('shell', x, y, h, r, r * sy, r, c, {a}), tube3 = (x, y, r, H, c, a, h = 0) => ins3('tube', x, y, h, r, H, r, c, {a});
-function fxBegin3() { for (const b of Object.values(F3.B)) b.n = 0; for (const m of F3.I.values()) m.n = 0; const e = W3.cam.matrixWorld.elements; F3.R = [e[0], e[1], e[2]]; F3.U = [e[4], e[5], e[6]]; F3.D = [e[8], e[9], e[10]]; }
+function fxBegin3() { F3.gl.length = 0; for (const b of Object.values(F3.B)) b.n = 0; for (const m of F3.I.values()) m.n = 0; const e = W3.cam.matrixWorld.elements; F3.R = [e[0], e[1], e[2]]; F3.U = [e[4], e[5], e[6]]; F3.D = [e[8], e[9], e[10]]; }
 function fxEnd3() {
   const put = (t, n) => { t.clearUpdateRanges(); t.addUpdateRange(0, n * t.itemSize); t.needsUpdate = true; };
   for (const b of Object.values(F3.B)) { if (b.o.parent !== W3.sc) W3.sc.add(b.o); if (b.o.visible = b.n > 0) { b.o.geometry.setDrawRange(0, b.n); for (const t of [b.p, b.c, b.u]) put(t, b.n); } }

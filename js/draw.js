@@ -555,7 +555,7 @@ function draw(now) {
     if (v.width !== c.width || v.height !== c.height) { v.width = c.width; v.height = c.height; } else all(() => veil.clearRect(0, 0, v.width, v.height));
     veil.setTransform(WS, 0, 0, WS, 0, 0); g = veil;
     try {
-      const h = mine.filter(help); F3.k = .38; F3.sk = .55; h.forEach(draws); F3.k = .62; F3.sk = .8;
+      const h = mine.filter(help); F3.k = .38; F3.sk = .55; h.forEach(draws); F3.k = .85; F3.sk = .8;
       if (h.length) all(() => { veil.globalCompositeOperation = 'destination-in'; veil.fillStyle = '#0009'; veil.fillRect(0, 0, v.width, v.height); });
       Sh.forEach(s => s.mine && shots(s)); mine.forEach(f => help(f) || draws(f));
     } finally { g = g2; F3.k = F3.sk = 1; }
@@ -585,7 +585,7 @@ function draw(now) {
   const n = nearNpc(); if (n && mode === 'play') at(n.x, n.y, (cx, cy) => tx((TOUCH ? '공격' : keyName('A')) + ': 대화', n.x - cx, n.y - cy - 14, '#ff8', 8, 'center'));
   g.setTransform(HS, 0, 0, HS, 0, 0);
   if (st.fade > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, st.fade * 4)})`; g.fillRect(0, 0, VW, VH); }
-  if (st.flash > 0) { g.fillStyle = `rgba(255,250,230,${Math.min(fight ? .12 : .5, st.flash * 1.6)})`; g.fillRect(0, 0, VW, VH); }
+  if (st.flash > 0) { g.fillStyle = `rgba(255,250,230,${Math.min(fight ? .1 : .18, st.flash * .8)})`; g.fillRect(0, 0, VW, VH); }
   drawUlt(now); drawBanner(now);
   drawHud(S, now); drawAim(now);
   if (st.down > 0) tx(`${Math.ceil(st.down)}초 뒤 일어남`, VW / 2, VH / 2 - 26, '#ff9a9a', 12, 'center');
