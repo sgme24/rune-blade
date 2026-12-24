@@ -79,7 +79,7 @@ function horizon(T, X = 1) {
   hz = {by:ally, t:now, m:mapN}; if (!(halt > 0)) { haltAt = waveAt = now; haltX = 1; } halt = Math.max(halt, T); haltX = Math.max(haltX, X); return true;
 }
 const haltUp = (r, evo) => (1 + .1 * skMul(r)) * boostOf(15) * (evo ? 1.1 : 1);  // 시간정지: 쌓인 피해에 곱하는 배수
-const burstStar = (x, y, r, hot = '#ff9c4a') => { st.flash = .35; st.shake = .5; freeze = .1; sfx('boom'); pix('plasma', x, y - 6, {s:r / 70, t:1, c:hot}); for (let i = 0; i < 4; i++) ringFx(x, y, r * (1.1 - i * .22), i & 1 ? '#fff4dc' : hot, .6); };
+const burstStar = (x, y, r, hot = '#ff9c4a') => { st.flash = .35; freeze = .1; sfx('boom'); pix('plasma', x, y - 6, {s:r / 70, t:1, c:hot}); for (let i = 0; i < 4; i++) ringFx(x, y, r * (1.1 - i * .22), i & 1 ? '#fff4dc' : hot, .6); };
 
 const SUN = {
   rush(c) {  // 별똥별처럼 쏟아지는 주먹 + 마지막 한 방. 9·11·17번 패시브를 Lv10까지 찍을 때마다 효과가 하나씩 붙음
@@ -88,7 +88,7 @@ const SUN = {
     rush(c, n, gap, .27, .85, {v:.1});
     if (M(11)) { ringFx(P.x + Math.cos(a) * (d + 60), P.y + Math.sin(a) * (d + 60), 26, '#fff4dc', .3); rush(c, n, gap, .09, .7, {v:.1, from:1}); }  // 맞은편에서도 쏟아짐
     later(T + .04, () => { const q = near2(0), on = q && hyp(q.x - P.x, q.y - P.y) < 95 + q.r, x = on ? q.x : P.x + Math.cos(a) * 48, y = on ? q.y : P.y + Math.sin(a) * 48; flyFist(P.x - Math.cos(a) * 18, P.y - Math.sin(a) * 18, x, y, .08, 1.5, 30, 10);
-      later(.08, () => { st.shake = .2; sfx('boom'); pix('slam', x, y + 4, {s:.5, t:.8}); ringFx(x, y, 40, '#fff4dc', .35); area(x, y, 30, () => c.d(1.2), 2.2);
+      later(.08, () => { sfx('boom'); pix('slam', x, y + 4, {s:.5, t:.8}); ringFx(x, y, 40, '#fff4dc', .35); area(x, y, 30, () => c.d(1.2), 2.2);
         if (M(17)) { if (P.jb) { pix('implode', x, y - 6, {s:1, t:.5, c:B}); } else pix('fpillar', x, y + 6, {s:.7, t:.9}); boom2(x, y, 68, c.d(1.3), B, 1); if (P.jb) for (const e of foes(x, y, 68)) e.slow = Math.max(e.slow || 0, 2); } }); });
   },
   pull(c) {  // 중력에 걸린 졸개는 코앞까지 끌려옴
@@ -106,7 +106,7 @@ const SUN = {
   },
   clap(c, turn = 0, m = 5) {  // 양쪽에서 날아온 큰 주먹이 맞부딪침
     const [x, y] = aimSpot(45, 115), a = c.a + Math.PI / 2 + turn, X = Math.cos(a) * 74, Y = Math.sin(a) * 74; for (const s of [-1, 1]) flyFist(x + X * s, y + Y * s, x + X * s * .13, y + Y * s * .13, .28, 1.55, 18, 12);
-    const hot = myHot(); later(.28, () => { st.shake = .3; pix('slam', x, y + 4, {s:.6, t:1}); pix('plasma', x, y - 8, {s:.7, t:.6, c:hot}); ringFx(x, y, 48, '#fff4dc', .4);
+    const hot = myHot(); later(.28, () => { pix('slam', x, y + 4, {s:.6, t:1}); pix('plasma', x, y - 8, {s:.7, t:.6, c:hot}); ringFx(x, y, 48, '#fff4dc', .4);
       mathFx({x, y, t:.32, c:hot, dr:f => { const p = 1 - f.t / f.max, al = f.t / f.max; for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const r = (18 + i * 9) + 50 * p ** .6, m = c.a + (s > 0 ? 0 : Math.PI); ribbon(path(12, t => { const q = m + (t - .5) * (1.9 - i * .35); return [x + Math.cos(q) * r, y + Math.sin(q) * r, 8]; }), 8 - i * 2, i ? hot : '#ffe4b0', al, 1); } }});  // 양옆으로 밀려나는 초승달 충격파
       explode(x, y, 42, c.d(m)); }); return [x, y];
   },
@@ -132,7 +132,7 @@ const SUNJ = {
   corona(c) { stand(.55, .85, 0, c.a, 12); for (const k of [-1, 1]) later(k > 0 ? .2 : .02, () => { const a = c.a, w = 42, at = q => [P.x + Math.cos(a + k * q) * w, P.y + Math.sin(a + k * q) * w], x0 = P.x, y0 = P.y; mathFx({x:x0, y:y0, t:.28, c:'#ff7a30', dr:f => { const p = Math.min(1, (f.max - f.t) / .16), q = -1.5 + p * 2.1, l = Array.from({length:9}, (_, i) => { const z = q - i * .2 * p; return [x0 + Math.cos(a + k * z) * w, y0 + Math.sin(a + k * z) * w, 12]; }), al = Math.min(1, f.t * 9); l.reverse(); ribbon(l, 26, '#ff5a20', al); ribbon(l.map(([u, v, h]) => [x0 + (u - x0) * 1.12, y0 + (v - y0) * 1.12, h + 5]), 9, '#ffb050', al * .8); l.reverse(); starFist(l[0][0], l[0][1], 12, a + k * (q + 1.57), 1.15, al, '#ffb060'); }});
       later(.12, () => { const [x, y] = at(0); pix('fpillar', x, y + 5, {s:.45, t:.7}); sfx('boom'); for (const e of foes(P.x, P.y, 62)) { const q = Math.atan2(e.y - P.y, e.x - P.x) - a; if (Math.cos(q) > -.2 || hyp(e.x - P.x, e.y - P.y) < e.r + 8) { hit(e, c.d(2.8), Math.cos(a) * .6, Math.sin(a) * .6); burst(e.x, e.y - 8, '#ffb060', 5, 90); } } }); });
     if (c.evo) later(.48, () => { for (let i = 1; i < 5; i++) later(i * .05, () => pix('fpillar', P.x + Math.cos(c.a) * i * 32, P.y + Math.sin(c.a) * i * 32 + 5, {s:.5, t:.8})); beam(P.x, P.y, c.a, 165, 18, () => c.d(2.8), '#ff7a30'); }); },
-  barrage(c) { const n = c.evo ? 18 : 12; stand(.3 + n * .065, .95, '#ffd8a0', c.a, 16); rush(c, n, .065, .95, .95, {v:.1, hot:'#ffd8a0', hit:(x, y, i) => { if (i === n - 1) { st.shake = .2; pix('plasma', x, y - 6, {s:.7, t:.6, c:'#ffc070'}); ringFx(x, y, 40, '#fff4dc', .4); } }}); },
+  barrage(c) { const n = c.evo ? 18 : 12; stand(.3 + n * .065, .95, '#ffd8a0', c.a, 16); rush(c, n, .065, .95, .95, {v:.1, hot:'#ffd8a0', hit:(x, y, i) => { if (i === n - 1) { pix('plasma', x, y - 6, {s:.7, t:.6, c:'#ffc070'}); ringFx(x, y, 40, '#fff4dc', .4); } }}); },
   loop(c) { const R = c.evo ? 78 : 60; field(P.x, P.y, R, c.evo ? 14 : 10, .26, () => c.d(1), '#ff7a30', (f, now) => { const al = fd(f); for (let i = 0; i < 4; i++) { const q = now / 420 + i * TAU / 4; ribbon(path(16, t => [f.x + Math.cos(q + t * 1.35) * R, f.y + Math.sin(q + t * 1.35) * R, 3 + Math.sin(now / 90 + i + t * 9) * 2]), 9, i & 1 ? '#ff9030' : '#ff4a18', al * .9); }
     for (let i = 0; i < 7; i++) { const q = i * TAU / 7 + now / 900, v = (now / 700 + hs(i, 2, 2)) % 1, w = .3 + .1 * hs(i, 1, 1), H = 30 + 20 * hs(i, 7, 3), A = al * Math.sin(v * Math.PI); for (const [m, W, C] of [[1, 8, '#ff4a18'], [.72, 5, '#ffa040']]) ribbon(path(14, t => { const u = Math.min(1, v * 1.7) * t, z = q + (u - .5) * w * 2 * m; return [f.x + Math.cos(z) * R * .92, f.y + Math.sin(z) * R * .92, Math.sin(u * Math.PI) * H * m]; }), W, C, A); } },  // 자기장을 따라 솟았다 되돌아오는 불의 고리
     {mv:follow, kb:.3, tick:(f, k) => { sfx('swing'); const q = k * 2.4; burst(f.x + Math.cos(q) * R * .8, f.y + Math.sin(q) * R * .8, '#ff8a3a', 4, 90); }, end:f => { if (c.evo) boom2(f.x, f.y, R, c.d(1.5), '#ff7a30', 1.1); }}); },

@@ -37,6 +37,7 @@ function noise(dur, vol, freq) {
 }
 const SFX = {
   roll:() => { noise(.16, .12, 900); tone(320, 140, .14, 'triangle', .06); },
+  parry: () => { tone(1200, 2400, .12, 'triangle', .14); tone(1800, 3200, .16, 'triangle', .08, .05); noise(.05, .12, 5000); },
   swing: () => noise(.06, .15, 3000),
   shot:  () => tone(900, 450, .06, 'triangle', .1),
   hit:   () => tone(320, 90, .07, 'square', .1),

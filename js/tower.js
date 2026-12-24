@@ -22,7 +22,7 @@ function gazeBeam(e, a, wait, on, w = 0, L = 230, from = e) {
   mathFx({x, y, t:wait + on, c:e.scol, u:f => {
     if (e.hp <= 0) return f.t = 0; if (f.t > on) return;
     if (!f.go) { f.go = 1; sfx('boom'); }
-    if (segD(P.x, P.y, x, y, ...end(f)) < 9) zap(e.atk);
+    foeHit((X, Y) => segD(X, Y, x, y, ...end(f)) < 9, e.atk);
   }, dr:f => { const l = [[x, y], end(f)], p = 1 - (f.t - on) / wait; if (f.t > on) { line2(l, '#ff4040', 2 + p * 3, .3 + p * .5); return; } const q = Math.min(1, f.t * 6); line2(l, e.scol, 16, q * .7); line2(l, '#ffffff', 6, q); }});
 }
 Object.assign(PAT, {
@@ -59,7 +59,7 @@ function fillFloor(m) {  // 짝수 층은 신속·광폭, 5로 끝나는 층은 
 }
 function clearFloor(e) {
   for (let k = 0; k < 5; k++) later(k * .12, () => { FX.push({k:'boom', x:e.x + rnd(40) - 20, y:e.y - rnd(30), r:16, t:.35, max:.35}); sfx('boom'); });
-  st.shake = .5; freeze = .25;
+  freeze = .25;
   if (En.some(o => o.boss && !o.ghost && o.hp > 0)) return msg('하나 남았다!');
   En = En.filter(o => !o.sum);
   if (MAPS[P.map].job) return passExam();

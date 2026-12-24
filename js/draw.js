@@ -524,7 +524,6 @@ function draw(now) {
   st.cam += (want - st.cam) * .06; if (m.h * TS > WH) cy = Math.round(clamp(cy + st.cam, 0, m.h * TS - WH));
   view[0] = cx; view[1] = cy;
   const d3 = begin3(m, now), at = (x, y, f, flat) => d3 ? over3(x, y, f, flat) : f(cx, cy);
-  if (st.shake > 0) { cx += rnd(5) - 2; cy += rnd(5) - 2; }
   const ents = [];
   if (d3) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.setTransform(WS, 0, 0, WS, 0, 0); }
   else { g.drawImage(mapImg(m), -cx, -cy); for (let j = Math.max(0, cy / TS | 0); j <= (cy + WH) / TS + 2 && j < m.h; j++) for (let i = Math.max(0, (cx / TS | 0) - 1); i <= (cx + WW) / TS + 1 && i < m.w; i++) {
@@ -563,7 +562,8 @@ function draw(now) {
   } else { Sh.forEach(s => s.mine && shots(s)); mine.forEach(draws); }
   foeInk = 1; for (const f of FX) if (f.who === 'foe') draws(f); foeInk = 0;
   Sh.forEach(s => s.mine || shots(s));
-  for (const e of En) { if (e.eq) drawEq(e, now); if (e.el || e.corr > 0) drawEl(e); }
+  for (const e of En) { if (e.eq) drawEq(e, now); if (e.el || e.corr > 0) drawEl(e); drawFoe(e, now); }
+  if (st.edge > 0) line2(arc2(P.x, P.y + 4, 15, -1.5708, -1.5708 + 6.2832 * st.edge / PARRY.t), '#ffd040', 4, .95);  // 간파: 남은 시간
   if (m.dark && !d3) {  // 동굴: 주인공 주변만 밝게
     const gr = g.createRadialGradient(P.x - cx, P.y - cy, 24, P.x - cx, P.y - cy, 120);
     if (gr) { gr.addColorStop(0, '#00000000'); gr.addColorStop(1, '#000000e6'); g.fillStyle = gr; g.fillRect(0, 0, WW, WH); }

@@ -67,7 +67,7 @@ const CHEM = {
         n = .085; const l = foes(x, y, R), e = l[rnd(l.length)], i = j++ * 37 % 90, k = ['acid', 'base', 'metal'][j % 3]; f.hit[i] = a; if (!e) return;
         const [X, Y] = at(PTAB[i]), col = PTAB[i][3]; FX.push({k:'trail', x:X, y:Y - 20, x2:e.x, y2:e.y - 6, t:.2, max:.2}); burst(e.x, e.y - 8, col, 3, 80); hit(e, c.d(.55), 0, 0); dope(e, k, c);
       }
-      if (a >= T && !f.go) { f.go = 1; st.flash = .35; st.shake = .6; freeze = .1; sfx('boom'); pix('plasma', x, y - 6, {s:1.7, t:1.1, c:'#ffe080'}); for (const [i, q] of ['#ff6060', '#ffe060', '#60e080', '#60b0ff'].entries()) ringFx(x, y, R * (1.1 - i * .2), q, .6); area(x, y, R, () => c.d(7), .6); }
+      if (a >= T && !f.go) { f.go = 1; st.flash = .35; freeze = .1; sfx('boom'); pix('plasma', x, y - 6, {s:1.7, t:1.1, c:'#ffe080'}); for (const [i, q] of ['#ff6060', '#ffe060', '#60e080', '#60b0ff'].entries()) ringFx(x, y, R * (1.1 - i * .2), q, .6); area(x, y, R, () => c.d(7), .6); }
     }, dr:f => {
       const a = f.max - f.t, end = Math.min(1, f.t * 2.5), n = Math.min(90, a / .7 * 90); g.textAlign = 'center';
       for (let i = 0; i < n; i++) { const [s, , , col] = PTAB[i], [u, v] = at(PTAB[i]), h = f.hit[i], on = h && a - h < .35, [X, Y, k] = S2(u, v, on ? 14 : 0); tile2(u, v, W - 1.5, on || f.go ? '#ffffff' : col, (h && !on ? .25 : .75) * end); g.globalAlpha = end; g.font = fontFor(7); g.fillStyle = '#101018'; g.fillText(s, X, Y + 3); }

@@ -10,7 +10,7 @@ let slot = (() => { try { return clamp(localStorage.getItem('xion-slot') | 0, 0,
 const save = () => { SAVES[slot] = P; store(SLOTK[slot], JSON.stringify(guest() ? {...P, map:P.home, x:0, y:0} : P)); store('xion-slot', slot); };
 const titleSt = () => SAVES.some(d => d) ? {tc:slot, hc:0} : {pick:1, tc:0, hc:0};  // pick: 새 캐릭터의 직업 고르기
 st = titleSt();
-const newSt = () => ({fx:0, fy:1, walk:0, cd:0, ci:0, ciT:0, sw:0, inv:0, scd:Array(28).fill(0), awT:0, down:0, leeB:.15, jCd:0, jB:0, buff:0, guard:0, focus:0, swift:0, shield:0, shT:0, hits:0, hitT:0, shake:0, dark:0, flash:0, ult:null, cam:0, ax:0, ay:1, aimT:0, drag:null, fade:0, atk:0, roll:0, rollCd:0, fly:0, bots:[], rx:0, ry:0, after:0, rwCd:0, hist:[], histT:0, dust:0, punch:0, kick:[0, 0],
+const newSt = () => ({fx:0, fy:1, walk:0, cd:0, ci:0, ciT:0, sw:0, inv:0, scd:Array(28).fill(0), awT:0, down:0, leeB:.15, jCd:0, jB:0, buff:0, guard:0, focus:0, swift:0, shield:0, shT:0, hits:0, hitT:0, dark:0, flash:0, ult:null, cam:0, ax:0, ay:1, aimT:0, drag:null, fade:0, atk:0, roll:0, rollCd:0, fly:0, bots:[], rx:0, ry:0, after:0, edge:0, prCd:0, r0:[0, 0], rwCd:0, hist:[], histT:0, dust:0, punch:0, kick:[0, 0],
   pend:[], toast:null, banner:null, talk:null, mini:0, tab:0, cur:0, spawn:0});
 
 const tileAt = (x, y) => (MAPS[P.map].m[y / TS | 0] || '')[x / TS | 0];
@@ -135,13 +135,13 @@ function enterMap(id) {
     if (m.boss && !P.bosses[m.boss.k]) En.push(mkMon(m.boss.k, 1, m.boss.x * TS + 8, m.boss.y * TS + 8));
     const q = gearLack(); if (q >= .5) st.pend.push({t:.6, f:() => msg(`${SETS[m.need].n} 세트 권장! 주는 피해 -${Math.round(q * 20)}% 받는 피해 +${Math.round(q * 30)}%`)});
   }
-  const q = jobHard(m); if (q > 1) for (const e of En) if (e.boss) e.hp = e.mh = Math.round(e.hp * q);
+  const q = jobHard(m) * 1.15; for (const e of En) if (e.boss) { e.hp = e.mh = Math.round(e.hp * q); e.atk = Math.round(e.atk * 1.1); }  // 빈틈과 간파로 유리해진 만큼 단단하게
   netMap(m);
   save();
 }
 function mkMon(k, L, x, y) {
   const b = MON[k], f = 1 + .35 * (L - 1), hp = Math.round(b.hp * f);
-  return {...b, k, L, x, y, hp, mh:hp, atk:b.atk + L, xp:b.xp + L * 2, t:0, cd:0, slow:0, sc:2, pi:0, r:b.boss ? 7 * b.scale : 7, wt:0, wx:0, wy:0, rx:0, corr:0};
+  return {...b, k, L, x, y, hp, mh:hp, atk:b.atk + L, xp:b.xp + L * 2, t:0, cd:0, slow:0, open:0, oCd:3, acd:.5 + Math.random() * 2, brk:0, grd:0, sc:2, pi:0, r:b.boss ? 7 * b.scale : 7, wt:0, wx:0, wy:0, rx:0, corr:0};
 }
 function spawnMob() {
   const m = MAPS[P.map];

@@ -4,7 +4,7 @@
 // 친구 캐릭터는 용병처럼 P·st를 바꿔 끼워 그리고, 기술도 다시 실행해 이펙트만 보여 줌 (피해는 0. 진짜 피해는 그 친구 기기가 계산해 방장에게 보냄)
 // 모두 방장하고만 이어짐. 보스가 부른 졸개도 방장 것을 함께 봄 (nid: 보스 1~4, 졸개 100~)
 // 상대가 게임 코드를 고쳐서 들어올 수 있다고 봄: 받은 값은 전부 범위를 자르고, 보스의 공격력·경험치·보상은 각자 자기 게임의 값만 씀. 내 세이브를 바꾸는 메시지는 없음
-const NETV = 6, FAST = 8,  // FAST: 같이 싸우면 보스는 이만큼(초)은 버팀. 이보다 빨리 끝났다는 말은 믿지 않음
+const NETV = 7, FAST = 8,  // FAST: 같이 싸우면 보스는 이만큼(초)은 버팀. 이보다 빨리 끝났다는 말은 믿지 않음
   NETMAX = 4, DOWN = 12;
 let net = null, allies = [];  // net: {host, peer, code, conns:[{c, id, at, got}], on 전투 중, seq 전투 번호, low 보상만 조금}
 let invite = (() => { try { const c = new URLSearchParams(location.search).get('room'); return /^\d{6}$/.test(c) ? c : null; } catch (e) { return null; } })();
@@ -123,7 +123,7 @@ function guestGot(d) {
     if (!guest() || d.q !== net.seq) return;
     if (d.t === 'b') { En = En.filter(e => !e.nid || e.boss || d.l.some(l => l[0] === e.nid)); for (const [i, x, y, hp, seen, tx, ty, ack, k, L] of d.l) { let e = En.find(e => e.nid === i); if (!e) { if (!(e = netMob(i, k, L, inX(x), inY(y)))) continue; En.push(e); } e.nx = inX(x); e.ny = inY(y); e.tg = {x:inX(tx), y:inY(ty)}; if (seen) e.sn = 1; e.hp = e.last = clamp(num(hp) - Math.max(0, e.tot - num(ack)), 1, e.mh); } return; }
     const e = En.find(e => e.nid === d.i); if (!e) return;
-    if (d.t === 'p') { if (Object.hasOwn(PAT, d.n) && lim('p' + e.nid, 5, 1.6)) { e.tg = {x:inX(d.x), y:inY(d.y)}; st.pend.push({t:0, who:'foe', f:() => { if (e.hp > 0) PAT[d.n](e, !!d.r); }}); } return; }
+    if (d.t === 'p') { if (Object.hasOwn(PAT, d.n) && lim('p' + e.nid, 5, 1.6)) { e.tg = {x:inX(d.x), y:inY(d.y)}; st.pend.push({t:0, who:'foe', f:() => { if (e.hp > 0) foeCast(e, d.n, !!d.r, !!d.o && Object.hasOwn(BIG, d.n)); }}); } return; }
     e.nk = 1; e.hp = 0; netKill(e); return;
   }
   relay(d.id || 'host', d);
@@ -211,7 +211,7 @@ function netTick(dt) {  // 매 프레임 (창이 열려 있어도)
     else netAll({t:'d', q:net.seq, l:Object.fromEntries(B.map(e => [e.nid, Math.round(e.tot)]))});
   }
 }
-const netPat = (e, n, r) => { if (net && net.on && net.host && e.nid) { const T = foeT(e); netAll({t:'p', q:net.seq, i:e.nid, n, r:r ? 1 : 0, x:T.x, y:T.y}); } };
+const netPat = (e, n, r, o) => { if (net && net.on && net.host && e.nid) { const T = foeT(e); netAll({t:'p', q:net.seq, i:e.nid, n, r:r ? 1 : 0, o:o ? 1 : 0, x:T.x, y:T.y}); } };
 const netAct = (k, i, x = P.x, y = P.y) => { if (net && net.on && !ally) netAll({t:'e', k, i, x:Math.round(x), y:Math.round(y), a:+st.ax.toFixed(3), b:+st.ay.toFixed(3)}); };
 
 // ---------- 창 ----------

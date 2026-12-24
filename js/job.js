@@ -80,7 +80,7 @@ const CAT = S_('cat', ['b.....b..', 'bb...bb..', 'bbbbbbb..', 'bybbbyb..', 'bbbp
 const ghost = (x, y, fx, fy, a) => { const [X, Y, k] = S2(x, y); bare = 1; g.save(); g.globalAlpha = clamp(a, 0, 1); drawHero(X, Y, {k:heroKey(P), fx, fy, walk:1, s:k}); g.restore(); bare = 0; };
 const label = (s, x, y, h, c, a, sz = 9) => { const [X, Y] = S2(x, y, h); g.globalAlpha = clamp(a, 0, 1); tx(s, X, Y, c, sz, 'center'); g.globalAlpha = 1; };
 function finale(x, y, r, c, m, col) {  // 궁극기의 마지막 한 방
-  st.flash = .35; st.shake = .6; freeze = .1; sfx('boom'); pix('plasma', x, y - 6, {s:1.7, t:1.1, c:col}); for (let i = 0; i < 4; i++) ringFx(x, y, r * (1.1 - i * .2), i & 1 ? '#ffffff' : col, .6); area(x, y, r, () => c.d(m), .5);
+  st.flash = .35; freeze = .1; sfx('boom'); pix('plasma', x, y - 6, {s:1.7, t:1.1, c:col}); for (let i = 0; i < 4; i++) ringFx(x, y, r * (1.1 - i * .2), i & 1 ? '#ffffff' : col, .6); area(x, y, r, () => c.d(m), .5);
 }
 const JOBF = {
   taylor(c) {  // 0에서 편 sin x의 부분합: 항이 늘수록 진짜 곡선(흰 선)에 붙음
@@ -193,7 +193,7 @@ Object.assign(JOBF, {  // 1차 스킬
   contract(c) {  // 진행 방향의 공간이 접혀 먼 곳이 한 걸음이 됨
     const [x, y] = dash(48), a = Math.atan2(st.walk ? st.fy : st.ay, st.walk ? st.fx : st.ax), X = x + Math.cos(a) * 105, Y = y + Math.sin(a) * 105, all = f => { for (const e of En.slice()) if (e.hp > 0 && segD(e.x, e.y, x, y, X, Y) < 20 + e.r) f(e); };
     st.inv = Math.max(st.inv, .5); FX.push({k:'trail', x, y, x2:P.x, y2:P.y, t:.4, max:.4}); all(e => { cutFx(e, .8, '#80c0ff'); hit(e, c.d(6.5), 0, 0); e.slow = Math.max(e.slow, 1.5); });
-    const T = c.evo ? .55 : .1; if (c.evo) later(T, () => { sfx('boom'); st.shake = .2; for (let i = 1; i < 5; i++) pix('plasma', x + (X - x) * i / 5, y + (Y - y) * i / 5 - 6, {s:.5, t:.6, c:'#80c0ff'}); all(e => hit(e, c.d(4.4), Math.cos(a), Math.sin(a))); });
+    const T = c.evo ? .55 : .1; if (c.evo) later(T, () => { sfx('boom'); for (let i = 1; i < 5; i++) pix('plasma', x + (X - x) * i / 5, y + (Y - y) * i / 5 - 6, {s:.5, t:.6, c:'#80c0ff'}); all(e => hit(e, c.d(4.4), Math.cos(a), Math.sin(a))); });
     mathFx({x:X, y:Y, t:T + .5, c:'#80c0ff', dr:f => { const t = f.max - f.t, al = Math.min(1, f.t * 3), q = t < T ? .35 : .35 + .65 * Math.min(1, (t - T) * 5), nx = -Math.sin(a), ny = Math.cos(a);  // 접혔던 눈금이 다시 펴짐
       for (let i = 0; i <= 10; i++) { const s = .5 + (i / 10 - .5) * q, u = x + (X - x) * s, v = y + (Y - y) * s; line2([[u - nx * 22, v - ny * 22, 3], [u + nx * 22, v + ny * 22, 3]], i % 5 ? '#60a0ff' : '#ffffff', i % 5 ? 2 : 3, al * .8); } for (const s of [-1, 1]) line2([[x + nx * 22 * s, y + ny * 22 * s, 3], [X + nx * 22 * s, Y + ny * 22 * s, 3]], '#ffb060', 2, al * .7); }});
   },

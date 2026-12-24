@@ -28,7 +28,7 @@ const guarded = e => e.hb === 'guard' && En.some(o => o.grd && o.hp > 0);
 function huntKill() {  // 졸개를 충분히 잡으면 나머지는 달아나고 우두머리가 나옴
   const h = st.hb, m = MAPS[P.map]; if (MON[h.k].rule !== 'hunt' || h.n >= HUNTN || ++h.n < HUNTN) return;
   for (const e of En) if (e.hp > 0) FX.push({k:'poof', x:e.x, y:e.y, t:.4, max:.4}); En = En.filter(e => e.hp <= 0);
-  st.shake = .4; sfx('boss'); later(.8, () => { huntBoss(m); pix('dark', 15 * TS + 8, 8 * TS + 12, {s:.8, t:1.3}); });
+  sfx('boss'); later(.8, () => { huntBoss(m); pix('dark', 15 * TS + 8, 8 * TS + 12, {s:.8, t:1.3}); });
 }
 function tickHunt(dt) {
   const h = st.hb; if (MON[h.k].rule !== 'timer') return;

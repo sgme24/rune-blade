@@ -46,7 +46,7 @@ const ARCHER = {
   sky(c) {  // 별을 이어 만든 큰 활이 빛의 화살 한 대를 쏨
     const {x, y} = P, T = 1.25, u = Math.cos(c.a), v = Math.sin(c.a); pix('column', x, y + 3, {s:.8, t:1.3, c:'#80ffc0'}); pix('stars', x + u * 60, y + v * 60 + 6, {s:1, t:1.7, c:'#a0ffc0'});
     for (let i = 0; i < 8; i++) later(.15 + i * .12, () => { const t = foes(P.x, P.y, 170); if (t.length) strike(t[i % t.length], c.d(1), '#a0ffb0', 'arrow'); });
-    later(T, () => { st.flash = .35; st.shake = .7; freeze = .1; sfx('boom'); pix('thrust', x, y - 8, {s:2, t:.5, rot:c.a, c:'#80ffd0'}); pix('mana', x, y + 6, {s:.9, t:1, c:'#80ffc0'}); beam(x, y, c.a, 330, 26, () => c.d(12), '#80ffc0'); for (let i = 1; i < 5; i++) ringFx(x + u * i * 60, y + v * i * 60, 44, '#c0ffe0', .5); });
+    later(T, () => { st.flash = .35; freeze = .1; sfx('boom'); pix('thrust', x, y - 8, {s:2, t:.5, rot:c.a, c:'#80ffd0'}); pix('mana', x, y + 6, {s:.9, t:1, c:'#80ffc0'}); beam(x, y, c.a, 330, 26, () => c.d(12), '#80ffc0'); for (let i = 1; i < 5; i++) ringFx(x + u * i * 60, y + v * i * 60, 44, '#c0ffe0', .5); });
     mathFx({x, y, t:T, c:'#80ffc0', dr:(f, now) => {
       const p = 1 - f.t / f.max, a = Math.min(1, p * 4), at = (l, w, h = 14) => [x + u * l - v * w, y + v * l + u * w, h], bow = Array.from({length:13}, (_, i) => { const w = i / 6 - 1; return at(34 - 46 * w * w, w * 78); }), pull = -18 - 40 * p;
       line2(bow, '#40ffa0', 7, a * .5); line2(bow, '#ffffff', 2, a); line2([bow[0], at(pull, 0), bow[12]], '#c0ffe0', 1.5, a); line2([at(pull, 0), at(60, 0)], '#ffffff', 3 + p * 4, a); line2([at(48, -9), at(62, 0), at(48, 9)], '#ffffff', 3, a);
@@ -63,7 +63,7 @@ const EVO = [
     ['불굴의 요새', 'HP 25% 회복, 둘레의 적을 날려 버림', c => { const S = stat(); P.hp = Math.min(S.mhp, P.hp + S.mhp * .25); float(P.x, P.y - 20, `+${S.mhp * .25 | 0}`, '#80ff90', 12); ringFx(P.x, P.y, 75, '#ffe080', .6); area(P.x, P.y, 65, () => c.d(1.5), 4); }],
     ['유성 강타', '떨어진 자리 둘레에 운석 6개', c => { for (let i = 0; i < 6; i++) later(.1 + i * .07, () => meteor(P.x + Math.cos(i * 1.047) * 36, P.y + Math.sin(i * 1.047) * 36, 26, c.d(.9))); }],
     ['종말의 지진', '더 넓은 네 번째 지진, 잠시 묶음', c => { const {x, y} = P; later(.85, () => { st.flash = .15; for (const r of [115, 90, 60]) ringFx(x, y, r, '#ff5020', .7); for (let k = 0; k < 14; k++) FX.push({k:'wave', x:x + Math.cos(k * .449) * 70, y:y + Math.sin(k * .449) * 70, fx:Math.cos(k * .449), fy:Math.sin(k * .449), n:3, t:.5, max:.5}); sfx('boom'); area(x, y, 112, () => c.d(2.5), 1); pin(foes(x, y, 112), 1.5); }); }],
-    ['신의 심판', '하늘을 덮는 마지막 큰 칼(7배)', c => later(1.75, () => { const {x, y} = P; st.flash = .5; st.shake = .9; for (let k = 0; k < 12; k++) FX.push({k:'pillar', x:x + Math.cos(k * .524) * 70, y:y + Math.sin(k * .524) * 70, c:'#ffe070', drop:'sword', t:.6, max:.6}); ringFx(x, y, 150, '#fff0a0', .8); explode(x, y, 125, c.d(7)); })],
+    ['신의 심판', '하늘을 덮는 마지막 큰 칼(7배)', c => later(1.75, () => { const {x, y} = P; st.flash = .5; for (let k = 0; k < 12; k++) FX.push({k:'pillar', x:x + Math.cos(k * .524) * 70, y:y + Math.sin(k * .524) * 70, c:'#ffe070', drop:'sword', t:.6, max:.6}); ringFx(x, y, 150, '#fff0a0', .8); explode(x, y, 125, c.d(7)); })],
   ],
   [
     ['쌍그림자 질주', '그림자가 같은 길을 되돌아가며 또 벰', c => { const X = P.x, Y = P.y; later(.25, () => { FX.push({k:'trail', x:X, y:Y, x2:c.x, y2:c.y, t:.4, max:.4}); for (const e of En.slice()) if (e.hp > 0 && segD(e.x, e.y, c.x, c.y, X, Y) < 16 + e.r) { cutFx(e, .75, '#ff80c0'); hit(e, c.d(1.9), 0, 0); } }); }],
@@ -71,7 +71,7 @@ const EVO = [
     ['암살자의 밤', '숨는 순간 그림자 다섯이 습격', c => { for (let i = 0; i < 5; i++) later(.1 + i * .1, () => { const t = foes(P.x, P.y, 140); if (!t.length) return; const e = t[i % t.length], a = i * 2.4; FX.push({k:'trail', x:e.x - Math.cos(a) * 28, y:e.y - 6 - Math.sin(a) * 28, x2:e.x + Math.cos(a) * 28, y2:e.y - 6 + Math.sin(a) * 28, up:6, t:.3, max:.3}); cutFx(e, .7); hit(e, c.d(1.3), 0, 0); }); }],
     ['백화난무', '마지막에 사방을 베는 일격(4배)', c => later(.62, () => { pix('cut', P.x, P.y - 8, {s:1.5, t:.6, c:'#ff80c0'}); pix('flurry', P.x, P.y - 8, {s:1.3, t:.7}); for (let i = 0; i < 6; i++) FX.push({k:'slash', x:P.x, y:P.y - 3, fx:Math.cos(i * 1.05), fy:Math.sin(i * 1.05), r:54, arc:.2, big:1, c:i & 1 ? '#ff80c0' : wcol(), t:.25, max:.25}); burst(P.x, P.y, '#ffa0d0', 24, 130); area(P.x, P.y, 60, () => c.d(4), 1); })],
     ['독안개', '터진 자리에 3초간 독안개', c => { const x = P.x + Math.cos(c.a) * 52, y = P.y + Math.sin(c.a) * 52; let n = .5; pix('acid', x, y + 6, {s:1, t:3.4}); mathFx({x, y, t:3.4, c:'#90e040', u:(f, dt) => { if ((n -= dt) <= 0) { n = .35; area(x, y, 52, () => c.d(.45), 0, e => { e.slow = 1; }); } }, dr:(f, now) => { for (let i = 0; i < 12; i++) dot2(x + Math.cos(i * 2.4 + now / 1500) * (12 + i * 3.4), y + Math.sin(i * 2.4 + now / 1500) * (12 + i * 3.4), 24, i & 1 ? '#70c030' : '#a060d0', Math.min(.5, f.t * .5)); }}); }],
-    ['만월의 암살', '화면의 모든 적을 동시에 벰(6배)', c => { const {x, y} = P; mathFx({x, y, t:1.9, c:'#c0a0ff', dr:f => { const [X, Y, k] = S2(P.x, P.y, 95), a = Math.min(1, (f.max - f.t) * 2, f.t * 3); glow(X, Y, 60 * k, '#a080ff', a); g.globalAlpha = a; disc(g, Math.round(X), Math.round(Y), Math.round(20 * k), '#f4f0ff'); g.globalAlpha = 1; }}); later(1.45, () => { st.flash = .3; st.shake = .6; sfx('crit'); pix('dark', P.x, P.y + 4, {s:1.1, t:1.6}); for (const e of foes(P.x, P.y, 170)) { cutFx(e, 1); FX.push({k:'trail', x:e.x - 36, y:e.y - 30, x2:e.x + 36, y2:e.y + 18, up:6, t:.4, max:.4}); hit(e, c.d(6), 0, 0); } }); }],
+    ['만월의 암살', '화면의 모든 적을 동시에 벰(6배)', c => { const {x, y} = P; mathFx({x, y, t:1.9, c:'#c0a0ff', dr:f => { const [X, Y, k] = S2(P.x, P.y, 95), a = Math.min(1, (f.max - f.t) * 2, f.t * 3); glow(X, Y, 60 * k, '#a080ff', a); g.globalAlpha = a; disc(g, Math.round(X), Math.round(Y), Math.round(20 * k), '#f4f0ff'); g.globalAlpha = 1; }}); later(1.45, () => { st.flash = .3; sfx('crit'); pix('dark', P.x, P.y + 4, {s:1.1, t:1.6}); for (const e of foes(P.x, P.y, 170)) { cutFx(e, 1); FX.push({k:'trail', x:e.x - 36, y:e.y - 30, x2:e.x + 36, y2:e.y + 18, up:6, t:.4, max:.4}); hit(e, c.d(6), 0, 0); } }); }],
   ],
   [
     ['세쌍둥이 운석', '작은 운석 두 개가 이어서 떨어짐', c => { for (const k of [-1, 1]) later(.2 + k * .06, () => meteor(c.x + Math.cos(c.a + k * .6) * 48, c.y + Math.sin(c.a + k * .6) * 48, 30, c.d(1.5))); }],
@@ -79,7 +79,7 @@ const EVO = [
     ['거울 보호막', '깨지거나 끝날 때 크게 폭발(5배)', c => { for (const f of FX) if (f.mir) f.t = 0; mathFx({mir:1, x:P.x, y:P.y, t:12.5, c:'#60b0ff', u:f => { f.x = P.x; f.y = P.y; if (st.shield <= 0) { f.t = 0; st.flash = .2; sfx('boom'); pix('mana', P.x, P.y + 6, {s:1.2, t:1.1, c:'#80c8ff'}); for (const r of [90, 65, 40]) ringFx(P.x, P.y, r, '#80c0ff', .6); area(P.x, P.y, 85, () => c.d(5), 2); } }, dr:(f, now) => { for (let i = 0; i < 6; i++) { const q = i * 1.047 + now / 700; dot2(f.x + Math.cos(q) * 22, f.y + Math.sin(q) * 22, 7, '#a0d8ff', .8); } }}); }],
     ['뇌신의 사슬', '끝나면 보이는 적마다 벼락', c => later(.5, () => { st.flash = .15; for (const e of foes(P.x, P.y, 160)) { FX.push({k:'bolt', x:e.x + rnd(30) - 15, y:e.y - 110, x2:e.x, y2:e.y - 4, c:'#ffffa0', t:.35, max:.35}); pix('strike', e.x, e.y + 2, {s:.6, t:.9}); hit(e, c.d(2.2), 0, 0); } })],
     ['절대영도', '마지막에 모두 얼려 터뜨림(4배)', c => later(3.1, () => { st.flash = .2; const {x, y} = P; pix('flake', x, y + 40, {s:1.9, t:1.5}); for (let k = 0; k < 16; k++) FX.push({k:'pillar', x:x + Math.cos(k * 2.4) * (12 + k * 5), y:y + Math.sin(k * 2.4) * (12 + k * 5), c:'#c0ecff', t:.5, max:.5}); ringFx(x, y, 115, '#e0f8ff', .6); area(x, y, 100, () => c.d(4), 0); pin(foes(x, y, 100), 2); })],
-    ['혜성 충돌', '마지막에 거대한 혜성(8배)', c => later(1.7, () => { const [x, y] = [P.x, P.y]; FX.push({k:'meteor', x, y, r:95, t:.6, max:.6}); for (let i = 0; i < 4; i++) FX.push({k:'meteor', x:x + rnd(50) - 25, y:y + rnd(40) - 20, r:40, t:.6, max:.6}); later(.6, () => { st.flash = .5; st.shake = .9; explode(x, y, 120, c.d(8)); pix('fpillar', x, y + 4, {s:1, t:1.8}); pix('mete', x, y + 6, {s:1.6, t:1.7}); ringFx(x, y, 160, '#ffb060', .8); }); })],
+    ['혜성 충돌', '마지막에 거대한 혜성(8배)', c => later(1.7, () => { const [x, y] = [P.x, P.y]; FX.push({k:'meteor', x, y, r:95, t:.6, max:.6}); for (let i = 0; i < 4; i++) FX.push({k:'meteor', x:x + rnd(50) - 25, y:y + rnd(40) - 20, r:40, t:.6, max:.6}); later(.6, () => { st.flash = .5; explode(x, y, 120, c.d(8)); pix('fpillar', x, y + 4, {s:1, t:1.8}); pix('mete', x, y + 6, {s:1.6, t:1.7}); ringFx(x, y, 160, '#ffb060', .8); }); })],
   ],
   [
     ['삼연 관통', '좌우로 두 줄기 더', c => { for (const k of [-1, 1]) later(.12, () => ARCHER.pierce({...c, d:m => c.d(m * .6)}, c.a + k * .17)); }],
@@ -95,7 +95,7 @@ const EVO = [
     ['폭발적 성장', '처음부터 절반 자란 채 시작', () => { st.expo += 5; ringFx(P.x, P.y, 50, '#c0fff0', .6); }],
     ['황금 나선', '거꾸로 감기는 나선이 겹침', c => later(.2, () => EULER.spiral({...c, dir:-1}))],
     ['특이점', '사라질 때 모은 것을 터뜨림(4배)', c => { const f = FX.findLast(f => f.G); later(3, () => { for (const r of [90, 60]) ringFx(f.x, f.y, r, '#40ffd0', .6); explode(f.x, f.y, 82, c.d(4)); pix('plasma', f.x, f.y - 6, {s:1.1, t:.9, c:'#40ffd0'}); }); }],
-    ['세상의 항등식', '= 0 뒤로 두 번 더 지워짐', c => { for (const i of [1, 2]) later(1.35 + i * .35, () => { st.shake = .5; st.flash = .2; pix('plasma', P.x, P.y - 6, {s:1.7, t:.9, c:'#40ffd0'}); for (let k = 0; k < 4; k++) ringFx(P.x, P.y, 160 - k * 30, k & 1 ? '#ffffff' : '#40e8d0', .6); area(P.x, P.y, 150, () => c.d(3.5), .5); float(P.x, P.y - 44, '0', '#80ffe0', 28); }); }],
+    ['세상의 항등식', '= 0 뒤로 두 번 더 지워짐', c => { for (const i of [1, 2]) later(1.35 + i * .35, () => { st.flash = .2; pix('plasma', P.x, P.y - 6, {s:1.7, t:.9, c:'#40ffd0'}); for (let k = 0; k < 4; k++) ringFx(P.x, P.y, 160 - k * 30, k & 1 ? '#ffffff' : '#40e8d0', .6); area(P.x, P.y, 150, () => c.d(3.5), .5); float(P.x, P.y - 44, '0', '#80ffe0', 28); }); }],
   ],
   [
     ['광전자 증폭', '빛알 다발이 한 번 더', c => later(.22, () => EINSTEIN.photo({...c, a:c.a + .06}))],
@@ -103,7 +103,7 @@ const EVO = [
     ['시간 정지', '2초간 주변이 멈춤 (보스 1초)', () => { const t = foes(P.x, P.y, 95); st.flash = .2; for (const r of [100, 70, 40]) ringFx(P.x, P.y, r, '#ffe0a0', .8); pin(t, 2); for (const e of t) if (e.boss) e.cast = Math.max(e.cast || 0, 1); }],
     ['연쇄 반응', '둘레에서 다섯 번 더 폭발', c => { const f = FX.findLast(f => f.k === 'math'); for (let i = 0; i < 5; i++) boomAt(c, .75 + i * .09, f.x + Math.cos(i * 1.257) * 34, f.y + Math.sin(i * 1.257) * 34, 34, 1.1); }],
     ['화이트홀', '닫힐 때 양쪽 입구가 터짐', c => { const {x, y} = P; for (const [X, Y] of [[c.x, c.y], [x, y]]) later(1.5, () => { ringFx(X, Y, 64, '#e0d0ff', .6); pix('mana', X, Y + 6, {s:.8, t:1, c:'#c0a0ff'}); explode(X, Y, 52, c.d(2.5)); }); }],
-    ['블랙홀 병합', '더 넓은 중력파가 두 번 더', c => { const f = FX.findLast(f => 'M' in f); for (const i of [1, 2]) later(2.7 + i * .35, () => { st.flash = .25; st.shake = .7; sfx('boom'); pix('plasma', f.x, f.y - 6, {s:1.9, t:.9, c:i & 1 ? '#ffb060' : '#80c0ff'}); for (let k = 0; k < 4; k++) ringFx(f.x, f.y, 215 - k * 35, k & 1 ? '#ffffff' : '#ffa050', .7); area(f.x, f.y, 210, () => c.d(3.5), .5); }); }],
+    ['블랙홀 병합', '더 넓은 중력파가 두 번 더', c => { const f = FX.findLast(f => 'M' in f); for (const i of [1, 2]) later(2.7 + i * .35, () => { st.flash = .25; sfx('boom'); pix('plasma', f.x, f.y - 6, {s:1.9, t:.9, c:i & 1 ? '#ffb060' : '#80c0ff'}); for (let k = 0; k < 4; k++) ringFx(f.x, f.y, 215 - k * 35, k & 1 ? '#ffffff' : '#ffa050', .7); area(f.x, f.y, 210, () => c.d(3.5), .5); }); }],
   ],
   [
     ['동력로 전개', '가슴에서 한 발 더, 로봇도 함께 쏨', c => { later(.18, () => ENGINEER.palm(c, .55)); const e = botFoe(); if (e) for (const b of st.bots) laser(b, e, c.d(.6), 5); }],
@@ -117,7 +117,7 @@ const EVO = [
         b.T += dt; if (e && b.T < .63) { p.x = e.x; p.y = e.y + e.r * .6; } b.x = p.x - b.fx * 28; b.y = p.y; f.x = p.x; f.y = p.y;  // 주먹이 표적에 닿는 자리에 섬
       }, dr() {}}); });
       later(3.2, () => { sfx('crit'); st.flash = .15; pix('thunder', p.x, p.y + 4, {s:.9, t:.8, c:'#ffa040'}); });  // 합체
-      later(3.6, () => { st.flash = .35; st.shake = .9; ringFx(p.x, p.y, 80, '#ffc070', .6); pix('slam', p.x, p.y + 4, {s:.85, t:1.3}); explode(p.x, p.y, 46, c.d(7)); });
+      later(3.6, () => { st.flash = .35; ringFx(p.x, p.y, 80, '#ffc070', .6); pix('slam', p.x, p.y + 4, {s:.85, t:1.3}); explode(p.x, p.y, 46, c.d(7)); });
       later(4.93, () => dust(6));
     }],
   ],
@@ -127,14 +127,14 @@ const EVO = [
     ['백금 촉매', '켜는 순간 둘레의 적이 모두 반응', c => { for (const e of foes(P.x, P.y, 110)) { e.el = null; e.rx = .6; REACT['acid-base'](e, c, 1); } }],
     ['테르밋', '남은 분말에 불이 붙어 폭발(3배)', c => { const x = P.x + Math.cos(c.a) * 46, y = P.y + Math.sin(c.a) * 46; later(.75, () => { pix('fpillar', x, y + 6, {s:.6, t:1.1}); explode(x, y, 48, c.d(3)); }); }],
     ['방탄 섬유', '끝날 때 사슬이 조여 터짐(4배)', c => { const [x, y] = aimSpot(60, 130); later(3.3, () => { pix('plasma', x, y - 6, {s:.9, t:.9, c:'#60ffd0'}); ringFx(x, y, 62, '#60ffd0', .5); area(x, y, 66, () => c.d(4), .4); }); }],
-    ['초우라늄 원소', '무거운 원소가 붕괴해 한 번 더(8배)', c => { const [x, y] = aimSpot(60, 130); for (let i = 0; i < 4; i++) later(3 + i * .15, () => ringFx(x, y, 30 + i * 16, '#80ff60', .4)); later(3.7, () => { st.flash = .3; st.shake = .4; sfx('boom'); pix('dark', x, y + 20, {s:.8, t:1.4}); pix('plasma', x, y - 6, {s:1.6, t:1, c:'#80ff60'}); area(x, y, 115, () => c.d(8), .5); }); }],
+    ['초우라늄 원소', '무거운 원소가 붕괴해 한 번 더(8배)', c => { const [x, y] = aimSpot(60, 130); for (let i = 0; i < 4; i++) later(3 + i * .15, () => ringFx(x, y, 30 + i * 16, '#80ff60', .4)); later(3.7, () => { st.flash = .3; sfx('boom'); pix('dark', x, y + 20, {s:.8, t:1.4}); pix('plasma', x, y - 6, {s:1.6, t:1, c:'#80ff60'}); area(x, y, 115, () => c.d(8), .5); }); }],
   ],
   [
-    ['무너지는 별', '마지막에 두 주먹을 함께 내려침(3배)', c => later(.95, () => { const x = P.x + Math.cos(c.a) * 34, y = P.y + Math.sin(c.a) * 34; for (const s of [-1, 1]) flyFist(x + s * 34, y - 14, x + s * 7, y, .16, 1.3, 74); later(.16, () => { st.shake = .25; pix('slam', x, y + 4, {s:.5, t:1}); explode(x, y, 44, c.d(3)); }); })],
+    ['무너지는 별', '마지막에 두 주먹을 함께 내려침(3배)', c => later(.95, () => { const x = P.x + Math.cos(c.a) * 34, y = P.y + Math.sin(c.a) * 34; for (const s of [-1, 1]) flyFist(x + s * 34, y - 14, x + s * 7, y, .16, 1.3, 74); later(.16, () => { pix('slam', x, y + 4, {s:.5, t:1}); explode(x, y, 44, c.d(3)); }); })],
     ['조석 파괴', '끌려온 자리에서 짓눌러 터뜨림(3배)', c => later(.55, () => { const x = P.x + Math.cos(c.a) * 26, y = P.y + Math.sin(c.a) * 26; ringFx(x, y, 56, myHot(), .5); pix('plasma', x, y - 6, {s:.8, t:.6, c:myHot()}); area(x, y, 52, () => c.d(3), 0); })],
     ['개기일식', '켜는 순간 둘레를 태움(4배)', c => { st.flash = .2; for (const r of [100, 76, 52]) ringFx(P.x, P.y, r, myHot(), .7); for (let i = 0; i < 6; i++) flare(P.x + Math.cos(i * 1.047) * 46, P.y + Math.sin(i * 1.047) * 46 + 5, .5); area(P.x, P.y, 95, () => c.d(4), 1); }],
     ['쌍성 충돌', '엇갈린 방향에서 한 쌍이 더', c => later(.34, () => SUN.clap(c, 1.57, 2.8))],
-    ['태양 폭풍', '바람이 그칠 때 크게 밀어냄(3배)', c => later(3.1, () => { st.shake = .3; pix('nova', P.x, P.y, {s:.9, t:.7, c:myHot()}); for (const r of [98, 70]) ringFx(P.x, P.y, r, myHot(), .6); area(P.x, P.y, 92, () => c.d(3), 3); })],
+    ['태양 폭풍', '바람이 그칠 때 크게 밀어냄(3배)', c => later(3.1, () => { pix('nova', P.x, P.y, {s:.9, t:.7, c:myHot()}); for (const r of [98, 70]) ringFx(P.x, P.y, r, myHot(), .6); area(P.x, P.y, 92, () => c.d(3), 3); })],
     ['별의 무덤', '무너진 자리가 한 번 더 폭발(8배)', c => { const [x, y] = aimSpot(50, 120); later(2.75, () => { burstStar(x, y, 122, P.jb && P.jt ? '#a080ff' : '#ff5a20'); area(x, y, 122, () => c.d(8), .6); }); }],
   ],
 ];

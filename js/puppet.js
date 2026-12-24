@@ -225,8 +225,8 @@ function mon3(e, now) {  // 몬스터·보스 한 마리. 그렸으면 true
     pu.pc = e.cast; pu.pcd = e.cd;
   }
   const mv = !fast ? 'idle' : pu?.C?.[L.move] ? L.move : pu?.C?.run && (L.own || v > 26) ? 'run' : pu?.C?.walk ? 'walk' : 'idle';
-  const got = pose3(e, L, {sc:W3.sc, x:e.x - (e.kx || 0) * back, y:e.y - (e.ky || 0) * back + 2, h:jump + (L.fly ? L.fly * (e.boss ? 1.4 : 1) + Math.sin(ph * 3) * 2 : 0) + Math.sin(al * Math.PI) * 14, a:still && pu ? pu.a : e.dash > 0 ? ang3(e.dvx, e.dvy) : ang3(dx, dy), turn:e.boss ? 7 : 12, s:S, mv, rate:mv === 'idle' ? 1 : clamp(v / (e.boss ? 45 : 30), .7, 2), one:pu?.one, now, wind,
-    hurt:e.t > 0 || wind && !still && !e.aura && (now / 70 | 0) % 2, al:(e.ghost || e.psi > 0) ? .45 : 1, tx:e.dash > 0 ? .22 : 0, sx:1 + hq * (e.boss ? .02 : .12), sy:1 - hq * (e.boss ? .03 : .16)});
+  const got = pose3(e, L, {sc:W3.sc, x:e.x - (e.kx || 0) * back, y:e.y - (e.ky || 0) * back + 2, h:jump + (L.fly ? L.fly * (e.boss ? 1.4 : 1) + Math.sin(ph * 3) * 2 : 0) + Math.sin(al * Math.PI) * 14, a:still && pu ? pu.a : !e.boss && e.fa != null && !(e.dash > 0) ? ang3(Math.cos(e.fa), Math.sin(e.fa)) : e.dash > 0 ? ang3(e.dvx, e.dvy) : ang3(dx, dy), turn:e.boss ? 7 : 12, s:S, mv, rate:mv === 'idle' ? 1 : clamp(v / (e.boss ? 45 : 30), .7, 2), one:pu?.one, now, wind,
+    hurt:e.t > 0 || wind && !still && !e.aura && (now / 70 | 0) % 2, al:(e.ghost || e.psi > 0) ? .45 : 1, tx:e.dash > 0 ? .22 : e.open > 0 ? .2 : 0, sx:1 + hq * (e.boss ? .02 : .12), sy:1 - hq * (e.boss ? .03 : .16)});
   return !!got;
 }
 function corpse3(f, now) {  // 쓰러지는 몸: 날아가며 넘어지고 땅으로 가라앉음

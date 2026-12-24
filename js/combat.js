@@ -44,7 +44,7 @@ function haltEnd() {  // 시간이 다시 흐름: 멈춘 동안 쌓인 피해(e.
   const n = mapN; waveAt = performance.now(); sfx('boom');
   for (const e of [...En]) {
     const d = Math.round((e.held || 0) * haltX); e.held = 0; if (!d || e.hp <= 0) continue;
-    e.hp -= d; e.hAt = waveAt; st.shake = .35; float(e.x, e.y - (e.boss ? 34 : 16), d, '#ffe070', e.boss ? 20 : 14); burst(e.x, e.y - 8, '#ffffff', 16, 130); ringFx(e.x, e.y, e.r + 26, '#ffffff', .45); pix('plasma', e.x, e.y - 6, {s:e.boss ? .9 : .5, t:.6, c:'#e0d0ff'});
+    e.hp -= d; e.hAt = waveAt; float(e.x, e.y - (e.boss ? 34 : 16), d, '#ffe070', e.boss ? 20 : 14); burst(e.x, e.y - 8, '#ffffff', 16, 130); ringFx(e.x, e.y, e.r + 26, '#ffffff', .45); pix('plasma', e.x, e.y - 6, {s:e.boss ? .9 : .5, t:.6, c:'#e0d0ff'});
     if (e.hp <= 0) { kill(e); if (mapN !== n) return; }
   }
 }
@@ -53,7 +53,7 @@ function hit(e, d, kx, ky) {
   if (e.hp <= 0 || ally && ally.net) return;  // 친구의 피해는 그 친구 기기가 계산
   if (e.ghost || e.psi > 0) { if (ally) return; e = observe(e); if (!e) return; }
   if (ally) d = Math.max(1, Math.round(d * MERC));
-  const S = stat(), crit = Math.random() < S.crit; d = Math.max(1, Math.round(d * (1 - .2 * gearLack()) * (guarded(e) ? .15 : 1) * (e.corr > 0 ? 1.2 : 1) * engMul(e) * jobMul(e) * (wide && !e.boss ? WIDE : 1)));
+  const S = stat(), crit = Math.random() < S.crit; d = Math.max(1, Math.round(d * (1 - .2 * gearLack()) * (guarded(e) ? .15 : 1) * (e.corr > 0 ? 1.2 : 1) * engMul(e) * jobMul(e) * (wide && !e.boss ? WIDE : 1) * (st.edge > 0 ? PARRY.x : 1) * (e.open > 0 ? OPEN.x : 1) * guardHit(e)));
   if (crit) d = Math.round(d * S.critD);
   if (S.six === 1 || S.six === 6) setDot(e, 3, Math.max(1, Math.round(S.atk * .2)), S.six === 1 ? '#b0f040' : '#ff9040');  // 중독 / 화상
   if (S.six === 2) e.slow = 2;
@@ -73,7 +73,7 @@ function hit(e, d, kx, ky) {
   st.tgt = e; st.tgtT = performance.now() + 4000;
   if (!(performance.now() - st.stopAt < 300)) { st.stopAt = performance.now(); if (e.boss) e.t = .06; freeze = Math.max(freeze, crit ? .06 : .03); }  // 히트스톱과 보스의 흰 번쩍임. 연타마다 하면 화면이 떨리고 보스가 안 보여 0.3초에 한 번만
   sfx(crit ? 'crit' : 'hit');
-  if (!e.boss) moveE(e, kx * (crit ? 9 : 5), ky * (crit ? 9 : 5));
+  if (!e.boss && !(e.cast > 0)) moveE(e, kx * (crit ? 9 : 5), ky * (crit ? 9 : 5));
   if (e.hp <= 0) kill(e);
 }
 // 쓰러지는 연출: 잡몹은 맞은 쪽으로 날아가고, 보스는 번쩍이며 주저앉음. 동전은 튀었다가 주인공에게 빨려 옴
@@ -104,7 +104,7 @@ function kill(e) {
   if (e.boss) {
     P.bosses[e.k] = 1; if (e.final) P.bossDead = 1;
     for (let k = 0; k < 5; k++) st.pend.push({t:k * .12, f:() => { FX.push({k:'boom', x:e.x + rnd(40) - 20, y:e.y - rnd(30), r:16, t:.35, max:.35}); sfx('boom'); }});
-    st.shake = .5; freeze = .25; En = En.filter(m => !m.sum);  // 우두머리가 쓰러지면 소환수도 흩어짐
+    freeze = .25; En = En.filter(m => !m.sum);  // 우두머리가 쓰러지면 소환수도 흩어짐
     const q = QUESTS[P.q]; msg(`${e.n} 격파!` + (e.next ? ' ' + e.next : q && q.mon === e.k ? ' 안내인에게 보고하자' : '')); if (e.hb) huntDone(e); save();
   }
 }
@@ -118,7 +118,7 @@ function hurtPlayer(a) {
   if (st.down > 0) return;
   let d = Math.max(1, Math.round((a - stat().def * .5) * (st.guard > 0 ? .6 : 1) * (isJob(0, 1) ? .85 : 1) * (stat().six === 10 ? .75 : 1) * (1 + .3 * gearLack()) * (1 + eng('cut') / 100)));
   if (st.shield > 0) { const b = Math.min(st.shield, d); st.shield -= b; d -= b; if (!d) { st.inv = .5; float(P.x, P.y - 14, '막음', '#80c0ff'); return; } }
-  P.hp -= d; st.inv = .7; st.shake = .15; st.punch = .6; st.hAt = performance.now(); float(P.x, P.y - 14, d, '#f44'); sfx('hurt'); freeze = Math.max(freeze, .05);
+  P.hp -= d; st.inv = .7; st.punch = .6; st.hAt = performance.now(); float(P.x, P.y - 14, d, '#f44'); sfx('hurt'); freeze = Math.max(freeze, .05);
   jobHurt(); if (P.hp <= 0 && !rewind() && !netDown()) {
     const tw = MAPS[P.map].tower; if (!tw) P.xp = Math.floor(P.xp * .8); const S = stat(); P.hp = S.mhp; P.mp = S.mmp;
     const nm = MAPS[P.map].nm, jb = MAPS[P.map].job; goHome(P.home); say('시스템', jb ? '전직 시험에 실패했다... (잃은 것은 없다. 전직관에게 말하면 다시 볼 수 있다)' : nm ? '악몽에서 깨어났다... (잃은 것은 없다. 이동술사에게 말하면 다시 도전할 수 있다)' : tw ? `심연의 탑 ${P.fl}층에서 쓰러졌다... (잃은 것은 없다. 이동술사에게 말하면 다시 도전할 수 있다)` : '쓰러지고 말았다... 가까운 거점에서 눈을 떴다. (경험치 일부 손실)');
@@ -130,7 +130,7 @@ function roll() {
   if (st.rollCd > 0 || st.down > 0) return;
   const dx = (keys.R ? 1 : 0) - (keys.L ? 1 : 0), dy = (keys.D ? 1 : 0) - (keys.U ? 1 : 0), L = hyp(dx, dy);
   [st.rx, st.ry] = L ? [dx / L, dy / L] : [st.fx, st.fy];
-  st.roll = ROLL.t; st.rollCd = ROLL.cd * (1 + eng('roll') / 100); st.after = 2 + ROLL.t; st.inv = Math.max(st.inv, ROLL.t + .03); st.sw = st.atk = st.aimT = 0; sfx('roll');
+  st.r0 = [P.x, P.y]; st.roll = ROLL.t; st.rollCd = ROLL.cd * (1 + eng('roll') / 100); st.after = 2 + ROLL.t; st.inv = Math.max(st.inv, ROLL.t + .03); st.sw = st.atk = st.aimT = 0; sfx('roll');
 }
 const gainMp = w => { if (w.on) return; w.on = 1; const m = stat().mmp; P.mp = Math.min(m, P.mp + m * .012 * (1 + eng('mpr') / 100)); };  // 평타가 맞으면 MP 회복 (한 번 휘두를 때 한 번만)
 function attack() {
@@ -164,7 +164,7 @@ const bshot = (e, a, v, d = .6) => Sh.push({x:e.x, y:e.y - 10, vx:Math.cos(a) * 
 const warn = (x, y, r, t, f) => { FX.push({k:'warn', x, y, r, t, max:t}); st.pend.push({t, f}); };  // 빨간 원 예고 → t초 뒤 발동
 function aoe(x, y, r, d) {
   FX.push({k:'boom', x, y, r, t:.35, max:.35}); sfx('boom');
-  if (hyp(P.x - x, P.y - y) < r + 4 && st.inv <= 0) hurtPlayer(d);
+  foeHit((X, Y) => hyp(X - x, Y - y) < r + 4, d);
 }
 const PAT = {
   ring:   (e, R) => { const n = R ? 16 : 10, o = Math.random(); for (let i = 0; i < n; i++) bshot(e, o + i * 6.283 / n, 70); },
@@ -202,7 +202,7 @@ const PAT = {
 };
 // true면 이번 프레임 이동을 보스가 직접 처리 (대기·점프·돌진·시전 중)
 function bossAI(e, d, dt, near = d) {  // d 노리는 사람까지, near 나까지의 거리
-  if (!e.seen) { if (guest() && e.nid ? !e.sn : d > 130) return true; e.seen = 1; e.sc = 1.2; st.banner = {s:e.n, t:2.4}; sfx('boss'); }
+  if (!e.seen) { if (guest() && e.nid ? !e.sn : d > 130) return true; e.seen = 1; e.sc = 1.2; if (!P.tip) { P.tip = 1; later(1.5, () => msg('공격이 닿는 순간 구르면 간파! 보스가 지쳐 멈추면 빈틈이다')); } st.banner = {s:e.n, t:2.4}; sfx('boss'); }
   if (e.psi > 0) { psiAI(e, dt); return true; }
   if (e.forms) { const f = Math.min(e.forms.length - 1, (1 - e.hp / e.mh) * e.forms.length | 0); if (f > (e.form | 0)) { morph(e, f); return true; } }
   if (e.jt > 0) {
@@ -213,13 +213,14 @@ function bossAI(e, d, dt, near = d) {  // d 노리는 사람까지, near 나까�
   }
   if (e.dash > 0) {
     e.dash -= dt; moveE(e, e.dvx * dt, e.dvy * dt);
-    if (near < e.r + 6 && e.cd <= 0 && st.inv <= 0) { e.cd = .6; hurtPlayer(e.atk); }
+    if (e.cd <= 0) { if (near < e.r + 6 && st.inv <= 0) e.cd = .6; foeHit((x, y) => hyp(x - e.x, y - e.y) < e.r + 6, e.atk); }
     return true;
   }
   if (e.cast > 0) { e.cast -= dt; return true; }  // 점프·돌진보다 뒤: 시간 정지가 예고와 실제 공격을 어긋나게 하지 않음
+  if (e.open > 0) return true;
   const rage = e.frenzy || e.hp < e.mh / 2;
   if (rage && !e.raged) { e.raged = 1; msg(e.rage ? `${e.n}: "${e.rage}"` : `${e.n}이(가) 분노했다!`); FX.push({k:'ring', x:e.x, y:e.y, r:70, c:'#ff4444', t:.6, max:.6}); sfx('boss'); }
   if (guest() && e.nid) return false;  // 기술은 방장이 고름
-  if ((e.sc -= dt) <= 0) { e.sc = (rage ? 1.15 : 1.8) * (e.quick || 1); const n = e.pats[e.pi++ % e.pats.length]; netPat(e, n, rage); PAT[n](e, rage); }
+  if ((e.sc -= dt) <= 0) { e.sc = (rage ? 1.15 : 1.8) * (e.quick || 1); const n = e.pats[e.pi++ % e.pats.length]; const o = e.oCd <= 0 && !!BIG[n]; if (o) e.oCd = OPEN.cd; netPat(e, n, rage, o); foeCast(e, n, rage, o); }
   return false;
 }

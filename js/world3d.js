@@ -371,12 +371,12 @@ function begin3(m, now) {  // 이 맵을 3D로 그릴 수 있으면 카메라를
   if (W3.c.width !== rw || W3.c.height !== rh) W3.r.setSize(rw, rh, false);
   W3.w = w / WS; W3.h = h / WS; W3.dist = W3.h / 2 / Math.tan(FOV * Math.PI / 360);
   const B = En.find(e => e.boss && hyp(e.x - P.x, e.y - P.y) < 150), far = B ? clamp(W3.zoom * (1 + ((B.eq ? 46 : 22) - W3.top) / W3.h), 1.2, B.eq ? 2.4 : 2) : 1, D = W3.dist * (W3.zoom += (far - W3.zoom) * .05) * (1 - .055 * st.punch);  // 보스 앞에서는 머리 끝(W3.top)이 화면에 들어올 때까지 물러남
-  const mid = (p, v, n, a) => n < v ? n / 2 : clamp(p, v / 2 - a, n - v / 2 + a), sk = () => st.shake > 0 ? rnd(5) - 2 : 0;
+  const mid = (p, v, n, a) => n < v ? n / 2 : clamp(p, v / 2 - a, n - v / 2 + a);
   // 카메라: 가는 쪽을 조금 앞서 보며 부드럽게 따라가고, 타격 순간 살짝 밀리며 당겨짐
   const dt = clamp((now - (W3.last || now)) / 1000, 0, .1), ease = v => W3.snap ? 1 : 1 - Math.exp(-dt * v), hold = st.aimT > 0; W3.last = now;
   W3.lx += ((hold ? st.ax * 9 : st.walk ? st.fx * 24 : 0) - W3.lx) * ease(3); W3.lz += ((hold ? st.ay * 6 : st.walk ? st.fy * 15 : 0) - W3.lz) * ease(3);
   const gx = mid(P.x + W3.lx, W3.w, m.w * TS, 24), gz = mid(P.y - 6 + st.cam + W3.lz, W3.h, m.h * TS, 20); W3.x += (gx - W3.x) * ease(9); W3.z += (gz - W3.z) * ease(9); W3.snap = 0;
-  st.punch *= Math.exp(-dt * 9); st.kick = st.kick.map(v => v * Math.exp(-dt * 12)); const X = W3.x + st.kick[0] + sk(), Z = W3.z + st.kick[1] + sk();
+  st.punch *= Math.exp(-dt * 9); st.kick = st.kick.map(v => v * Math.exp(-dt * 12)); const X = W3.x + st.kick[0], Z = W3.z + st.kick[1];
   cam.aspect = w / h; cam.updateProjectionMatrix(); cam.position.set(X, Math.sin(PITCH) * D, Z + Math.cos(PITCH) * D); cam.lookAt(X, 0, Z); cam.rotateZ(-W3.lx * .0007); cam.updateMatrixWorld();
   W3.top = B ? proj3(B.x, B.y, AT['b_' + B.k][3] * bossS(B) * STAND)[1] : 22;
   W3.sc.fog.near = D * (T3.near || 1.25); W3.sc.fog.far = D * 3;

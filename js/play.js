@@ -63,7 +63,7 @@ function leapBy(dx, dy, n) {  // 뛰어넘기: 벽과 물을 넘되 내려설 �
 }
 function tickSt(dt) {  // 재사용 대기·지속시간·예약된 동작
   const m = MAPS[P.map];
-  for (const k of ['cd','sw','inv','buff','guard','focus','swift','shT','hitT','shake','ciT','dark','flash','aimT','fade','atk','dust','roll','rollCd','fly','after','rwCd','awT','jCd','jB']) st[k] = Math.max(0, st[k] - dt);
+  for (const k of ['cd','sw','inv','buff','guard','focus','swift','shT','hitT','ciT','dark','flash','aimT','fade','atk','dust','roll','rollCd','fly','after','edge','prCd','rwCd','awT','jCd','jB']) st[k] = Math.max(0, st[k] - dt);
   st.scd = st.scd.map(v => Math.max(0, v - dt));
   if (st.hitT <= 0) st.hits = 0;
   if (st.shT <= 0) st.shield = 0;
@@ -116,7 +116,8 @@ function update(dt) {
         s.hs.push(e);
         by(s, () => { if (s.sw) gainMp(s.sw); if (s.boom) s.l = 0; else { hit(e, s.d, s.vx / 140, s.vy / 140); if (s.on) s.on(e); if (!s.pierce) s.l = 0; } });
       }
-    } else if (st.inv <= 0 && hyp(P.x - s.x, P.y - s.y) < 7) { s.l = 0; hurtPlayer(s.d); if (mapN !== n0) return; }
+    } else if (st.inv <= 0) { if (hyp(P.x - s.x, P.y - s.y) < 7) { s.l = 0; hurtPlayer(s.d); if (mapN !== n0) return; } }
+    else if (st.roll > 0 && (hyp(P.x - s.x, P.y - s.y) < 7 || hyp(st.r0[0] - s.x, st.r0[1] - s.y) < 8)) parry();
     if (s.l <= 0 && s.boom && !s.done) { s.done = 1; by(s, () => explode(s.x, s.y, s.boom, s.d)); }
   }
   Sh = Sh.filter(s => s.l > 0);
@@ -126,7 +127,7 @@ function update(dt) {
     e.t -= dt; if (halt > 0) continue;
     e.cd -= dt;
     const T = foeT(e), ex = T.x - e.x, ey = T.y - e.y, d = hyp(ex, ey) || 1, me = T === P ? d : hyp(P.x - e.x, P.y - e.y), sp = e.sp * (e.slow > 0 ? .55 : 1) * dt;
-    e.slow -= dt; e.serT -= dt; e.rx -= dt; e.corr -= dt; if (e.el && (e.el.t -= dt) <= 0) e.el = null;
+    e.slow -= dt; e.open -= dt; e.oCd -= dt; e.serT -= dt; e.rx -= dt; e.corr -= dt; if (e.el && (e.el.t -= dt) <= 0) e.el = null;
     if (e.dot && e.hp > 0) {
       e.dot.t -= dt;
       if ((e.dot.n -= dt) <= 0) { e.dot.n = .5; e.hp -= e.dot.d; float(e.x + 8, e.y - 4, `${e.dot.d}`, e.dot.c, 8); if (e.hp <= 0) { kill(e); continue; } }
@@ -134,12 +135,13 @@ function update(dt) {
     }
     if (!e.boss && d < 70 && !e.ag) { e.ag = 1; e.agAt = performance.now(); } else if (d > 120) e.ag = 0;  // 알아챔
     if (e.boss) { const busy = owned('foe', () => bossAI(e, d, dt, me)); if (mapN !== n0) return; if (busy) { if (e.nid && guest()) netPos(e, dt); continue; } }
+    else { const busy = owned('foe', () => mobAI(e, T, d, dt)); if (mapN !== n0) return; if (busy) continue; }
     if (e.nid && guest()) netPos(e, dt); else if (d < (e.boss ? 120 : 70)) moveE(e, ex / d * sp, ey / d * sp);
     else {
       if ((e.wt -= dt) <= 0) { e.wt = 1 + Math.random() * 2; const a = Math.random() * 7, go = Math.random() < .6; e.wx = go ? Math.cos(a) : 0; e.wy = go ? Math.sin(a) : 0; }
       moveE(e, e.wx * sp * .4, e.wy * sp * .4);
     }
-    if (me < e.r + 6 && e.cd <= 0 && st.inv <= 0) { e.cd = .9; hurtPlayer(e.atk * (e.boss ? .65 : 1)); if (mapN !== n0) return; }  // 보스는 예고 있는 기술이 진짜, 스친 건 약하게
+    if (me < e.r + 6 && e.cd <= 0 && st.inv <= 0) { e.cd = .9; hurtPlayer(e.atk * (e.boss ? .65 : e.act && !e.sum ? .75 : 1)); if (mapN !== n0) return; }  // 보스는 예고 있는 기술이 진짜, 스친 건 약하게
   }
   En = En.filter(e => e.hp > 0);
   if (m.mobs && !(st.hb && En.some(e => e.hb)) && !(st.hb && st.hb.n >= HUNTN) && (st.spawn -= dt) <= 0) { st.spawn = 2; if (En.length < m.mobs.n) spawnMob(); }

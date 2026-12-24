@@ -7,7 +7,7 @@ const line2 = (pts, c, w, a = 1) => { if (F3.on) return lines3(pts, c, w, a); g.
 const dot2 = (x, y, r, c, a = 1) => { const [X, Y, k] = S2(x, y); glow(X, Y, r * k, c, a); };
 const arc2 = (x, y, r, a0, a1, n = 36) => Array.from({length:n + 1}, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; });
 const mathFx = o => FX.push({k:'math', max:o.t, ...o});
-const zap = d => { if (st.inv <= 0) hurtPlayer(Math.round(d)); };
+const zap = d => foeHit(() => true, d);
 const eq = (e, s) => { e.eq = {s, t:performance.now()}; };
 function drawEq(e, now) {  // 보스 머리 위 칠판
   if (!e.eq || now - e.eq.t > 2600) return;
@@ -146,7 +146,7 @@ const EULER = {
     mathFx({x:P.x, y:P.y, t:1.9, c:'#fff0a0', u:(f, dt) => {
       const a = f.max - f.t; f.x = P.x; f.y = P.y;
       if (a < T) { if ((n -= dt) <= 0) { n = .135; area(P.x, P.y, R, () => c.d(1.1), 0); } }
-      else if (!f.go) { f.go = 1; st.flash = .35; st.shake = .6; freeze = .1; sfx('boom'); pix('plasma', P.x, P.y - 6, {s:1.5, t:1, c:'#ffd860'}); for (let i = 0; i < 6; i++) ringFx(P.x, P.y, R * (1.2 - i * .16), i & 1 ? '#ffffff' : '#ffd860', .6); area(P.x, P.y, R + 12, () => c.d(8), .5); float(P.x, P.y - 44, '= 0', '#ffffff', 28); }
+      else if (!f.go) { f.go = 1; st.flash = .35; freeze = .1; sfx('boom'); pix('plasma', P.x, P.y - 6, {s:1.5, t:1, c:'#ffd860'}); for (let i = 0; i < 6; i++) ringFx(P.x, P.y, R * (1.2 - i * .16), i & 1 ? '#ffffff' : '#ffd860', .6); area(P.x, P.y, R + 12, () => c.d(8), .5); float(P.x, P.y - 44, '= 0', '#ffffff', 28); }
     }, dr:(f, now) => {
       const p = Math.min(1, (f.max - f.t) / T), th = -Math.PI * p, a = Math.min(1, f.t * 2.5); line2([[f.x - R, f.y], [f.x + R, f.y]], '#ffffff', 1, a * .6); line2([[f.x, f.y - R], [f.x, f.y + R]], '#ffffff', 1, a * .6); line2(arc2(f.x, f.y, R, 0, 6.283, 60), '#40e8d0', 2, a * .5);
       line2(arc2(f.x, f.y, R, 0, th, 40), '#ffd860', 9, a * .6); line2(arc2(f.x, f.y, R, 0, th, 40), '#ffffff', 3, a); const X = f.x + Math.cos(th) * R, Y = f.y + Math.sin(th) * R; line2([[f.x, f.y], [X, Y]], '#fff0a0', 3, a); dot2(X, Y, 26, '#ffffff', a);
@@ -206,7 +206,7 @@ const EINSTEIN = {
         if ((n -= dt) <= 0) { n = .3; area(x, y, R, () => c.d(1.2), 0); }
       } else {
         f.M = Math.max(0, 1 - (a - T) * 3);
-        if (!f.go) { f.go = 1; st.flash = .35; st.shake = .7; freeze = .1; sfx('boom'); pix('plasma', x, y - 6, {s:1.9, t:1.1, c:'#80c0ff'}); for (let i = 0; i < 4; i++) ringFx(x, y, R * (1.15 - i * .22), i & 1 ? '#ffffff' : '#80c0ff', .7); area(x, y, R + 15, () => c.d(7), .6); }
+        if (!f.go) { f.go = 1; st.flash = .35; freeze = .1; sfx('boom'); pix('plasma', x, y - 6, {s:1.9, t:1.1, c:'#80c0ff'}); for (let i = 0; i < 4; i++) ringFx(x, y, R * (1.15 - i * .22), i & 1 ? '#ffffff' : '#80c0ff', .7); area(x, y, R + 15, () => c.d(7), .6); }
       }
     }, dr:(f, now) => {
       const a = f.max - f.t, al = Math.min(1, a * 3, f.t * 2), wave = a > T ? (a - T) * 260 : -99;

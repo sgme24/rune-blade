@@ -45,8 +45,8 @@ QUESTS.push({n:'탑의 끝', mon:'ab9', need:1, d:'심연의 탑 50층에 있는
 
 // ---------- 새 보스 기술 ----------
 function morph(e, f) {  // 체력이 줄면 다음 모습으로 변신하며 기술이 바뀜
-  e.form = f; e.pats = e.forms[f]; e.pi = 0; e.jt = e.dash = 0; e.cast = 1.6; e.sc = .5; Sh = Sh.filter(s => s.mine);
-  st.banner = {s:e.fn[f], t:2.4}; st.flash = .3; st.shake = .5; sfx('boss');
+  e.form = f; e.pats = e.forms[f]; e.pi = 0; e.jt = e.dash = e.open = 0; e.cast = 1.6; e.sc = .5; Sh = Sh.filter(s => s.mine);
+  st.banner = {s:e.fn[f], t:2.4}; st.flash = .3; sfx('boss');
   for (const r of [120, 80, 45]) FX.push({k:'ring', x:e.x, y:e.y, r, c:e.scol, t:.7, max:.7});
 }
 const push2 = (x, y) => { if (st.roll > 0 || linkAt(P.x + x, P.y + y)) return; if (free(P.x + x, P.y, 4)) P.x += x; if (free(P.x, P.y + y, 4)) P.y += y; };
