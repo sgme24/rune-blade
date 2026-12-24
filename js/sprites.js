@@ -35,6 +35,7 @@ function blit(rows, pal, x, y, flip = false, s = 1, sy = 1) {
   g.drawImage(c, Math.round(x) - s, Math.round(y) - s, c.width * s, Math.round(c.height * s * sy));
 }
 function disc(c, cx, cy, r, col) {
+  if (c === penF) return c.ball(cx, cy, r, col);
   c.fillStyle = col;
   for (let dy = -r; dy <= r; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy) + .3); c.fillRect(cx - w, cy + dy, w * 2 + 1, 1); }
 }
@@ -42,7 +43,7 @@ function disc(c, cx, cy, r, col) {
 const GLOW = new Map();
 let bare = 0;  // 1이면 그림자·빛 없이 몸만 그림 (주인공 윤곽선용)
 function glow(x, y, r, c, a = 1, sy = 1) {
-  if (bare) return;
+  if (bare) return; if (g === penF) return glowF(x, y, r, c, a);
   let k = GLOW.get(c);
   if (!k) {
     k = document.createElement('canvas'); k.width = k.height = 64; const q = k.getContext('2d'), gr = q.createRadialGradient(32, 32, 0, 32, 32, 32);

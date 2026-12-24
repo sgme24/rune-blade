@@ -543,10 +543,10 @@ function draw(now) {
   if (merc) ents.push({x:merc.P.x, y:merc.P.y, f:(cx, cy) => drawMerc(cx, cy, now)});
   if (st.dark > 0 && !d3) { g.fillStyle = `rgba(4,2,20,${Math.min(.62, st.dark * 1.5)})`; g.fillRect(0, 0, WW, WH); }  // 궁극기: 세상이 어두워짐
   if (!d3 && grayK(now)) { g.save(); g.globalCompositeOperation = 'saturation'; g.globalAlpha = grayK(now); g.fillStyle = '#808080'; g.fillRect(0, 0, WW, WH); g.restore(); }
-  const fight = bossOn(), draws = f => f.k === 'math' ? by(f, () => f.dr(f, now)) : at(f.x, f.y, (cx, cy) => f.k === 'circle' ? drawCircle(f, cx, cy) : drawFx(f, cx, cy), FLAT3[f.k]), shots = s => at(s.x, s.y, (cx, cy) => by(s, () => drawShot(s, cx, cy)));
-  if (!fight) for (const f of FX) if (f.k === 'circle') at(f.x, f.y, (cx, cy) => drawCircle(f, cx, cy));
+  const fight = bossOn(), old = f => f.k === 'math' ? by(f, () => f.dr(f, now)) : at(f.x, f.y, (cx, cy) => f.k === 'circle' ? drawCircle(f, cx, cy) : drawFx(f, cx, cy), FLAT3[f.k]), draws = f => d3 ? fx3(f, now, old) : old(f);
+  const shots = s => { if (!d3) return at(s.x, s.y, (cx, cy) => by(s, () => drawShot(s, cx, cy))); F3.foe = s.mine ? 0 : 1; F3.base = g; g = penF; penF.t = [1, 0, 0, 1, 0, 0]; penF.globalAlpha = 1; F3.on = 1; try { by(s, () => shot3d(s, now)); } finally { g = F3.base; F3.on = 0; } };  // 3D 맵에서는 효과와 탄도 입체로
+  if (!fight) for (const f of FX) if (f.k === 'circle') draws(f);
   ents.sort((a, b) => a.y - b.y).forEach(e => d3 ? stand3(e.x, e.y, e.f) : e.f(cx, cy));
-  if (d3) end3(mode === 'play' && (fight || halt > 0 || st.hitT > 0 || air()));
   // 순서: 내 효과 → 보스의 예고·공격·탄 → 주인공. 보스전에서는 내 효과를 따로 모아 옅게 얹어 보스와 예고가 묻히지 않게 함
   stars(pals).forEach(draws);  // 별은 효과가 아니라 동료라 보스전에서도 옅게 하지 않음
   const mine = FX.filter(f => f.who !== 'foe' && (fight || f.k !== 'circle')), help = f => f.by || f.who === 'bot';
@@ -555,10 +555,10 @@ function draw(now) {
     if (v.width !== c.width || v.height !== c.height) { v.width = c.width; v.height = c.height; } else all(() => veil.clearRect(0, 0, v.width, v.height));
     veil.setTransform(WS, 0, 0, WS, 0, 0); g = veil;
     try {
-      const h = mine.filter(help); h.forEach(draws);
+      const h = mine.filter(help); F3.k = .38; F3.sk = .55; h.forEach(draws); F3.k = .62; F3.sk = .8;
       if (h.length) all(() => { veil.globalCompositeOperation = 'destination-in'; veil.fillStyle = '#0009'; veil.fillRect(0, 0, v.width, v.height); });
       Sh.forEach(s => s.mine && shots(s)); mine.forEach(f => help(f) || draws(f));
-    } finally { g = g2; }
+    } finally { g = g2; F3.k = F3.sk = 1; }
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = .5; g.drawImage(v, 0, 0); g.restore();
   } else { Sh.forEach(s => s.mine && shots(s)); mine.forEach(draws); }
   foeInk = 1; for (const f of FX) if (f.who === 'foe') draws(f); foeInk = 0;
@@ -568,6 +568,7 @@ function draw(now) {
     const gr = g.createRadialGradient(P.x - cx, P.y - cy, 24, P.x - cx, P.y - cy, 120);
     if (gr) { gr.addColorStop(0, '#00000000'); gr.addColorStop(1, '#000000e6'); g.fillStyle = gr; g.fillRect(0, 0, WW, WH); }
   }
+  if (d3) end3(mode === 'play' && (fight || halt > 0 || st.hitT > 0 || air()));
   if (d3) motes3(now);
   else if (m.part) for (let k = 0; k < 40; k++) {  // 눈송이·불티·반딧불
     const sp = 1 + k % 3, x = ((k * 53 + now / 40 * (k % 2 ? 1 : -.5) * sp) % WW + WW) % WW, y = ((k * 37 + now / 25 * sp * m.part[2]) % WH + WH) % WH;

@@ -1,9 +1,9 @@
 'use strict';
 // ---------- 수식대로 움직이는 기술: 미친 과학자·코일 로봇(보스)과 오일러·아인슈타인(직업) ----------
 // FX에 u(f, dt)가 있으면 매 프레임 계산하고, dr(f, now)가 있으면 그 함수로 그림 (판정과 그림이 같은 식을 씀)
-const S2 = (x, y, h = 0) => W3.on ? proj3(x, y, h) : [x - view[0], y - view[1] - h, 1];
-const tile2 = (x, y, s, c, a) => { const [X, Y, k] = S2(x, y), w = s * k, h = w * (W3.on ? Math.sin(PITCH) : 1); g.globalAlpha = clamp(a, 0, 1); g.fillStyle = c; g.fillRect(X - w / 2, Y - h / 2, w, h); g.globalAlpha = 1; };
-const line2 = (pts, c, w, a = 1) => { g.save(); g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, y, h], i) => { const q = S2(x, y, h); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); if (foeInk) { g.globalAlpha = clamp(a, 0, 1) * .55; g.strokeStyle = '#12000c'; g.lineWidth = w + 3; g.stroke(); } g.globalCompositeOperation = 'lighter'; g.globalAlpha = clamp(a, 0, 1); g.strokeStyle = c; g.lineWidth = w; g.stroke(); g.restore(); };
+const S2 = (x, y, h = 0) => W3.on ? s2at(x, y, h) : [x - view[0], y - view[1] - h, 1];
+const tile2 = (x, y, s, c, a) => { if (F3.on) return tiles3(x, y, s, c, a); const [X, Y, k] = S2(x, y), w = s * k, h = w * (W3.on ? Math.sin(PITCH) : 1); g.globalAlpha = clamp(a, 0, 1); g.fillStyle = c; g.fillRect(X - w / 2, Y - h / 2, w, h); g.globalAlpha = 1; };
+const line2 = (pts, c, w, a = 1) => { if (F3.on) return lines3(pts, c, w, a); g.save(); g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, y, h], i) => { const q = S2(x, y, h); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); if (foeInk) { g.globalAlpha = clamp(a, 0, 1) * .55; g.strokeStyle = '#12000c'; g.lineWidth = w + 3; g.stroke(); } g.globalCompositeOperation = 'lighter'; g.globalAlpha = clamp(a, 0, 1); g.strokeStyle = c; g.lineWidth = w; g.stroke(); g.restore(); };
 const dot2 = (x, y, r, c, a = 1) => { const [X, Y, k] = S2(x, y); glow(X, Y, r * k, c, a); };
 const arc2 = (x, y, r, a0, a1, n = 36) => Array.from({length:n + 1}, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; });
 const mathFx = o => FX.push({k:'math', max:o.t, ...o});
@@ -215,6 +215,7 @@ const EINSTEIN = {
       line2(arc2(x, y, R, 0, 6.283, 60), '#80c0ff', 2, al * .6);
       if (f.M <= 0) return;
       for (let i = 0; i < 20; i++) { const r = 20 + (R - 30) * (1 - (now / 1300 + i * .37) % 1), q = i * 2.4 + 240 / (r + 12) + now / 900, [X, Y, h] = bend(Math.cos(q) * r, Math.sin(q) * r), [u, v, k] = S2(X, Y, h + 6); glow(u, v, 4 * k, i & 1 ? '#ffd080' : '#80c0ff', al); }  // 떨어지는 빛
+      if (F3.on) return hole3(x, y, 58, 21 * f.M, 1, now, '#ff9040');
       const [X, Y, k] = S2(x, y, 58), r = 21 * f.M * k, disk = (p, q) => { for (const [m, w, col] of [[2.5, 6, '#ff6020'], [2.1, 5, '#ffa040'], [1.7, 3, '#fff0c0']]) { g.strokeStyle = col; g.lineWidth = w * f.M; g.beginPath(); g.ellipse(X, Y, r * m, r * m * .3, -.2, p, q); g.stroke(); } };
       glow(X, Y, r * 4, '#ff8030', .8 * f.M); g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .75; disk(Math.PI, 6.283); g.restore();
       g.fillStyle = '#000'; g.beginPath(); g.ellipse(X, Y, r, r, 0, 0, 6.283); g.fill();

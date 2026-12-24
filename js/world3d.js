@@ -387,7 +387,7 @@ function begin3(m, now) {  // 이 맵을 3D로 그릴 수 있으면 카메라를
   FOOT3.value.set(P.x, P.y + 4); CLOUD3.value = T3.cloud;
   let lit = null, lv = 0; for (const f of FX) { const v = (LIGHT3[f.k] || 0) * f.t / f.max * (f.k === 'spark' && !f.crit ? .35 : 1); if (v > lv) { lv = v; lit = f; } }  // 가장 밝은 효과 하나가 주변을 실제로 비춤
   W3.flash.intensity = lv; if (lit) { W3.flash.color.set((lit.c || '#ff9a40').slice(0, 7)); W3.flash.position.set(lit.x2 ?? lit.x, 26, (lit.y2 ?? lit.y) + 10); }
-  W3.ord = 0; for (const b of W3.batch.values()) b.n = 0;
+  W3.ord = 0; for (const b of W3.batch.values()) b.n = 0; fxBegin3();
   return true;
 }
 const LIGHT3 = {math:2.2, boom:6, pillar:5, bolt:6, meteor:4, slash:1.6, spark:2.2, ring:2.5, trail:3, circle:2};
@@ -401,7 +401,7 @@ function stand3(x, y, f) { pen3.x = x; pen3.y = y; pen3.n = 0; g = pen3; try { f
 const FLAT3 = {warn:1, slash:1, ring:1, wave:1, trail:1, bolt:1};  // 땅에 눕는 효과는 시점만큼 납작하게
 function over3(x, y, f, flat) { const [X, Y, s] = proj3(x, y); g.save(); g.translate(X, Y); g.scale(s, s * (flat ? Math.sin(PITCH) : 1)); f(x, y); g.restore(); }
 function end3(cut) {  // cut: 주인공만 따로 찍어 둘지
-  sweep3();
+  sweep3(); fxEnd3();
   for (const b of W3.batch.values()) { b.o.visible = b.n > 0; b.o.geometry.setDrawRange(0, b.n * 6); if (b.n) b.p.needsUpdate = b.u.needsUpdate = b.c.needsUpdate = b.f.needsUpdate = true; }
   if (cut) { const n = 64 * WS; if (body.canvas.width !== n) body.canvas.width = body.canvas.height = n; body.setTransform(1, 0, 0, 1, 0, 0); body.clearRect(0, 0, n, n); if (cut3(body, n)) W3.cut = tick3; }
   W3.r.render(W3.sc, W3.cam);

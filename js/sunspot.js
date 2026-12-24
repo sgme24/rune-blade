@@ -4,12 +4,12 @@ const scrA = (x, y, a) => { const p = S2(x, y), q = S2(x + Math.cos(a) * 10, y +
 const STAR = new Image(); STAR.src = STARPNG;  // 몸 4장(72x84) + 건틀릿(40x28), 세로로 불꽃·백열·보라
 const hotI = c => c[1] !== 'f' ? 2 : parseInt(c.slice(5, 7), 16) > 96 ? 1 : 0, myHot = () => P.jt && P.jb ? '#b890ff' : P.jt > 1 ? '#ffc070' : '#ff9c4a';
 function starFist(x, y, h, a, s = 1, al = 1, hot = '#ff9c4a', lit = .45) {  // 별의 건틀릿
-  if (al <= 0) return; const [X, Y, k] = S2(x, y, h), r = scrA(x, y, a), z = s * k * .85; if (lit) glow(X, Y, 24 * z, hot, al * lit);
+  if (al <= 0) return; if (F3.on) return fist3(x, y, h, a, s, al, hot, lit); const [X, Y, k] = S2(x, y, h), r = scrA(x, y, a), z = s * k * .85; if (lit) glow(X, Y, 24 * z, hot, al * lit);
   g.save(); g.globalAlpha = Math.min(1, al); g.imageSmoothingEnabled = false; g.translate(X, Y); g.rotate(r); g.scale(z, Math.cos(r) < 0 ? -z : z); g.drawImage(STAR, 288, hotI(hot) * 84, 40, 28, -20, -14, 40, 28); g.restore();
 }
 // 빛줄기: pts의 끝(머리)으로 갈수록 굵고 하얗게 달아오름. both면 가운데가 가장 굵음
 const ribbon = (pts, w, c, al = 1, both = 0) => {
-  if (al <= 0) return; const s = pts.map(p => S2(...p)), n = s.length - 1; g.save();
+  if (al <= 0) return; if (F3.on) return rib3(pts, w, c, al, both); const s = pts.map(p => S2(...p)), n = s.length - 1; g.save();
   for (const [from, v, col, a] of [[0, 1, c, .38], [both ? .12 : .3, .72, c, .7], [both ? .26 : .55, .38, '#fff6e4', .95]]) {
     const L = [], R = [], i0 = Math.floor(from * n), i1 = both ? n - i0 : n; if (i1 - i0 < 2) continue;
     for (let i = i0; i <= i1; i++) { const t = (i - i0) / (i1 - i0), q = both ? Math.sin(t * Math.PI) : t < .85 ? (t / .85) ** .8 : Math.sqrt(1 - ((t - .85) / .15) ** 2), A = s[Math.max(0, i - 1)], B = s[Math.min(n, i + 1)], l = hyp(B[0] - A[0], B[1] - A[1]) || 1, r = w * v * q * s[i][2] / 2, nx = -(B[1] - A[1]) / l * r, ny = (B[0] - A[0]) / l * r; L.push([s[i][0] + nx, s[i][1] + ny]); R.push([s[i][0] - nx, s[i][1] - ny]); }
@@ -22,7 +22,8 @@ const path = (n, f) => Array.from({length:n + 1}, (_, i) => f(i / n));
 const inflow = (x, y, r0, r1, n, w, c, al, o, h = 8, turn = 1.5, dir = 1) => { for (let i = 0; i < n; i++) { const sh = hs(i, 4, 9), z = o + i * TAU / n; ribbon(path(12, t => { const u = dir > 0 ? 1 - t : t, r = r0 + (r1 - r0) * (.7 + .3 * sh) * u, q = z + (dir > 0 ? t : -t) * turn; return [x + Math.cos(q) * r, y + Math.sin(q) * r, h + sh * 5]; }), w * (.6 + sh * .6), i % 3 === 1 ? '#ffd890' : c, al); } };
 const star4 = (x, y, h, r, c, al) => { const [X, Y, k] = S2(x, y, h); glow(X, Y, r * 1.6 * k, c, al); g.save(); g.globalAlpha = clamp(al, 0, 1); g.fillStyle = '#fff8ea'; g.beginPath(); for (let i = 0; i < 8; i++) { const q = i * Math.PI / 4, l = (i & 1 ? .16 : i & 2 ? 1 : .7) * r * k; g.lineTo(X + Math.cos(q) * l, Y + Math.sin(q) * l); } g.fill(); g.restore(); };  // 네 갈래로 반짝이는 자국
 function hole(x, y, h, r, al, now, hot = myHot()) {  // 블랙홀: 바닥에 누워 도는 빛 고리가 어둠을 감쌈. 뒤쪽 빛 → 어둠 → 앞쪽 빛 순서
-  if (al <= 0) return; const [X, Y, k] = S2(x, y, h), R = r * k * .8;
+  if (al <= 0) return; if (F3.on) { hole3(x, y, h, r * .8, al, now, hot); return inflow(x, y, r * .9, r * 2.6, 5, 4 * r / 14, hot, al * .8, now / 200, h, 2.2); }
+  const [X, Y, k] = S2(x, y, h), R = r * k * .8;
   const half = o => { for (const [m, w, c] of [[2.3, 4, hot], [1.75, 5, hot], [1.3, 3, '#ffe8d0']]) ribbon(path(14, t => { const q = o + t * Math.PI; return [x + Math.cos(q) * r * m, y + Math.sin(q) * r * m, h]; }), w * r / 14, c, al * (.75 + .25 * Math.sin(now / 90 + m * 5)), 1); };
   glow(X, Y, r * 3 * k, hot, al * .6); half(Math.PI);
   const d = g.createRadialGradient(X, Y, 0, X, Y, R * 1.35); d.addColorStop(0, '#05020c'); d.addColorStop(.62, '#05020c'); d.addColorStop(1, 'rgba(5,2,12,0)');
@@ -55,10 +56,12 @@ function myStar(now) {
 const stars = pals => [null, merc, ...pals].filter(a => a !== undefined && (a ? a.P : P).cls === 8 && !((a ? a.st : st).down > 0)).filter((a, i) => !i || a).map(by => ({k:'math', by, dr:(f, now) => myStar(now)}));
 const flyFist = (x0, y0, x1, y1, t, s, h0 = 26, h1 = 9, hot = myHot(), al = 1) => mathFx({x:x1, y:y1, t:t + .1, c:hot, dr:f => {  // 꼬리에서 주먹으로 갈수록 하얗게 달아오르는 궤적 + 잔상
   const p = Math.min(1, (f.max - f.t) / t) ** 1.6, a = Math.atan2(y1 - y0, x1 - x0), at = q => [x0 + (x1 - x0) * q, y0 + (y1 - y0) * q, h0 + (h1 - h0) * q], A = Math.min(1, f.t * 12) * al;
+  if (F3.on) { const T = path(6, t => at(Math.max(-.35, p - 1.1) * (1 - t) + p * t)).map(q => [q[0], q[2] + 1, q[1]]); for (const [v, c, z] of [[26, hot, .8], [11, '#fff0d0', 1]]) strip3(fb3('L'), T, t => v * s * t, fc3(c), al3(A * z, fc3(c)), 1, 0); } else {
   const [X0, Y0] = S2(...at(Math.max(-.35, p - 1.1))), [X1, Y1, k] = S2(...at(p)), L = hyp(X1 - X0, Y1 - Y0) || 1, w = 11 * s * k, nx = -(Y1 - Y0) / L * w, ny = (X1 - X0) / L * w;
   g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = A;
   for (const [v, c] of [[1, hot], [.45, '#fff0d0']]) { const q = g.createLinearGradient(X0, Y0, X1, Y1); q.addColorStop(0, c + '00'); q.addColorStop(.6, c + '90'); q.addColorStop(1, c + 'f0'); g.fillStyle = q; g.beginPath(); g.moveTo(X0, Y0); g.lineTo(X1 + nx * v, Y1 + ny * v); g.lineTo(X1 - nx * v, Y1 - ny * v); g.fill(); }
   g.restore();
+  }
   for (const [d, v] of [[.5, .15], [.32, .28], [.16, .45]]) if (p > d * .6) starFist(...at(p - d), a, s * (1 - d * .3), A * v, hot, 0);
   starFist(...at(p), a, s, A, hot);
 }});

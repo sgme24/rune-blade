@@ -3,6 +3,7 @@
 // 적마다 e.el = 묻은 시약, e.rx = 다음 반응까지 쉬는 시간, e.corr = 부식(받는 피해 +20%) 남은 시간
 const REAG = {acid:['H⁺', '#a0f040'], base:['OH⁻', '#50a8ff'], metal:['Al', '#ffc040']};
 function flaskAt(x, y, rot, c, s = 1) {  // 플라스크 한 병 (손에 든 것과 던진 것)
+  if (F3.on) { const A = F3.at; return flask3(A.x, A.y, A.h + 2, rot, c, s / A.k); }
   g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s);
   for (const [k, X, Y, w, h] of [['#1a1222', -5, -3, 10, 7], ['#1a1222', -3, -8, 6, 6], ['#e8f4ff', -4, -2, 8, 5], ['#e8f4ff', -2, -7, 4, 6], [c, -4, 0, 8, 3], [c, -3, -1, 6, 1], ['#ffffff', -3, -1, 1, 3]]) { g.fillStyle = k; g.fillRect(X, Y, w, h); }
   g.restore();
