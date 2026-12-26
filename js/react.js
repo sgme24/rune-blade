@@ -17,7 +17,7 @@ function foeHit(at, d) {
 const OPEN = {t:1.8, rage:1.4, x:1.35, cd:7};  // 길이, 분노했을 때 길이, 피해 배수, 다음 빈틈까지
 const BIG = {  // 빈틈이 생기는 기술: 다 끝날 때까지 걸리는 시간 [평소, 분노]
   charge:[1.05, 1.05], jump:[1, 1], line:[1.35, 1.35], cross:[1.35, 1.35], spiral:[1.15, 1.75], interf:[1.8, 3.6], heat:[1.4, 1.4],
-  lance:[1.2, 1.8], quake:[1, 2.4], pull:[2.4, 2.4], gaze:[3.6, 3.6], tents:[1.2, 1.2], beams:[1.9, 3.1], nova:[2.6, 2.6],
+  lance:[1.2, 1.8], quake:[1, 2.4], pull:[2.4, 2.4], gaze:[3.6, 3.6], tents:[1.2, 1.2], beams:[1.9, 3.1], nova:[2.6, 2.6], dial:[2.2, 3.1], gears:[2.4, 3.5],
 };
 function foeCast(e, n, R, o) {  // o: 이 기술 뒤에 빈틈이 생김 (방장이 정해 친구에게도 알림)
   PAT[n](e, R); if (!o) return;
@@ -32,7 +32,7 @@ const MOBA = {
   rush:{near:26, far:72, wait:.65, v:200, t:.38, rest:1, x:1.25}, slam:{near:0, far:30, wait:.8, r:22, rest:1, x:1.35}, guard:{near:0, far:36, wait:.6, v:170, t:.18, rest:1.2, x:1.2},
 };
 for (const [a, l] of Object.entries({
-  rush:'wolf swolf spider bat scorp sslime eye firebat shrike shark wstar', slam:'slime ice cslime magma golem exp griff nebula', guard:'skel mummy knight dknight bot angel mer shade',
+  rush:'wolf swolf spider bat scorp sslime eye firebat shrike shark wstar cdog', slam:'slime ice cslime magma golem exp griff nebula cdoll', guard:'skel mummy knight dknight bot angel mer shade cblade',
 })) for (const k of l.split(' ')) MON[k].act = a;
 const GUARD = 3, turn = (a, b, m) => a + clamp((b - a + 9.42478) % 6.283185 - 3.141593, -m, m);
 const shielded = e => e.act === 'guard' && !e.sum && !(e.brk > 0 || e.cast > 0 || e.dash > 0 || e.rest > 0);

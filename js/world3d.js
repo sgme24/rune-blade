@@ -13,8 +13,10 @@ const THEME3 = {
   castle:{stone:['#382c54', '#50407a', '#6c58a0'], fog:'#1e1430', sun:['#d0b4ff', 2.2], sky:['#a090e4', 1.7], gnd:'#48285c', small:'t_shardV', gr:0, hot:1, cloud:0.3, mote:['#c060ff', '#ff60a0', 5, 14, 1.8]},
   sky:   {stone:['#8490bc', '#b0bcdc', '#eef4ff'], fog:'#cfe4fa', sun:['#fff4d4', 3], sky:['#cfe4ff', 1.3], gnd:'#7c94a4', small:'t_puff', gr:.9, flower:1, hot:1, beam:1, cloud:.22, mote:['#ffffff', '#ffe9a0', 22, -4, 2]},
   sea:   {stone:['#1c4c68', '#34788c', '#70b8b8'], fog:'#125068', near:.9, sun:['#ecfaff', 2.5], sky:['#a0d4e8', 1.45], gnd:'#205068', small:'t_shell', gr:.1, beam:1, cloud:.42, mote:['#c0f8ff', '#80e0f0', 3, 20, 2.2]},
+  clock: {stone:['#7a5240', '#a8764e', '#e4b470'], top:[1.05, .68, .56], roof:1, fog:'#2c4a50', sun:['#ffe8c4', 3], sky:['#a8d4d8', 1.6], gnd:'#4c4a48', small:'t_cog', gr:0, hot:1, cloud:.2, mote:['#80f0d8', '#ffd890', 2, 6, 1.8]},
   star:  {stone:['#2c2c5c', '#4c4a8c', '#8c86d0'], fog:'#100e2a', sun:['#ffe8d8', 2.6], sky:['#a098e8', 1.6], gnd:'#38307c', small:'t_shardS', gr:0, hot:1, cloud:.2, mote:['#fff0b0', '#b0a0ff', 1, 5, 2]},
 };
+const look3 = m => m.look ? m.look3 ||= {...THEME3[m.th], ...m.look} : THEME3[m.th];  // 맵 하나만 빛이 다를 때 (어제의 거리)
 const LEAF3 = {t_pine:['#2c6136', '#38763a', '#4c9040'], t_round:['#3f7a34', '#549238', '#76ae46'], t_big:['#3f7a34', '#549238', '#76ae46'], t_snow:['#c2d2e6', '#e4edf8', '#ffffff'], t_snow2:['#5a8a48', '#dce8f4', '#ffffff'], t_gnarl:['#4c5a2a', '#63702f', '#84904a'], t_gild:['#b07820', '#e0ac38', '#ffe890'], t_blos:['#d080a0', '#f0b4cc', '#fff4f8']};
 const W3 = {on:false, zoom:1, top:22, x:0, z:0, lx:0, lz:0, snap:1, dead:typeof matchMedia !== 'function' || typeof THREE === 'undefined', map:null};
 const PITCH = .82, FOV = 28, STAND = 1 / Math.cos(PITCH);  // 내려다보는 각도(라디안). 세운 그림은 눌려 보이는 만큼 늘려 둠
@@ -116,6 +118,18 @@ function rockGeo(kind) {
     t_shardS:() => cluster(3, 1.5, 5, '#6040d0', '#fff0b0'),
     t_obel:() => { part(new THREE.BoxGeometry(17, 4, 17).translate(0, 2, 0), '#1c1c3c', '#5450a0', 6); part(new THREE.CylinderGeometry(3.4, 6.4, 42, 4).rotateY(.785).translate(0, 25, 0), '#181838', '#4c48a0', 46); part(new THREE.ConeGeometry(3.6, 7, 4).rotateY(.785).translate(0, 49.5, 0), '#ffe090', '#ffffff', 52, 1.4); for (let k = 0; k < 5; k++) part(new THREE.BoxGeometry(4, 1.4, .8).translate((k % 2) * 1.4 - .7, 12 + k * 6.5, 4.9 - k * .42), '#c0a0ff', '#fff0ff', 40, 1.6); },
     t_orb:() => { cyl(3, 6, 8, 4, '#26264c', '#6c68b0', 9, 7); part(new THREE.IcosahedronGeometry(9, 1).translate(0, 25, 0), '#4c30b0', '#ffb8e0', 34, 1.15); for (const [t, q] of [[.5, '#ffe0a0'], [-.9, '#a0c8ff']]) part(new THREE.TorusGeometry(15, .9, 5, 22).rotateX(1.57 + t).rotateZ(t * .6).translate(0, 25, 0), q, '#ffffff', 60, 1.3); },
+    // 태엽 도시: 반쯤 묻힌 톱니바퀴·증기관·시계 기둥·가로등·작은 톱니
+    t_gear:() => { const gear = (R, n, w, x, y, z, a, b, c, d) => { const M4 = g0 => g0.rotateY(b).translate(x, y, z), S = new THREE.Shape(); for (let i = 0; i < n * 4; i++) { const q = (i + .5) * 6.2832 / (n * 4) + a, u = i % 4 < 2 ? R : R * .82; S[i ? 'lineTo' : 'moveTo'](Math.cos(q) * u, Math.sin(q) * u); } for (let i = 0; i < 5; i++) { const H = new THREE.Path(), q = i * 1.2566 + a; for (let k = 0; k < 6; k++) H[k ? 'lineTo' : 'moveTo'](Math.cos(q) * R * .47 + Math.cos(k * 1.0472) * R * .18, Math.sin(q) * R * .47 + Math.sin(k * 1.0472) * R * .18); S.holes.push(H); } part(M4(new THREE.ExtrudeGeometry(S, {depth:w, bevelEnabled:false}).translate(0, 0, -w / 2)), c, d, y + R); part(M4(new THREE.CylinderGeometry(R * .2, R * .2, w * 2, 8).rotateX(1.5708)), '#6c4a30', '#ffe0a0', y + R); };
+      gear(15, 12, 4, 0, 9, 0, .1, .35, '#6a4428', '#e0a850'); gear(8, 9, 3, 11, 5, 7, .4, -.5, '#2c5c58', '#70c8b4'); },
+    t_pipe:() => { for (const [x, z, h, R] of [[-6, 0, 34, 3.4], [2, -3, 26, 3], [8, 2, 18, 2.6]]) { part(new THREE.CylinderGeometry(R, R, h, 8, 1, true).translate(x, h / 2, z), '#7a3c24', '#e08850', 36); for (const y of [5, h * .55, h - 1]) part(new THREE.CylinderGeometry(R + 1.2, R + 1.2, 2.4, 8).translate(x, y, z), '#8c6030', '#ffd078', 36); } part(new THREE.CylinderGeometry(2.2, 2.2, 15, 8).rotateZ(1.5708).translate(1, 12, 0), '#7a3c24', '#d07c48', 36); part(new THREE.TorusGeometry(4, 1, 4, 9).translate(-6, 20, 5), '#1c7c70', '#70f0d8', 26, 1.2); part(new THREE.SphereGeometry(3.6, 9, 6).translate(2, 27, -3), '#8c6030', '#ffe0a0', 32); },
+    t_clockp:() => { part(new THREE.BoxGeometry(12, 5, 12).translate(0, 2.5, 0), '#4c3430', '#9c7450', 8); part(new THREE.BoxGeometry(7, 26, 7).translate(0, 18, 0), '#5c3c30', '#a87048', 32); part(new THREE.BoxGeometry(3.4, 14, .8).translate(0, 19, 3.7), '#281c20', '#483430', 30); part(new THREE.CylinderGeometry(1.8, 1.8, .8, 10).rotateX(1.5708).translate(.8, 14, 4.2), '#e0a040', '#ffe8a0', 20, 1.3); part(new THREE.CylinderGeometry(8.6, 8.6, 6, 18).rotateX(1.5708).translate(0, 38, 0), '#7c5030', '#f0c060', 46); part(new THREE.CylinderGeometry(7, 7, 7, 18).rotateX(1.5708).translate(0, 38, 0), '#e8e0c8', '#ffffff', 44, 1.15); for (const [a, l] of [[.5, 5], [2.4, 3.6]]) part(new THREE.BoxGeometry(1.1, l, .6).translate(0, l / 2, 0).rotateZ(-a).translate(0, 38, 3.8), '#282028', '#282028', 44); part(new THREE.ConeGeometry(5, 6, 4).rotateY(.785).translate(0, 49, 0), '#1c6860', '#58c4b0', 52); },
+    t_lampp:() => { cyl(4.4, 5.4, 4, 2, '#3c3440', '#7c6c70', 5, 8); cyl(1.3, 1.9, 32, 19, '#40343c', '#8c7470', 36, 7); part(new THREE.BoxGeometry(17, 1.4, 1.4).translate(0, 32, 0), '#5c4c50', '#a08880', 36); for (const x of [-7.4, 7.4]) { part(new THREE.SphereGeometry(3.6, 9, 7).translate(x, 27, 0), '#ffc050', '#fff4c0', 31, 1.5); part(new THREE.ConeGeometry(4, 3, 8).translate(x, 31, 0), '#5c4c50', '#a08880', 36); } for (const [x, c] of [[-4, '#e05848'], [0, '#f0c040'], [4, '#40b8a0']]) part(new THREE.ConeGeometry(1.8, 4.4, 3).rotateX(3.1416).translate(x, 29, 0), c, c, 36, 1.2); },
+    ...Object.fromEntries([['t_roof', '#2a7c72', '#6cd0bc'], ['t_roof2', '#9c4c30', '#f0a068'], ['t_roof3', '#4c5c84', '#a0b8e0']].map(([k, lo, hi], n) => [k, () => {  // 집 지붕: 박공·굴뚝·불 켜진 창
+      part(new THREE.BoxGeometry(34, 9, 26).translate(0, 4, 0), '#8c6c50', '#ecd0a0', 10); part(new THREE.CylinderGeometry(17.5, 17.5, 40, 3, 1).rotateZ(1.5708).scale(1, .72, .98).translate(0, 14, 0), lo, hi, 27); part(new THREE.BoxGeometry(41, 1.8, 2.6).translate(0, 26, 0), '#c08c40', '#ffe090', 27);
+      part(new THREE.BoxGeometry(5, 13, 5).translate(n ? -11 : 10, 24, 5), '#7a5240', '#d09868', 32); part(new THREE.BoxGeometry(6.4, 2, 6.4).translate(n ? -11 : 10, 31, 5), '#5c4038', '#a8764e', 32); for (const x of [-10, 0, 10]) for (const z of [-13.2, 13.2]) part(new THREE.BoxGeometry(5, 5, .8).translate(x, 5, z), '#ffc860', '#fff0b0', 10, 1.4);
+      if (n === 1) { part(new THREE.CylinderGeometry(5, 5, 3, 14).rotateX(1.5708).translate(0, 17, 11), '#c08c40', '#ffe090', 22); part(new THREE.CylinderGeometry(3.8, 3.8, 3.6, 14).rotateX(1.5708).translate(0, 17, 11), '#fff4dc', '#ffffff', 22, 1.2); part(new THREE.BoxGeometry(.9, 3, .6).translate(0, 18.3, 13), '#282028', '#282028', 22); part(new THREE.BoxGeometry(2.4, .9, .6).translate(1, 17, 13), '#282028', '#282028', 22); }
+    }])),
+    t_cog:() => { for (const [x, z, R, c] of [[0, 0, 3.6, '#e0a850'], [5, 3, 2.2, '#70c8b4']]) { part(new THREE.CylinderGeometry(R, R, 1.6, 8).translate(x, 1, z), '#7c5030', c, 2); for (let k = 0; k < 8; k++) part(new THREE.BoxGeometry(R * .7, 1.4, R * .4).rotateY(k * .785).translate(x + Math.cos(k * .785) * R * 1.05, 1, z - Math.sin(k * .785) * R * 1.05), '#7c5030', c, 2); part(new THREE.CylinderGeometry(R * .35, R * .35, 2.2, 6).translate(x, 1.2, z), '#3c2c28', '#5c4438', 3); } },
     t_palm:() => { let x = 0; for (let k = 0; k < 7; k++) { x += k * .28; cyl(2.2 - k * .1, 3 - k * .12, 5.4, 2.6 + k * 5, k % 2 ? '#8c5434' : '#a4683c', k % 2 ? '#a4683c' : '#bc8048', 36, 7, x); }
       for (let k = 0; k < 9; k++) { const a = k * 6.283 / 9 + r() * .4, c = Math.cos(a), q = Math.sin(a), col = v => { const t = C(k % 3 ? '#4c9438' : '#86b43c'); return [t.r * v, t.g * v, t.b * v]; }; let px = x, py = 36, pz = 0, w = 1.4; for (const [d, h, ww, v] of [[7, 3, 4.4, 1.15], [7, -2, 4, 1], [6, -6.5, .4, .8]]) { const X = px + c * d, Y = py + h, Z = pz + q * d; for (const o of [-1, 1]) G.quad([[px, py, pz], [X, Y, Z], [X - q * ww * o, Y - 2, Z + c * ww * o], [px - q * w * o, py - (d === 7 && h === 3 ? 0 : 2), pz + c * w * o]], [c * .3, .9, q * .3], [[0, 0], [1, 0], [1, 1], [0, 1]], col(o > 0 ? v : v * .82)); px = X; py = Y; pz = Z; w = ww; } }
       for (const a of [1, 3, 5]) part(ico(2, x + Math.cos(a) * 3, 33.5, Math.sin(a) * 3, 1, .5), '#6c3c24', '#8c5434', 36); },
@@ -152,7 +166,7 @@ function init3() {
   W3.cam = new THREE.PerspectiveCamera(FOV, 1, 60, 2400); HERO3.value = new THREE.Vector4(); FOOT3.value = new THREE.Vector2(); W3.v = new THREE.Vector3(); W3.batch = new Map();
 }
 function build3(m) {
-  const T = THEME3[m.th], sc = new THREE.Scene(), W = m.w * TS, H = m.h * TS, at = (i, j) => (m.m[j] || '')[i], own = [], tx = (...a) => { const t = tex3(...a); own.push(t); return t; };
+  const T = look3(m), sc = new THREE.Scene(), W = m.w * TS, H = m.h * TS, at = (i, j) => (m.m[j] || '')[i], own = [], tx = (...a) => { const t = tex3(...a); own.push(t); return t; };
   const mesh = (geo, mat, cast, recv) => { const o = new THREE.Mesh(geo, mat); o.castShadow = cast; o.receiveShadow = recv; sc.add(o); own.push(geo, mat); return o; };
   sc.background = new THREE.Color(T.fog); sc.fog = new THREE.Fog(T.fog, 300, 900);
   W3.tone.style.background = 'radial-gradient(ellipse at 50% 45%,transparent 52%,#0a143088 125%)' + (T.beam ? ',linear-gradient(118deg,#ffe9a840,#ffe9a800 38%)' : '');
@@ -182,7 +196,7 @@ function build3(m) {
   const C = geo3(), K = geo3(), HC = 24, [r0, r1, r2] = T.stone;
   for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (at(i, j) === '#') {
     const x = i * TS, z = j * TS, X = x + TS, Z = z + TS, bump = (a, b) => HC + (hs(a, b, 6) * 5 | 0);
-    const Q = [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]]; C.quad(Q.map(([a, b]) => [a * TS, bump(a, b), b * TS]), up, Q.map(([a, b]) => uv(a * TS, b * TS)), [1.08, 1.08, 1.08]);
+    const Q = [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]]; C.quad(Q.map(([a, b]) => [a * TS, bump(a, b), b * TS]), up, Q.map(([a, b]) => uv(a * TS, b * TS)), T.top || [1.08, 1.08, 1.08]);
     for (const [di, dj, a, b, n] of [[0, 1, [x, Z], [X, Z], [0, 0, 1]], [0, -1, [X, z], [x, z], [0, 0, -1]], [1, 0, [X, Z], [X, z], [1, 0, 0]], [-1, 0, [x, z], [x, Z], [-1, 0, 0]]]) if (at(i + di, j + dj) !== '#') {
       const ha = bump(a[0] / TS, a[1] / TS), hb = bump(b[0] / TS, b[1] / TS), u0 = (di ? j : i) / 2;
       K.quad([[a[0] + n[0] * 3, 0, a[1] + n[2] * 3], [b[0] + n[0] * 3, 0, b[1] + n[2] * 3], [b[0], hb, b[1]], [a[0], ha, a[1]]], n, [[u0, 1], [u0 + .5, 1], [u0 + .5, 1 - hb / 32], [u0, 1 - ha / 32]], [[.8, .8, .8], [.8, .8, .8], [1.3, 1.3, 1.3], [1.3, 1.3, 1.3]]);
@@ -204,6 +218,9 @@ function build3(m) {
     const bush = !out && (at(i, j) === ',' && hs(i, j, 2) < .2 || at(i, j) === '~' && ![[0, 0], [1, 0], [0, 1], [1, 1]].some(([a, b]) => wet(i + a, j + b)));  // 물이 안 차는 좁은 물 칸은 막힌 곳이라 덤불로 표시
     if (!bush) if (out ? hs(i, j, 12) > .42 || m.links.some(l => Math.abs(l.y - j) < 2 && l.x % (m.w - 1) === 0 || Math.abs(l.x - i) < 2 && l.y % (m.h - 1) === 0) : at(i, j) !== 'T') continue;
     const k = bush ? T.small : treeAt(m, i, j), s = .8 + hs(i, j, 13) * .4; d.position.set(i * TS + 8 + (hs(i, j, 8) - .5) * 5, (out ? hill(i, j) : 0) - 1, j * TS + 9); d.rotation.y = k === 't_rack' || k === 't_board' ? (hs(i, j, 14) - .5) * .9 : hs(i, j, 14) * 6.283; d.scale.set(s, s * (.9 + hs(i, j, 15) * .25), s); d.updateMatrix(); (list[k] ||= []).push(d.matrix.clone());
+  }
+  if (T.roof) for (let j = 2; j < m.h - 2; j += 3) for (let i = 2 + (j / 3 | 0) % 2; i < m.w - 2; i += 3) {  // 벽 위에 지붕을 얹어 집들이 늘어선 도시로
+    if ([-1, 0, 1].some(a => [-1, 0, 1].some(b => at(i + a, j + b) !== '#'))) continue; const q = hs(i, j, 17), s = .88 + hs(i, j, 18) * .3; d.position.set(i * TS + 8, HC - 1, j * TS + 8); d.rotation.y = q < .5 ? 0 : 1.5708; d.scale.set(s, s, s); d.updateMatrix(); (list[q * 10 % 1 < .3 ? 't_roof3' : q * 10 % 1 < .65 ? 't_roof2' : 't_roof'] ||= []).push(d.matrix.clone());
   }
   Object.entries(list).forEach(([k, L], n) => {
     const leaf = k === 't_bush' ? T.bush : LEAF3[k], mt = leaf ? mat3({map:tx(leafTex(leaf, 5 + n)), alphaTest:.5, vertexColors:true}, {sway:.03, xray:1}) : mat3({map:noise3(), vertexColors:true, side:k === 't_palm' || k === 't_kelp' ? THREE.DoubleSide : THREE.FrontSide}, {sway:k === 't_palm' ? .035 : k === 't_kelp' ? .09 : 0, xray:1}), o = new THREE.InstancedMesh(tree3(k), mt, L.length); own.push(mt, o);
@@ -230,7 +247,7 @@ function build3(m) {
 const HOUSE3 = {  // 초가집·기와집: [지붕 어두운색, 중간, 밝은색, 용마루, 기둥, 벽]
   h_a:['#c2502c', '#e07038', '#f39a4a', '#ecd09a', '#c8622e', '#dcc088'], h_b:['#a82840', '#d23c48', '#ec7a40', '#ec7a40', '#c03444', '#ecd09a'],
 };
-const HOUSET = {snow:['#b4c8e0', '#e2ebf6', '#ffffff', '#f4f8ff', '#a85a38', '#dcc088'], lab:['#34505c', '#4c6c7a', '#7c9cac', '#a8c4d0', '#40586a', '#90b0bc'], sky:['#4870c0', '#6898e8', '#a0c8ff', '#ffe090', '#c8a050', '#f8f4ec'], sea:['#a83c60', '#d86080', '#ffa0a0', '#ffd8c0', '#30788c', '#a0d8d0'], star:['#282460', '#403c90', '#6c64c8', '#ffe0a0', '#50489c', '#8c84c8']};  // 테마마다 다른 지붕·벽 색
+const HOUSET = {snow:['#b4c8e0', '#e2ebf6', '#ffffff', '#f4f8ff', '#a85a38', '#dcc088'], lab:['#34505c', '#4c6c7a', '#7c9cac', '#a8c4d0', '#40586a', '#90b0bc'], sky:['#4870c0', '#6898e8', '#a0c8ff', '#ffe090', '#c8a050', '#f8f4ec'], sea:['#a83c60', '#d86080', '#ffa0a0', '#ffd8c0', '#30788c', '#a0d8d0'], star:['#282460', '#403c90', '#6c64c8', '#ffe0a0', '#50489c', '#8c84c8'], clock:['#1c6860', '#2c9084', '#58c4b0', '#ffd880', '#8a5a34', '#d8b888']};  // 테마마다 다른 지붕·벽 색
 function build3big(m, mesh, tx) {
   if (!m.big) return;
   const S = geo3(), box = (w, h, d, x, y, z, c) => put(new THREE.BoxGeometry(w, h, d), x, y, z, c);  // S: 단색 부품을 한 덩어리로
@@ -364,7 +381,7 @@ function begin3(m, now) {  // 이 맵을 3D로 그릴 수 있으면 카메라를
     if (!W3.r) init3();
     if (W3.map !== m) { for (const o of W3.own || []) o.dispose(); if (W3.sc) for (const b of W3.batch.values()) W3.sc.remove(b.o); W3.sun?.dispose(); build3(m); warm3(m); }
   } catch (e) { console.warn('3D를 쓸 수 없어 2D로 그립니다', e); hide3(); W3.dead = true; return false; }
-  const T3 = THEME3[m.th], c = g.canvas, w = c.width, h = c.height, cam = W3.cam;
+  const T3 = look3(m), c = g.canvas, w = c.width, h = c.height, cam = W3.cam;
   if (!W3.on) { W3.on = true; W3.c.style.display = W3.tone.style.display = 'block'; c.style.background = 'transparent'; c.style.position = 'relative'; }
   for (const {style:s} of [W3.c, W3.tone]) { s.left = c.offsetLeft + 'px'; s.top = c.offsetTop + 'px'; s.width = c.style.width; s.height = c.style.height; }
   const k = Math.min(1, Math.sqrt(2.2e6 / (w * h))), rw = Math.round(w * k), rh = Math.round(h * k);  // 화소가 많은 폰은 3D만 살짝 낮춰 그림
@@ -392,7 +409,7 @@ function begin3(m, now) {  // 이 맵을 3D로 그릴 수 있으면 카메라를
 }
 const LIGHT3 = {math:2.2, boom:6, pillar:5, bolt:6, meteor:4, slash:1.6, spark:2.2, ring:2.5, trail:3, circle:2};
 function motes3(now) {  // 나뭇잎·눈·모래·불티: 화면이 아니라 세계에 떠 있어 카메라가 움직이면 스쳐 지나감
-  const [a, b, vx, vy, sz] = THEME3[W3.map.th].mote, t = now / 1000, W = 460, H = 330, wrap = (v, n) => (v % n + n) % n;
+  const [a, b, vx, vy, sz] = look3(W3.map).mote, t = now / 1000, W = 460, H = 330, wrap = (v, n) => (v % n + n) % n;
   for (let k = 0; k < 46; k++) { const f = .6 + hs(k, 3, 1) * .8, x = wrap(hs(k, 1, 1) * W + t * vx * f + Math.sin(t * 1.3 + k) * 9 - W3.x, W) + W3.x - W / 2, z = wrap(hs(k, 2, 1) * H + t * 4 * f - W3.z, H) + W3.z - H / 2, y = wrap(hs(k, 4, 1) * 90 + t * vy * f, 90), [X, Y, s] = proj3(x, z, y), w = sz * s * (vx > 50 ? 5 : 1), e = Math.min(1, y / 12, (90 - y) / 12);
     g.globalAlpha = Math.max(0, e) * .85; g.fillStyle = k % 2 ? a : b; g.fillRect(X, Y, w * (vx > 50 || vy > 0 ? 1 : .5 + Math.abs(Math.sin(t * 3 + k)) * .8), sz * s * (vx > 50 ? .6 : 1)); }
   g.globalAlpha = 1;

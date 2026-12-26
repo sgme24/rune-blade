@@ -282,7 +282,7 @@ function drawHud(S, now) {
   tx(m.name, 5, 12, '#fff', 9); tx(`${P.gold - owed()} 골드`, nw + 5, 12, '#ffe066', 8);
   if (!st.mini) {  // 할 일: 이야기 → 어디로 → 지금 테마의 의뢰
     let y = 26; const L = (s, c) => { tx(s, 4, y, c, 8); y += 10; }, q = QUESTS[P.q], G = mode === 'play' && goal();
-    if (st.wv) L(`몰려오는 무리 ${st.wv.k}/${WAVES} · 남은 적 ${En.filter(e => e.wv).length}`, '#ffb060'); else if (q && !m.tower) { L(P.qa ? q.n + (q.need > 1 ? ` ${prog()}/${q.need}` : '') : P.q ? q.n : '촌장에게 말을 걸자', '#ff8'); if (G) L('▸ ' + G.s, '#ffd890'); }
+    if (st.wv) L(`몰려오는 무리 ${st.wv.k}/${WAVES} · 남은 적 ${En.filter(e => e.wv).length}`, '#ffb060'); else if (st.rc) L(`남은 시간 ${Math.ceil(st.rc.t)}초 · ${st.rc.q.item} ${st.rc.S.qn}/${st.rc.q.need}`, '#ffb060'); else if (q && !m.tower) { L(P.qa ? q.n + (q.need > 1 ? ` ${prog()}/${q.need}` : '') : P.q ? q.n : '촌장에게 말을 걸자', '#ff8'); if (G) L('▸ ' + G.s, '#ffd890'); }
     if (st.hb) L(huntS(), '#ffb060'); for (const s of sideOn()) if (s.th === m.th || s.t === 'tower' && m.tower && !m.nm) L(`의뢰 ${s.n} ${qGot(s, P.sd[s.id])}/${s.need}`, '#80e0c0');
   }
   if (TOUCH === 2) g.restore();
