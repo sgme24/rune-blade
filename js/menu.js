@@ -13,7 +13,7 @@ const GOLDB = '#e8951c', REDB = '#b04a34', GREENB = '#4f8f34', BROWNB = '#80604c
 const METAL = [['#f6faff', '#93a2ba', '#465368'], ['#ffdcae', '#c07a40', '#643218'], ['#fff6bc', '#e6aa2a', '#7c4e08'], ['#dccfff', '#7e6cc0', '#33285e']], GEARC = {};
 function gearArt(slot, cls, t) {
   const id = slot + (slot === 'weapon' ? cls : '') + t; if (GEARC[id]) return GEARC[id];
-  const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d'), T = t / 4 | 0, m = METAL[t % 4], C = SETS[t].c, col = [shade(C, 1.45), C, shade(C, .5)], wood = ['#c89058', '#8a5228', '#48260e'], OUT = '#24150f';
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d'), T = Math.min(2, t / 4 | 0), m = METAL[t % 4], C = SETS[t].c, col = [shade(C, 1.45), C, shade(C, .5)], wood = ['#c89058', '#8a5228', '#48260e'], OUT = '#24150f';
   c.scale(2, 2); c.lineJoin = c.lineCap = 'round';
   const F = (d, q, w = 2.6) => { const p = new Path2D(d), n = c.createLinearGradient(-20, -24, 24, 28); n.addColorStop(0, q[0]); n.addColorStop(.5, q[1]); n.addColorStop(1, q[2]); if (w) { c.strokeStyle = OUT; c.lineWidth = w * 2; c.stroke(p); } c.fillStyle = n; c.fill(p); };
   const S = (d, q, w) => { const p = new Path2D(d); c.strokeStyle = q; c.lineWidth = w; c.stroke(p); }, band = (d, q, w) => { S(d, OUT, w + 4.5); S(d, q[1], w); S(d, q[0], w * .3); };
@@ -175,5 +175,5 @@ function tabList(S, R) {  // 퀘스트·설정
   if (top > 0) mbtn('▲', 214, 30, 13, () => wheelMenu(-1), GOLDB, 12); if (top < L.length - LISTN) mbtn('▼', 199, 30, 13, () => wheelMenu(1), GOLDB, 12);
   head(R, set ? '도움말' : '자세히'); paper(R.x + 7, R.y + 23, R.w - 14, R.h - 30); const r = L[st.cur] || {s:''}, x = R.x + 13, w = R.w - 26; let y = inkWrap(r.s.trim(), x, R.y + 37, w, '#a0402c', 9, 3) + 3;
   y = inkWrap(set ? st.bind ? '새 키나 마우스 버튼을 누르세요. Esc는 취소.' : r.v ? '줄을 누르고 새 키를 누르세요.' : r.d || '' : r.d || '', x, y, w, INK, 8, 6) + 5;
-  const q = QUESTS[P.q]; if (!set && q && P.qa && r.s.startsWith(q.n)) { rbox(x, y - 4, w, 8, 4, '#5d4230'); const f = clamp(prog() / q.need, 0, 1); if (f > .05) rbox(x + 1, y - 3, (w - 2) * f, 6, 3, vgrad(y - 3, 6, '#ffd060', '#e88018')); ink(f >= 1 ? '보고하고 보상 받기' : `${prog()} / ${q.need}`, x + w / 2, y + 14, f >= 1 ? '#2c8a34' : INK, 8, 'center'); }
+  const q = !set && r.q, got = q && qGot(q, r.S || P); if (q && (r.S || P.qa)) { rbox(x, y - 4, w, 8, 4, '#5d4230'); const f = clamp(got / q.need, 0, 1); if (f > .05) rbox(x + 1, y - 3, (w - 2) * f, 6, 3, vgrad(y - 3, 6, '#ffd060', '#e88018')); ink(f >= 1 ? '보상 받으러 가기' : `${got} / ${q.need}`, x + w / 2, y + 14, f >= 1 ? '#2c8a34' : INK, 8, 'center'); }
 }

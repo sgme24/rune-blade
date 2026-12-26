@@ -15,10 +15,11 @@ const near1 = c => CLS[c].mode === 'melee';  // 붙어서 싸우는 직업
 const HAIR = ['남', '여'];  // 캐릭터 모습 (예전 세이브의 머리색 값은 '남'으로 취급)
 const SLOTS = ['weapon', 'helm', 'armor', 'boots', 'neck', 'ring'];
 const SLOTN = {weapon:'무기', helm:'투구', armor:'갑옷', boots:'신발', neck:'목걸이', ring:'반지'};
-// 레벨 구간마다 장비 한 벌 (0, 10, ... 110레벨). 등급과 능력치는 gear.js
+// 레벨 구간마다 장비 한 벌 (0, 10, ... 140레벨). 등급과 능력치는 gear.js
 const SETS = [
   {n:'숲지기', c:'#7fd858'}, {n:'독거미', c:'#c088f0'}, {n:'서리', c:'#90dcff'}, {n:'폭풍', c:'#ffd84a'}, {n:'망령', c:'#d0c0ff'}, {n:'고대', c:'#58e0c8'},
   {n:'화룡', c:'#ff8050'}, {n:'공명', c:'#50f0ff'}, {n:'심연', c:'#ff60d0'}, {n:'천공', c:'#ffe070'}, {n:'해왕', c:'#40f0d0'}, {n:'성운', c:'#b890ff'},
+  {n:'공허', c:'#7088ff'}, {n:'여명', c:'#ffb090'}, {n:'창세', c:'#f4f8ff'},
 ];
 // 연타하면 1→4타로 이어지는 기본 공격 (고정)
 const MOT = {
@@ -42,7 +43,7 @@ const MON = {
   skel:  {n:'해골병사',  c:'#eeeedd', hp:30,  atk:8,  sp:24, xp:16},
   scorp: {n:'사막 전갈', c:'#d0703a', hp:34,  atk:11, sp:30, xp:20},
   // 보스: pats = 번갈아 쓰는 패턴, HP 절반 이하에서 분노(패턴 가속·강화)
-  demon: {n:'마왕',  c:'#c0304a', hp:1, atk:1, sp:32, xp:2000, boss:1, fly:1, scale:3, final:1, next:'동쪽 문으로 나가면 이동술사가 심연의 탑을 열어 준다', minion:'dknight', mL:44, scol:'#ff5010',
+  demon: {n:'마왕',  c:'#c0304a', hp:1, atk:1, sp:32, xp:2000, boss:1, fly:1, scale:3, final:1, next:'동쪽 벽이 갈라지며 새 하늘이 보인다', minion:'dknight', mL:44, scol:'#ff5010',
           pats:['ring', 'line', 'charge', 'rain', 'cross', 'summon', 'spiral', 'jump']},
   dragon:{n:'서리 드래곤', c:'#5a9ad0', hp:1400, atk:22, sp:30, xp:500, boss:1, fly:1, scale:2, scol:'#bfefff', pats:['breath', 'rain', 'charge', 'breath']},
 };
@@ -87,14 +88,14 @@ Object.assign(MON, {
 });
 // 8테마: 입구 → 사냥터 sub[0] → 갈림길 sub[1] (샛길 sub[2]) → 중간보스맵 → 보스맵 → 다음 테마
 const THEMES = [
-  {id:'field',  name:'초록 숲',    mob:['slime', 'mush', 'wolf'], sub:['덩굴 오솔길', '늑대 갈림길', '늑대 소굴'],       mn:'야수의 언덕',     bn:'거신의 제단',     boss:'kslime'},
-  {id:'swamp',  name:'안개 늪',    mob:['pmush', 'spider', 'bat'], sub:['거미줄 늪길', '안개 갈림길', '박쥐 동굴'],      mn:'독안개 굴',     bn:'촉수 여왕의 둥지', boss:'queen'},
-  {id:'snow',   name:'백설 산맥',  mob:['swolf', 'ice'], sub:['눈보라 고갯길', '서리 갈림길', '악귀의 얼음굴'],                mn:'거인의 빙벽',   bn:'드래곤 봉우리',   boss:'dragon'},
-  {id:'desert', name:'황금 사막',  mob:['scorp', 'sslime', 'mummy'], sub:['모래 언덕', '무덤 갈림길', '아누비스의 무덤'],    mn:'독룡 협곡',     bn:'폭풍의 둥지',     boss:'eagle'},
-  {id:'cave',   name:'어둠의 동굴', mob:['cslime', 'skel', 'bat'], sub:['뼈 갱도', '메아리 갈림길', '박쥐 둥지'],      mn:'수정 갱도',     bn:'군주의 묘실',     boss:'lich'},
-  {id:'ruins',  name:'고대 유적',  mob:['knight', 'eye'], sub:['무너진 회랑', '석상 갈림길', '가고일 둥지'],               mn:'수호자의 회랑', bn:'감시자의 제단',   boss:'gazer'},
-  {id:'lava',   name:'화염 신전',  mob:['magma', 'firebat', 'golem'], sub:['용암 다리', '불꽃 갈림길', '발록의 굴'],   mn:'용광로',        bn:'화룡의 분화구',   boss:'fdragon'},
-  {id:'lab',    name:'폐연구소',  mob:['bot', 'goo', 'exp'], sub:['배양실 복도', '수조 갈림길', '실험체 격리실'],     mn:'전자기 실험실',  bn:'미분방정식 강당', boss:'mad'},
+  {id:'field',  name:'초록 숲',    mob:['slime', 'mush', 'wolf'], sub:['덩굴 오솔길', '늑대 갈림길', '늑대 소굴'],       more:{_3:'버려진 벌목길'}, mn:'야수의 언덕',     bn:'거신의 제단',     boss:'kslime'},
+  {id:'swamp',  name:'안개 늪',    mob:['pmush', 'spider', 'bat'], sub:['거미줄 늪길', '안개 갈림길', '박쥐 동굴'],      more:{_3:'가라앉은 마을'}, mn:'독안개 굴',     bn:'촉수 여왕의 둥지', boss:'queen'},
+  {id:'snow',   name:'백설 산맥',  mob:['swolf', 'ice'], sub:['눈보라 고갯길', '서리 갈림길', '악귀의 얼음굴'],                more:{_3:'구름 위 능선'}, mn:'거인의 빙벽',   bn:'드래곤 봉우리',   boss:'dragon'},
+  {id:'desert', name:'황금 사막',  mob:['scorp', 'sslime', 'mummy'], sub:['모래 언덕', '무덤 갈림길', '아누비스의 무덤'],    more:{_3:'왕의 십자묘'}, mn:'독룡 협곡',     bn:'폭풍의 둥지',     boss:'eagle'},
+  {id:'cave',   name:'어둠의 동굴', mob:['cslime', 'skel', 'bat'], sub:['뼈 갱도', '메아리 갈림길', '박쥐 둥지'],      more:{_3:'무너진 막장'}, mn:'수정 갱도',     bn:'군주의 묘실',     boss:'lich'},
+  {id:'ruins',  name:'고대 유적',  mob:['knight', 'eye'], sub:['무너진 회랑', '석상 갈림길', '가고일 둥지'],               more:{_3:'벽화의 방'}, mn:'수호자의 회랑', bn:'감시자의 제단',   boss:'gazer'},
+  {id:'lava',   name:'화염 신전',  mob:['magma', 'firebat', 'golem'], sub:['용암 다리', '불꽃 갈림길', '발록의 굴'],   more:{_3:'신관의 고리'}, mn:'용광로',        bn:'화룡의 분화구',   boss:'fdragon'},
+  {id:'lab',    name:'폐연구소',  mob:['bot', 'goo', 'exp'], sub:['배양실 복도', '수조 갈림길', '실험체 격리실'],     more:{_3:'전력 제어동', _4:'폐기 구역'}, mn:'전자기 실험실',  bn:'미분방정식 강당', boss:'mad'},
 ];
 THEMES.forEach((t, i) => {  // 예상 공격력에 맞춘 보스 체력 (중간보스 < 보스)
   const A = (43 + i * 22) * [1, 1.3, 1.6, 1.9, 2.2, 2.6, 2.9, 3.1][i];  // 뒤 테마로 갈수록 성큼 단단해짐
@@ -104,13 +105,4 @@ THEMES.forEach((t, i) => {  // 예상 공격력에 맞춘 보스 체력 (중간�
 });
 Object.assign(MON.demon, {hp:230 * 340 * 2.8, atk:195});
 
-const QUESTS = THEMES.flatMap((t, i) => {
-  const x = 30 + i * 90, band = (6 + i * 6) / 10 | 0, gift = (k, g) => ({
-    rs:`Lv${band * 10} ${g > 1 ? '에픽' : '레어'} 장비, ${120 * (i + 1) * k}골드, 스킬P+1${k > 2 ? ' 스탯P+2' : ''}`,
-    rw:() => { if (k > 2) P.pts += 2; P.sp++; addBag(mkItem(needSlot(), band, g)); P.gold += 120 * (i + 1) * k; gainXp(x * k); }});
-  return [
-    {n:`${MON[t.mob[0]].n} 사냥`, mon:t.mob[0], need:6, d:`${t.name}의 ${MON[t.mob[0]].n} 6마리를 처치하라.`, ...gift(2, 1)},
-    {n:MON[t.mid].n,  mon:t.mid,  need:1, d:`${t.name} 동쪽 끝 '${t.mn}'의 ${MON[t.mid].n} 토벌.`, ...gift(2, 2)},
-    {n:MON[t.boss].n, mon:t.boss, need:1, d:`'${t.bn}'에 사는 ${t.name}의 지배자 ${MON[t.boss].n} 토벌.`, ...gift(3, 2)},
-  ];
-}).concat({n:'마왕 토벌', mon:'demon', need:1, d:'여덟 땅 너머 마왕성의 마왕을 쓰러뜨려라.', rw:() => { mode = 'clear'; }});
+const QUESTS = [];  // 대본(chapters.js)으로 story.js가 채움

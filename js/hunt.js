@@ -43,24 +43,26 @@ function huntDone(e) {  // 보상은 한 번뿐
 const huntRows = () => { const l = HTHEME.map((t, i) => [t, MON['h' + i], P.bosses['h' + i], i]).filter(([t]) => P.hubs.includes(t.id)); return l.length ? [{s:`현상수배  ${HUNTS.filter((_, i) => P.bosses['h' + i]).length}/${HUNTS.length}`, c:'#ffb060', d:'사냥터 갈림길의 샛길에 숨은 우두머리. 스킬P·스탯P·각인석 +1'}, ...l.map(([t, b, ok]) => ({s:`  ${ok ? '✓' : '·'} ${t.sub[2]}: ${b.n}`, c:ok ? '#7f9' : '#ccc', d:ok ? '토벌 완료' : HRULE[b.rule]}))] : []; };
 
 // ---------- 악몽 재도전 ----------
-// 마왕을 잡은 뒤, 이미 쓰러뜨린 보스를 ★1~3으로 다시. 탑처럼 져도 잃는 것이 없고 용병과 함께 감. P.nm = {보스:깬 별}, P.nl = 지금 별
+// 마왕을 잡은 뒤, 이미 쓰러뜨린 보스를 ★1~5로 다시. 탑처럼 져도 잃는 것이 없고 용병과 함께 감. P.nm = {보스:깬 별}, P.nl = 지금 별
 const NBOSS = [...TBOSS, ...THEMES2.flatMap(t => [t.mid, t.boss]), 'void'];
 for (const k of NBOSS) {
   const m = MAPS[Object.keys(MAPS).find(id => MAPS[id].boss?.k === k && !MAPS[id].tower)];
   MAPS['nm_' + k] = {...m, tower:1, nm:k, links:[{x:0, y:m.ey, to:'village', tx:19, ty:13}, {x:m.w - 1, y:m.ey, to:'village', gate:'nm', tx:19, ty:13}]};
 }
-const nmS = (k, l) => { const p = NBOSS.indexOf(k) >= TBOSS.length, s = floorS([6, 22, 40][l - 1]), b = MON[k]; return p ? {hp:Math.round(b.hp * (k === 'void' ? [1.1, 1.25, 1.4] : [1.25, 1.6, 2])[l - 1]), atk:Math.round(b.atk * [1.1, 1.2, 1.3][l - 1]), xp:3500, gold:15000 * l, shard:15 * l} : {hp:[24e4, 48e4, 68e4][l - 1], atk:[210, 290, 400][l - 1], xp:s.xp, gold:3000 * l, shard:8 * l}; };
-const NMOD = [['광폭', []], ['신속', ['quake', 'lance']], ['악몽', ['quake', 'tents', 'gaps']]];  // 별마다 붙는 성질과 새로 배우는 기술
-function enterNight(k) { P.nl = Math.min(3, (P.nm?.[k] || 0) + 1); goMap('nm_' + k, 1, MAPS['nm_' + k].ey); }
+// 별마다 [체력(천), 공격력]. 권장 레벨: 1부 보스 52·66·82·120·140, 2부 보스 95·105·115·130·145. 2부는 보스마다 단단함이 달라 배율(N2)을 곱함
+const NM1 = [[240, 210], [480, 290], [680, 400], [4200, 850], [7000, 1080]], NM2 = [[850, 560], [1300, 640], [1700, 720], [3000, 900], [5000, 1150]], N2 = {n0:.6, n1:.7, n2:.8, aurel:.95, kraken:1.05, nebdr:1.2, void:1.6};
+const nmS = (k, l) => { const p = NBOSS.indexOf(k) >= TBOSS.length, [h, a] = (p ? NM2 : NM1)[l - 1], q = N2[k] || 1; return {hp:Math.round(h * 1000 * (p ? q : 1)), atk:Math.round(a * (p ? .85 + q * .15 : 1)), xp:p ? 2500 + 1000 * l : [1260, 2220, 3300, 5000, 6500][l - 1], gold:(p ? 15000 : 3000) * l * (l > 3 ? 2 : 1), shard:(p ? 15 : 8) * l}; };
+const NMOD = [['광폭', []], ['신속', ['quake', 'lance']], ['악몽', ['quake', 'tents', 'gaps']], ['멸망', ['quake', 'lance', 'gaze']], ['종말', ['gaze', 'tents', 'gaps', 'lance']]];  // 별마다 붙는 성질과 새로 배우는 기술
+function enterNight(k) { P.nl = Math.min(NMOD.length, (P.nm?.[k] || 0) + 1); goMap('nm_' + k, 1, MAPS['nm_' + k].ey); }
 function fillNight(m) {
   const l = P.nl, s = nmS(m.nm, l), e = mkMon(m.nm, 1, m.boss.x * TS + 8, m.boss.y * TS + 8), [mod, more] = NMOD[l - 1]; st.scd.fill(0); P.bosses.nm = 0; m.name = `악몽 ${'★'.repeat(l)}`;
-  En.push(Object.assign(e, {hp:s.hp, mh:s.hp, atk:s.atk, xp:s.xp, n:`[${mod}] ${e.n}`, pats:[...e.pats, ...more.filter(p => !e.pats.includes(p))], aura:e.aura || '#a02060'}, l !== 2 && {frenzy:1}, l > 1 && {sp:e.sp * 1.25, quick:.8}));
+  En.push(Object.assign(e, {hp:s.hp, mh:s.hp, atk:s.atk, xp:s.xp, n:`[${mod}] ${e.n}`, pats:[...e.pats, ...more.filter(p => !e.pats.includes(p))], aura:e.aura || '#a02060'}, l !== 2 && {frenzy:1}, l > 1 && {sp:e.sp * 1.25, quick:l > 3 ? .7 : .8}));
 }
 function clearNight(e) {
   const k = MAPS[P.map].nm, l = P.nl, s = nmS(k, l), first = (P.nm?.[k] || 0) < l, q = first ? 1 : .5, sh = Math.round(s.shard * q), gd = s.gold * q;
-  P.bosses.nm = 1; P.nm = {...P.nm, [k]:Math.max(P.nm?.[k] || 0, l)}; P.gold += gd; dropGold(e, gd); P.shard += sh; const rn = first || l === 3 ? 1 : 0; P.rune += rn; if (first && l === 3) P.pts++;
-  const it = dropItem(nightBand(k, l), 'nm' + l); addBag(it, e); rest(); msg(`악몽 ${'★'.repeat(l)} 돌파! ${nm(it)} · 파편 +${sh}${rn ? ' · 각인석 +1' : ''}${first && l === 3 ? ' · 스탯P+1' : ''}`);
+  P.bosses.nm = 1; P.nm = {...P.nm, [k]:Math.max(P.nm?.[k] || 0, l)}; P.gold += gd; dropGold(e, gd); P.shard += sh; const rn = first || l > 2 ? 1 : 0, pt = first && l > 2 ? l - 2 : 0; P.rune += rn; P.pts += pt;
+  const it = dropItem(nightBand(k, l), 'nm' + l); addBag(it, e); rest(); msg(`악몽 ${'★'.repeat(l)} 돌파! ${nm(it)} · 파편 +${sh}${rn ? ' · 각인석 +1' : ''}${pt ? ` · 스탯P+${pt}` : ''}`);
 }
-const nmStar = k => { const n = P.nm?.[k] || 0; return '★'.repeat(n) + '☆'.repeat(3 - n); };
-const nmList = () => NBOSS.filter(k => P.bosses[k]).map(k => ({s:`${nmStar(k)} ${MON[k].n}`, c:P.nm?.[k] > 2 ? '#ffe070' : '#ff9ac0', f:() => enterNight(k)}));
+const nmStar = k => { const n = P.nm?.[k] || 0; return '★'.repeat(n) + '☆'.repeat(NMOD.length - n); };
+const nmList = () => NBOSS.filter(k => P.bosses[k]).map(k => ({s:`${nmStar(k)} ${MON[k].n}`, c:P.nm?.[k] >= NMOD.length ? '#ffe070' : '#ff9ac0', f:() => enterNight(k)}));
 const nmRow = () => ({s:'악몽 재도전', c:'#ff9ac0', f:() => { mode = 'warp'; st.nmL = 1; st.cur = 0; }});

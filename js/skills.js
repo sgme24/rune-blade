@@ -6,7 +6,7 @@ const SKMAX = 10, SKLV = [1, 6, 12, 18, 34, 34, 3, 15, 9, 34, 34, 70], SKMP = [6
 const SKT = [0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 2, 2, 2, 2, 3, 3, 3, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3], TIERN = ['기본', '1차', '2차', '3차'];
 // 스킬 포인트는 Lv110까지만 +1. 모두 찍으려면 220점이 들어서 끝까지 키워도 3분의 2쯤만 찍음 → 사람마다 다른 조합
 const SPLV = 110;
-const spAll = p => Math.min(p.lv, SPLV) - 1 + QUESTS.slice(0, p.q).filter(q => /스킬P/.test(q.rs || '')).length + HUNTS.filter((_, i) => p.bosses['h' + i]).length;  // 지금까지 받았어야 할 양
+const spAll = p => Math.min(p.lv, SPLV) - 1 + QUESTS.slice(0, p.q).filter(q => /스킬P/.test(q.rs || '')).length + HUNTS.filter((_, i) => p.bosses['h' + i]).length + SIDE.filter(q => p.sd?.[q.id] === -1 && /스킬P/.test(q.rs)).length;  // 지금까지 받았어야 할 양
 const skMul = r => 1 + .12 * (r - 1);   // 강화 1당 피해·지속시간 +12%
 const later = (t, f) => st.pend.push({t, f});
 // f가 만든 효과와 예약에 주인(who: 'foe' 보스, 'bot' 로봇, 'wide' 넓은 2차 기술)을 적어 둠. draw()가 보스 것은 맨 위에, 로봇 것은 옅게 그림

@@ -107,6 +107,7 @@ function heroLook3(k, w) {  // 'c_magea_f' → 배역
   if (w === 'sword' && c === 'ninja') { L.r = ['w_dagger', 1.25]; L.l = ['w_dagger', 1.25]; L.atk = ['dual', 'slash', 'stab']; } else if (w === 'bow') { L.l = HOLD3.bow; L.atk = ['bow']; } else if (HOLD3[w]) { L.r = HOLD3[w]; L.atk = w === 'sword' ? ['heavy', 'wide', 'spin'] : w === 'flask' ? ['throw'] : ['shoot']; } else L.atk = ['punch', 'kick'];
   if (n === 'warriorb' && w) { L.r = ['w_sword', 1.15]; L.l = ['w_shield', 1.1]; L.atk = ['slash', 'chop', 'slash2']; } if (c === 'euler' || c === 'einstein') { if (w) { L.r = ['w_wand', 1.2]; L.l = ['w_book', 1]; } } LOOK3.set(id, L); return L;
 }
+MOB3.kai = {...heroLook3('c_ninjab_m', 'sword'), hero:0, z:.9, glow:'#101830'};  // 카이
 
 // ---------- 코드로 빚는 것: 살 만한 모델이 없는 흐물흐물한 것과 덧붙이는 부품. 키 1을 기준으로 만듦 ----------
 const lam3 = (mats, c, o) => { const m = new THREE.MeshLambertMaterial({color:c, emissive:c, emissiveIntensity:.18, side:THREE.DoubleSide, ...o}); mats.push(m); return m; };

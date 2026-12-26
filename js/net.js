@@ -157,7 +157,7 @@ function netLow(m) {
 }
 function netGo(d) {
   const m = Object.hasOwn(MAPS, d.map) ? MAPS[d.map] : null; if (!m || !m.boss || m.job || m.hb || !Array.isArray(d.l) || !d.l.length || !lim('go', 4, .4)) return;
-  st.down = 0; P.fl = clamp(d.fl | 0, 0, TOP); P.nl = clamp(d.nl | 0, 1, 3); if (m.tower && !m.nm && !P.fl) return;
+  st.down = 0; P.fl = clamp(d.fl | 0, 0, TOP); P.nl = clamp(d.nl | 0, 1, NMOD.length); if (m.tower && !m.nm && !P.fl) return;
   net.join = 1; try { goMap(d.map, 1, m.ey); } finally { net.join = 0; }
   mode = 'play'; net.on = 1; net.seq = d.q; net.low = netLow(m); net.t0 = performance.now(); net.did = net.mobs = 0; P.hp = stat().mhp; P.mp = stat().mmp;
   const y = P.y + [-14, 14, 28][allies.length % 3]; if (free(P.x + 12, y, 5)) { P.x += 12; P.y = y; }

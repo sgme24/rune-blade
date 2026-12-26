@@ -4,14 +4,15 @@
 const xpOf = e => e.boss ? e.xp : Math.max(1, Math.round(e.xp * clamp(1 - (P.lv - e.L - 3) * .15, .05, 1)));
 function gainXp(n) {
   P.xp += n;
-  while (P.xp >= need()) {
+  while (P.xp >= need() && P.lv < MAXLV) {
     P.xp -= need(); P.lv++; P.pts += 2; P.lv > SPLV ? P.pts++ : P.sp++;
     const S = stat(); P.hp = S.mhp; P.mp = S.mmp;
     float(P.x, P.y - 26, 'LEVEL UP!', '#0ff');
     const ni = mySkills().findIndex(k => k.lv === P.lv), nk = mySkills()[ni]; if (nk && !skLock(ni)) msg(`새 스킬 ${nk.n}! (메뉴 → 스킬)`); if (JLV.includes(P.lv)) jobHint(); sfx('lvl'); FX.push({k:'ring', x:P.x, y:P.y, r:40, c:'#40ffff', t:.6, max:.6}, {k:'pillar', x:P.x, y:P.y, c:'#ffe070', t:.7, max:.7}); burst(P.x, P.y, '#ffe070', 16, 60, -40);
   }
+  if (P.lv >= MAXLV) P.xp = 0;
 }
-const SWC = ['#dce6f2', '#96e058', '#b868ff', '#5a9cff', '#ffe050', '#8f98ff', '#ffac20', '#ff6838', '#50f0ff', '#ff60d0', '#ffe070', '#40f0d0', '#b890ff'];  // 칼 그림의 날 색 (낡은 검 + 세트 순서)
+const SWC = ['#dce6f2', '#96e058', '#b868ff', '#5a9cff', '#ffe050', '#8f98ff', '#ffac20', '#ff6838', '#50f0ff', '#ff60d0', '#ffe070', '#40f0d0', '#b890ff', '#7088ff', '#ffb090', '#f4f8ff'];  // 칼 그림의 날 색 (낡은 검 + 세트 순서)
 const wcol = () => { const w = P.eq.weapon, t = w ? w.t : -1; return near1(P.cls) ? SWC[t + 1] : t < 0 ? '#80b8ff' : SETS[t].c; };  // 기본 공격 이펙트 색 = 들고 있는 무기 색
 let mouse = null; const view = [0, 0];  // 마우스 위치(화면 속 세계 좌표)와 카메라. 키보드로 공격하면 mouse를 비워 자동 조준으로 돌아감
 function mouseAim() {  // 마우스가 가리키는 적과 방향
@@ -82,22 +83,19 @@ function kill(e) {
   if (net && net.host && e.nid) netAll({t:'k', q:net.seq, i:e.nid});
   freeze = Math.max(freeze, .07); sfx('kill');
   gainXp(xpOf(e)); corpse(e);
-  if (QUESTS[P.q] && QUESTS[P.q].mon === e.k) {  // 안 받았어도 잡기 시작하면 저절로 받아짐
-    if (!P.qa) { P.qa = 1; P.qn = 0; msg(`퀘스트 시작: ${QUESTS[P.q].n}`); }
-    P.qn++; if (P.qn === QUESTS[P.q].need && !e.boss) msg('퀘스트 완료! 안내인에게 보상을 받자');
-  }
+  questKill(e);
   if (st.hb && !e.boss) huntKill();
   if (e.hb && En.some(o => o.hb && o !== e && o.hp > 0)) return msg('하나 남았다!');
   if (e.boss && MAPS[P.map].tower) return clearFloor(e);
   const t = MAPS[P.map].tier;
-  if (!e.sum) { const gd = e.boss ? 150 * (t + 1) * (/^[hmn]\d/.test(e.k) ? 1 : 2) : e.L * 2 + 3 + rnd(5), ge = Math.round(gd * (1 + eng('gold') / 100)); P.gold += ge; dropGold(e, ge); }  // 소환수는 골드 없음 (무한 벌이 방지)
-  if (e.boss) addBag(dropItem(mapBand(MAPS[P.map]), e.hb ? 'hunt' : /^[mn]\d/.test(e.k) ? 'mid' : 'boss'), e); else if (!e.sum && Math.random() < .1) addBag(dropItem(e.L / 10 | 0, 'mob', SLOTS[rnd(6)]), e);
+  if (!e.sum) { const gd = e.boss ? 150 * (t + 1) * (/^([hmn]\d|kai)/.test(e.k) ? 1 : 2) : e.L * 2 + 3 + rnd(5), ge = Math.round(gd * (1 + eng('gold') / 100)); P.gold += ge; dropGold(e, ge); }  // 소환수는 골드 없음 (무한 벌이 방지)
+  if (e.boss) addBag(dropItem(mapBand(MAPS[P.map]), e.hb ? 'hunt' : /^([mn]\d|kai)/.test(e.k) ? 'mid' : 'boss'), e); else if (!e.sum && Math.random() < .1) addBag(dropItem(e.L / 10 | 0, 'mob', SLOTS[rnd(6)]), e);
 
   if (e.boss) {
     P.bosses[e.k] = 1; if (e.final) P.bossDead = 1;
     for (let k = 0; k < 5; k++) st.pend.push({t:k * .12, f:() => { FX.push({k:'boom', x:e.x + rnd(40) - 20, y:e.y - rnd(30), r:16, t:.35, max:.35}); sfx('boom'); }});
     freeze = .25; En = En.filter(m => !m.sum);  // 우두머리가 쓰러지면 소환수도 흩어짐
-    const q = QUESTS[P.q]; msg(`${e.n} 격파!` + (e.next ? ' ' + e.next : q && q.mon === e.k ? ' 안내인에게 보고하자' : '')); if (e.hb) huntDone(e); save();
+    msg(`${e.n} 격파!` + (e.next ? ' ' + e.next : '')); if (e.hb) huntDone(e); save();
   }
 }
 function explode(x, y, r, d) {

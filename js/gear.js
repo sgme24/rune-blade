@@ -11,7 +11,7 @@ const GRADE = [
 ];
 const DROP = {  // 등급별 확률(%)
   mob:[70, 25, 4.5, .5, 0, 0], mid:[0, 45, 43, 11, 1, 0], boss:[0, 15, 50.2, 28, 6.5, .3], hunt:[0, 0, 45, 35, 18, 2],
-  floor:[0, 25, 45.5, 22, 7, .5], abyss:[0, 0, 32, 40, 25, 3], nm1:[0, 10, 46, 32, 11, 1], nm2:[0, 0, 42, 36, 20, 2], nm3:[0, 0, 24, 42, 29, 5],
+  floor:[0, 25, 45.5, 22, 7, .5], abyss:[0, 0, 32, 40, 25, 3], nm1:[0, 10, 46, 32, 11, 1], nm2:[0, 0, 42, 36, 20, 2], nm3:[0, 0, 24, 42, 29, 5], nm4:[0, 0, 10, 44, 38, 8], nm5:[0, 0, 0, 42, 45, 13],
 };
 const BAGMAX = 30, icol = it => GRADE[it.g].c, wearLv = it => it.t * 10, canWear = it => P.lv >= wearLv(it);
 const gearB = t => 4 + 8 * t + t * t / 4;  // 노말 한 벌의 공격력. 나머지 능력치는 여기에 비례
@@ -71,10 +71,9 @@ function rollG(src) { let r = Math.random() * 100; const w = DROP[src]; for (let
 const needSlot = () => { const best = s => Math.max(0, ...[P.eq[s], ...P.bag].filter(i => i && i.slot === s).map(i => gearB(i.t) * GRADE[i.g].x)), l = SLOTS.map(best), m = Math.min(...l), w = SLOTS.filter((_, i) => l[i] === m); return w[rnd(w.length)]; };
 const dropItem = (t, src, slot = needSlot()) => mkItem(slot, clamp(t, 0, SETS.length - 1), rollG(src));
 // 보스가 떨구는 레벨 구간
-const themeBand = i => i < 8 ? (6 + i * 6) / 10 | 0 : i > 10 ? 11 : 10;  // 2부의 번호는 9~11
-const mapBand = m => m === MAPS.castle ? 5 : m === MAPS.void ? 11 : themeBand(m.tier);
+const bandOf = id => [...THEMES, ...THEMES2].find(t => t.id === id).L[1] / 10 | 0, mapBand = m => m === MAPS.castle ? 5 : m === MAPS.void ? 8 : bandOf(m.th);
 const floorBand = f => [5, 5, 6, 7, 8][(f - 1) / 10 | 0] + (f > 45 ? 1 : 0);
-const nightBand = (k, l) => { const i = NBOSS.indexOf(k) - TBOSS.length; return i < 0 ? [5, 6, 8][l - 1] : i > 3 ? 11 : 10; };
+const nightBand = (k, l) => { const i = NBOSS.indexOf(k) - TBOSS.length; return (i < 0 ? [5, 6, 8, 12, 14] : [9, 10, 11, 13, 14])[l - 1]; };
 
 // 테마 세트 시절(~2026-12)의 저장: 장비마다 붙던 강화를 부위로 옮기고, 강화와 세트 효과까지 친 예전 세기보다 약해지지 않는 등급으로 바꿈
 function gearFix(d) {

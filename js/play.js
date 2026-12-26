@@ -8,26 +8,18 @@ function warpNpc() {
   mode = 'warp'; st.nmL = 0; st.cur = P.hubs.indexOf(P.map); sfx('sel');
 }
 const NPCS = {
-  village:[{n:'촌장', ...at(12, 10), s:'folk_m', talk:() => talkQ('촌장')},
+  village:[{n:'촌장', ...at(12, 10), s:'folk_m', talk:() => talkNpc('촌장')},
            {n:'여관주인', ...at(24, 7), s:'folk_f', talk:inn},
            {n:'이동술사', ...at(19, 10), s:'healer_f', talk:warpNpc}],
-  oasis:  [{n:'장로', ...at(12, 10), s:'healer_m', talk:() => talkQ('장로')},
+  oasis:  [{n:'장로', ...at(12, 10), s:'healer_m', talk:() => talkNpc('장로')},
            {n:'여관주인', ...at(24, 7), s:'folk_f', talk:inn},
            {n:'이동술사', ...at(19, 10), s:'healer_f', talk:warpNpc}],
 };
-function campNpc(t) {  // 테마 입구 야영지: 안내인(퀘스트+회복)과 이동술사
+function campNpc(t) {  // 테마 입구 야영지: 안내인(회복)과 이동술사. 이야기에 나오는 사람들은 story.js
   const y = MAPS[t.id].ey;
-  NPCS[t.id] = [{n:'안내인', ...at(5, y - 2), s:'ranger_f', talk:() => { rest(); talkQ('안내인'); }}, {n:'이동술사', ...at(8, y - 2), s:'healer_f', talk:warpNpc}];
+  NPCS[t.id] = [{n:'안내인', ...at(5, y - 2), s:'ranger_f', talk:() => { rest(); talkNpc('안내인'); }}, {n:'이동술사', ...at(8, y - 2), s:'healer_f', talk:warpNpc}];
 }
 THEMES.forEach(campNpc);
-function talkQ(who) {  // 퀘스트는 어느 거점에서나 받고 보고할 수 있음
-  const q = QUESTS[P.q];
-  if (!q) return say(who, `그대는 이 세상의 영웅이오! 두 대륙 모두 그대를 기억할 것이오.`);
-  if (P.qa && prog() >= q.need) { const nx = QUESTS[P.q + 1]; say(who, `[${q.n}] 완료! 보상: ${q.rs || ''}. ${nx ? `다음 의뢰는 [${nx.n}]이오!` : ''}`); P.q++; P.qa = nx ? 1 : 0; P.qn = 0; q.rw(); }  // 다음 의뢰는 바로 받음
-  else if (!P.qa) { P.qa = 1; P.qn = 0; say(who, `[${q.n}] ${q.d}${q.rs ? ` 보상: ${q.rs}` : ''}`); }
-  else say(who, `[${q.n}] ${q.d} (${prog()}/${q.need})`);
-  save();
-}
 const npcs = () => (NPCS[P.map] || []).filter(n => !n.on || n.on());  // on: 조건이 맞을 때만 있는 사람
 const nearNpc = () => npcs().find(n => hyp(n.x - P.x, n.y - P.y) < 20);
 function equip(i) {
@@ -94,15 +86,15 @@ function update(dt) {
   const lk = linkAt(P.x, P.y); if (lk && netLink(lk)) return;
   if (lk && st.roll > 0 && En.some(e => e.boss && e.seen)) { P.x -= st.fx * 6; P.y -= st.fy * 6; }  // 보스전 중 구르다 방 밖으로 나가지 않게
   else if (lk) {
-    if (!lk.gate || P.bosses[lk.gate]) return lk.go ? enterFloor(P.fl + 1) : goMap(lk.to, lk.tx, lk.ty);
-    P.x -= st.fx * 6; P.y -= st.fy * 6; if (!st.toast) msg(`${lk.go ? '이 층의 보스' : lk.gate === 'nm' ? '악몽' : lk.gate === 'job' ? '그림자' : MON[lk.gate].n}을(를) 쓰러뜨려야 지나갈 수 있다!`);  // 막힌 출구: 살짝 밀어냄
+    const shut = linkShut(lk); if (!shut) return lk.go ? enterFloor(P.fl + 1) : goMap(lk.to, lk.tx, lk.ty);
+    P.x -= st.fx * 6; P.y -= st.fy * 6; if (!st.toast) msg(shut > 1 ? `아직 이르다. 먼저 할 일: ${QUESTS[P.q].n}` : `${lk.go ? '이 층의 보스' : lk.gate === 'nm' ? '악몽' : lk.gate === 'job' ? '그림자' : MON[lk.gate].n}을(를) 쓰러뜨려야 지나갈 수 있다!`);  // 막힌 출구: 살짝 밀어냄
   }
   if (st.ult && (st.ult.t -= dt) <= 0) st.ult = null;
   if (st.banner && (st.banner.t -= dt) <= 0) st.banner = null;
   st.leeB = Math.min(.15, st.leeB + dt * .06);
   P.hp = Math.min(S.mhp, P.hp + dt * ((m.safe ? 8 : .4) + S.mhp * eng('regen') / 100));
   P.mp = Math.min(S.mmp, P.mp + dt * (m.safe ? 8 + S.mmp * .1 : 1 + S.mmp * .008));
-  if (keys.A && !nearNpc()) attack();  // 누르고 있으면 연속 공격 (키보드·마우스·폰 모두)
+  if (keys.A && !nearNpc() && !nearSpot()) attack();  // 누르고 있으면 연속 공격 (키보드·마우스·폰 모두)
   if (merc) mercAI(dt);
   if (st.hb) tickHunt(dt);
   tickHist(dt);
@@ -111,7 +103,7 @@ function update(dt) {
   for (const s of Sh) {
     if (halt > 0 && !s.mine) continue;
     s.x += s.vx * dt; s.y += s.vy * dt; s.l -= dt; if (s.f) by(s, () => s.f(s, dt));
-    if (solid(s.x, s.y)) s.l = 0;
+    if (solid(s.x, s.y) && tileAt(s.x, s.y) !== '~') s.l = 0;  // 물과 허공 위로는 날아감
     if (s.mine) {
       for (const e of En) if (e.hp > 0 && s.l > 0 && !s.hs.includes(e) && hyp(e.x - s.x, e.y - s.y) < e.r + 4) {
         s.hs.push(e);
@@ -134,10 +126,10 @@ function update(dt) {
       if ((e.dot.n -= dt) <= 0) { e.dot.n = .5; e.hp -= e.dot.d; float(e.x + 8, e.y - 4, `${e.dot.d}`, e.dot.c, 8); if (e.hp <= 0) { kill(e); continue; } }
       if (e.dot.t <= 0) e.dot = null;
     }
-    if (!e.boss && d < 70 && !e.ag) { e.ag = 1; e.agAt = performance.now(); } else if (d > 120) e.ag = 0;  // 알아챔
+    if (!e.boss && d < 70 && !e.ag) { e.ag = 1; e.agAt = performance.now(); } else if (d > 120 && !e.wv) e.ag = 0;  // 알아챔
     if (e.boss) { const busy = owned('foe', () => bossAI(e, d, dt, me)); if (mapN !== n0) return; if (busy) { if (e.nid && guest()) netPos(e, dt); continue; } }
     else { const busy = owned('foe', () => mobAI(e, T, d, dt)); if (mapN !== n0) return; if (busy) continue; }
-    if (e.nid && guest()) netPos(e, dt); else if (d < (e.boss ? 120 : 70)) moveE(e, ex / d * sp, ey / d * sp);
+    if (e.nid && guest()) netPos(e, dt); else if (e.wv || d < (e.boss ? 120 : 70)) moveE(e, ex / d * sp, ey / d * sp);
     else {
       if ((e.wt -= dt) <= 0) { e.wt = 1 + Math.random() * 2; const a = Math.random() * 7, go = Math.random() < .6; e.wx = go ? Math.cos(a) : 0; e.wy = go ? Math.sin(a) : 0; }
       moveE(e, e.wx * sp * .4, e.wy * sp * .4);
@@ -150,6 +142,7 @@ function update(dt) {
   tickLoot(dt);
   for (const f of FX) { if (halt > 0 && f.who === 'foe') continue; if (!f.px && PIX[f.k]) { f.px = 1; owned(f.who, () => PIX[f.k](f)); } if (!LOOT[f.k]) f.t -= dt; if (f.u) { owned(f.who, () => by(f, () => posed(f, () => f.u(f, dt)))); if (MAPS[P.map] !== m) return; } } FX = FX.filter(f => f.t > 0);
   for (const x of Tx) { x.t -= dt; x.y -= (x.max && x.max - x.t < .3 ? 0 : 18) * dt; } Tx = Tx.filter(x => x.t > 0);
+  tickStory(dt);
 }
 
 // ---------- 입력 ----------
@@ -193,16 +186,16 @@ function loadGame(i) {
   if (!P.qr) { P.qr = 1; const n = Math.min(P.q, 24), s = (n / 3 | 0) * 2; if (n) { P.sp = (P.sp || 0) + n; P.pts += s; later(.1, () => msg(`퀘스트 보상이 늘었다! 지난 몫: 스킬P +${n}, 스탯P +${s}`)); } }
   if (P.rs == null) { P.rs = 0; if (P.lv > 1) later(0, () => msg('스탯 효과가 바뀌었다! 메뉴 → 스탯에서 1회 무료 초기화')); }
   P.eng ||= {}; if (P.rune == null && (P.rune = runeOwed())) later(0, () => msg(`각인이 생겼다! 지난 몫 각인석 ${P.rune}개 · 메뉴 → 장비`));
+  if (!P.lab) { P.lab = 1; if (P.q === 22) P.q = 21; }  // 연구소가 생기기 전에 다 깬 세이브
+  const moved = P.ql == null; questFix(P); if (moved && P.q) later(.1, () => msg('이야기와 맵이 새로워졌다! 하던 곳에서 이어진다'));
   P.tw = P.tw || 0; if (P.tw >= TOP) P.bosses.ab9 = 1; P.shard = P.shard || 0; if (P.bossDead && !P.tw) later(0, () => msg('이동술사에게 말하면 심연의 탑에 오를 수 있다!'));
-  if (P.tw >= TOP && !P.hubs.includes('sky')) later(0, () => msg('새 대륙 아스테라가 열렸다! 이동술사에게 말해 보자'));
   const old = P.v; P.v = 3; P.jt ||= 0; P.jb ||= 0; if (!P.sk) initSkills(P); fixSk(P); if (!P.tr) {  // 스킬을 차수마다 나누기 전의 저장: 모두 돌려받고 새로 고름 (스탯으로 바꿨던 몫도 돌려받고 스탯은 그대로)
     P.tr = 1; initSkills(P); P.sp = spAll(P); later(.1, () => msg(`스킬이 1·2·3차로 새로 나뉘었다! 스킬P ${P.sp}점을 돌려받았으니 메뉴 → 스킬에서 찍자`));
   }
   jobHint();
-  if (!P.lab) { P.lab = 1; if (P.q === 22) P.q = 21; }  // 연구소가 생기기 전에 다 깬 세이브: 새 퀘스트부터 이어서
   const pd = st.pend;  // 안내 문구는 맵에 들어간 뒤에
-  if (old >= 2 && (MAPS[P.map].nm || MAPS[P.map].job)) goHome(P.home); else if (old >= 2 && MAPS[P.map].tower) enterFloor(P.fl + (P.bosses.tw ? 1 : 0));  // 깬 층에서 저장했으면 다음 층 입구부터
-  else if (old >= 2) { enterMap(P.map); if (!free(P.x, P.y, 4)) goHome(MAPS[P.map].spawn ? P.map : P.home); } else { Object.assign(P, {q:0, qa:0, qn:0, bosses:{}, bossDead:0, hubs:[], home:'village'}); goHome('village'); msg('세계가 새로워졌다! 레벨과 장비는 그대로'); }  // 이전 세이브: 지도·퀘스트만 처음부터
+  if (old >= 2 && (moved || MAPS[P.map].nm || MAPS[P.map].job)) goHome(P.home); else if (old >= 2 && MAPS[P.map].tower) enterFloor(P.fl + (P.bosses.tw ? 1 : 0));  // 깬 층에서 저장했으면 다음 층 입구부터
+  else if (old >= 2) { enterMap(P.map); if (!free(P.x, P.y, 4)) goHome(MAPS[P.map].spawn ? P.map : P.home); } else { Object.assign(P, {q:0, qa:0, qn:0, qs:0, ql:'', sd:{}, ch:{}, bosses:{}, bossDead:0, hubs:[], home:'village'}); goHome('village'); msg('세계가 새로워졌다! 레벨과 장비는 그대로'); }  // 이전 세이브: 지도·퀘스트만 처음부터
   st.pend.push(...pd);
 }
 function titleKey(k) {
@@ -221,7 +214,7 @@ function toTitle() { netEnd(); save(); for (const k in keys) keys[k] = 0; mode =
 
 function press(k) {
   if (mode === 'title') return titleKey(k);
-  if (mode === 'talk') { if (k === 'A' && st.talk.more) { st.talk.p += 3; st.talk.more = 0; sfx('sel'); } else if (k === 'A' || k === 'M') mode = 'play'; return; }
+  if (mode === 'talk') { if (k === 'A' && st.talk.more) { st.talk.p += 3; st.talk.more = 0; sfx('sel'); } else if (k === 'A' || k === 'M') talkNext(k === 'M'); return; }
   if (mode === 'clear') { if (k === 'A') mode = 'play'; return; }
   if (mode === 'menu') return menuKey(k);
   if (mode === 'job') return jobKey(k);
@@ -233,7 +226,7 @@ function press(k) {
     if (k === 'A') { mode = 'play'; warpList()[st.cur].f(); }
     return;
   }
-  if (k === 'A') { const n = nearNpc(); if (n) n.talk(); else attack(); }
+  if (k === 'A') { const n = nearNpc(), s = !n && nearSpot(); if (n) n.talk(); else if (s) s.f(); else attack(); }
   else if ('1234'.includes(k)) { if (P.sl.length >= k) useSkill(+k - 1); }
   else if (k === 'E') roll();
   else if (k === 'M' && net && net.on && nBoss().length) msg('같이 싸우는 동안에는 메뉴를 열 수 없다');
@@ -255,8 +248,7 @@ function rows() {
   if (t === 2) return mySkills().map((k, i) => ({act:() => upSkill(i), n:x => setSlot(i, x)}));  // 그림은 tabSkill
   if (t === 4) return [{s:'저장하고 타이틀로 (캐릭터 바꾸기)', c:'#ffe080', act:toTitle}, netRow()].concat(TOUCH ? [] : ACTS.map(([k, n]) => ({s:n, v:st.bind === k ? '키 입력…' : keyName(k), act:() => { st.bind = k; }})), TOUCH ? [] : [{s:'키 설정 처음으로', act:() => { resetBinds(); store('xion-keys', null); msg('처음 키로 되돌렸다'); }}]);
   const J = JOBS[P.cls] ? [{s:P.jt > 2 ? `전직 완료: ${jobN(P)}` : `${P.jt + 1}차 전직  Lv${JLV[P.jt]}${jobReady() ? ' · 시험 가능!' : ''}`, c:'#c0a0ff', d:P.jt ? JOBS[P.cls][P.jb].d : '르네 마을의 전직관에게 시험을 본다'}] : [];
-  const q = QUESTS[P.q]; if (!q) return [...J, {s:'모든 퀘스트 완료!'}, {s:`심연의 탑  최고 ${P.tw}층`, c:'#d8a0ff', d:'이동술사에게 말을 걸면 오를 수 있다'}, {s:`심연의 파편  ${P.shard}개`, c:'#d8a0ff', d:'장비를 +11부터 강화하는 재료. 에픽 이상을 분해해도 나온다'}, ...huntRows()];
-  return [...J, P.qa ? {s:`${q.n}  ${prog()}/${q.need}`, d:q.d} : {s:`촌장·장로·안내인에게 말을 걸어보자`}, ...q.rs ? q.rs.split(', ').map((s, i) => ({s:`${i ? '      ' : '보상: '}${s}`, c:'#ffe080'})) : [], {s:prog() >= q.need && P.qa ? '완료! 촌장·장로·안내인에게 보고하자' : '', c:'#9f9'}, ...huntRows()];
+  return [...J, ...storyRows(), ...P.bossDead ? [{s:`심연의 탑  최고 ${P.tw}층`, c:'#d8a0ff', d:'이야기와 별개의 도전. 이동술사에게 말을 걸면 오를 수 있다'}, {s:`심연의 파편  ${P.shard}개`, c:'#d8a0ff', d:'장비를 +11부터 강화하는 재료. 에픽 이상을 분해해도 나온다'}] : [], ...huntRows()];
 }
 function wheelMenu(d) {  // 목록을 굴림
   if (st.tab === 2) { const n = skNav(d > 0 ? 'D' : 'U', st.cur); if (n >= 0) st.cur = n; return; }

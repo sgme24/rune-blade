@@ -82,44 +82,90 @@ const MAPS = {
   village:{name:'르네 마을', th:'field', m:town(VBIG, [12, 17, 5, 2]), big:VBIG, safe:1, spawn:[15, 13], links:[{x:31, y:11, to:'field', tx:1, ty:6}]},
   oasis:  {name:'오아시스 마을', th:'desert', m:town(OBIG, [11, 16, 6, 3]), big:OBIG, safe:1, spawn:[15, 13], ey:11, links:[]},
 };
-const arena = (id, name, seed, w, h, r, boss, floor) => ({name, th:id, dark:id === 'cave', part:PART[id], boss:{k:boss, x:w >> 1, y:h >> 1}, links:[], ey:h >> 1,
-  m:genMap({seed, w, h, tr:.12, groves:4, path:[[1, h >> 1], [w - 1, h >> 1]], arena:[w >> 1, h >> 1, r], floor, wide:1})});
-// 테마마다 작은 사냥터 4개: 입구(야영지) → 굽은 길 → 갈림길 → 중간보스, 갈림길 위쪽 샛길은 몬스터가 몰린 막다른 사냥터
-const HUNT = (t, i, k, name, mob, L, n, o) => {
-  const flip = i & 1 && k !== '_s', fy = y => flip ? o.h - 2 - y : y, path = o.path.map(([x, y]) => [x, y && fy(y)]);
-  const walls = (o.walls || []).map(([y, ...r]) => [flip ? o.h - 2 - y : y, ...r]), th = t.id;
-  MAPS[t.id + k] = {name, th, dark:th === 'cave', part:PART[th], mobs:{a:mob, L, n}, links:[], ey:path[0][1], ex:path.at(-1)[1], ...(k ? {} : {spawn:[3, path[0][1]], big:[[th === 'desert' ? 'h_e' : 'h_a', 4, path[0][1] - 4, 4, 2]]}),
-    m:genMap({seed:1000 + i * 777 + n * 13 + o.w, tr:.05, fl:.14, groves:5, lakes:th === 'desert' ? 1 : 2, wide:1, ...o, path, walls, camp:k ? 0 : path[0][1]})};
+// ---------- 테마마다 다른 땅 ----------
+// carve: 바탕(물·바위·숲)을 채워 놓고 방(nodes)과 길(edges)을 파냄. 방 = [x, y, 반지름], 길 = [방, 방]. 출입구는 가까운 방까지 길을 냄
+const SHAPE = {  // 방 배치. (x0, y0, x1, y1) 안에서
+  hub:   (a, b, c, d) => { const x = (a + c) / 2, y = (b + d) / 2; return [[[x, y, 6], [a + 3, b + 3, 3.5], [c - 3, b + 3, 3.5], [a + 3, d - 3, 3.5], [c - 3, d - 3, 3.5]], [[0, 1], [0, 2], [0, 3], [0, 4]]]; },
+  ring:  (a, b, c, d) => { const n = 8, x = (a + c) / 2, y = (b + d) / 2, N = Array.from({length:n}, (_, i) => [x + Math.cos(i * .7854) * ((c - a) / 2 - 3), y + Math.sin(i * .7854) * ((d - b) / 2 - 3), i % 2 ? 2.8 : 3.8]); return [N, N.map((_, i) => [i, (i + 1) % n])]; },
+  zig:   (a, b, c, d) => { const n = Math.round((d - b) / 8), N = []; for (let i = 0; i <= n; i++) { const y = d - 3 - i * (d - b - 6) / n, L = [[a + 3, y, 3.4], [(a + c) / 2, y, 2.6], [c - 3, y, 3.4]]; N.push(...i % 2 ? L.reverse() : L); } return [N, N.slice(1).map((_, i) => [i, i + 1])]; },  // 아래에서 위로 오르는 구불길
+  fork:  (a, b, c, d) => { const y = (b + d) / 2, x = (a + c) / 2, q = (c - a) / 4; return [[[a + 3, y, 3.6], [x - q, b + 3.5, 3.6], [x + q, b + 3.5, 3.2], [x - q, d - 3.5, 3.2], [x + q, d - 3.5, 3.8], [c - 3, y, 3.6]], [[0, 1], [1, 2], [2, 5], [0, 3], [3, 4], [4, 5]]]; },
+  grid:  (a, b, c, d, r) => { const nx = Math.max(2, Math.round((c - a) / 10)), ny = Math.max(2, Math.round((d - b) / 9)), N = [], E = [], seen = new Set([0]), id = (i, j) => j * nx + i; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) N.push([a + (i + .5) * (c - a) / nx, b + (j + .5) * (d - b) / ny, 3 + r() * .9]);
+    const all = []; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { if (i + 1 < nx) all.push([id(i, j), id(i + 1, j), r()]); if (j + 1 < ny) all.push([id(i, j), id(i, j + 1), r()]); } all.sort((p, q) => p[2] - q[2]);
+    while (seen.size < N.length) { const e = all.find(([p, q]) => seen.has(p) !== seen.has(q)); E.push(e); seen.add(e[0]); seen.add(e[1]); } return [N, [...E, ...all.filter(e => !E.includes(e)).slice(0, 2)]]; },  // 미로: 모든 방이 이어진 나무 + 지름길 둘
+  isles: (a, b, c, d, r) => { const N = [], E = []; for (let k = 0; k < 400 && N.length < 9; k++) { const p = [a + 3 + r() * (c - a - 6), b + 3 + r() * (d - b - 6), 2.6 + r() * 1.6]; if (N.every(q => hyp(q[0] - p[0], q[1] - p[1]) > q[2] + p[2] + 1.5)) N.push(p); }
+    const D = (i, j) => hyp(N[i][0] - N[j][0], N[i][1] - N[j][1]), seen = [0]; while (seen.length < N.length) { let m = [1e9]; for (const i of seen) N.forEach((_, j) => { if (!seen.includes(j) && D(i, j) < m[0]) m = [D(i, j), i, j]; }); E.push([m[1], m[2]]); seen.push(m[2]); }
+    N.forEach((_, i) => { const j = N.map((_, j) => j).filter(j => j !== i && !E.some(([p, q]) => p === i && q === j || p === j && q === i)).sort((p, q) => D(i, p) - D(i, q))[0]; if (i % 3 === 0 && j != null) E.push([i, j]); }); return [N, E]; },
+  spiral:(a, b, c, d) => { const x = (a + c) / 2, y = (b + d) / 2, N = [[a + 3, b + 3, 3], [c - 3, b + 3, 3], [c - 3, d - 3, 3], [a + 3, d - 3, 3], [a + 3, y + 1, 2.4], [x, y, 4.6]]; return [N, [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]]; },  // 빙 돌아 한가운데로
+  cross: (a, b, c, d) => { const x = (a + c) / 2, y = (b + d) / 2; return [[[x, y, 4.6], [a + 3, y, 3.4], [c - 3, y, 3.4], [x, b + 3, 3.4], [x, d - 3, 3.4]], [[0, 1], [0, 2], [0, 3], [0, 4]]]; },
+  star:  (a, b, c, d) => { const x = (a + c) / 2, y = (b + d) / 2, N = Array.from({length:5}, (_, i) => [x + Math.sin(i * 1.2566) * ((c - a) / 2 - 3), y - Math.cos(i * 1.2566) * ((d - b) / 2 - 3), 3.4]); return [N, [[0, 2], [2, 4], [4, 1], [1, 3], [3, 0]]]; },  // 별자리
+  dunes: (a, b, c, d, r) => { const N = []; for (let x = a + 5; x < c - 2; x += 8) N.push([x, b + 6 + r() * (d - b - 12), 6.2]); return [N, N.slice(1).map((_, i) => [i, i + 1])]; },
+};
+// 테마의 바탕: bg 막힌 곳, rect 네모난 방, tr 방 안의 나무, w 길 옆 여유
+const GROUND = {field:{bg:'T', tr:.05, w:1}, swamp:{bg:'~', tr:.08, w:0}, snow:{bg:'#', tr:.05, w:1}, desert:{bg:'#', tr:.05, w:1}, cave:{bg:'#', tr:.04, w:.5}, ruins:{bg:'#', rect:1, tr:.03, w:0}, lava:{bg:'~', tr:.04, w:0}, lab:{bg:'#', rect:1, tr:.05, w:0}, sky:{bg:'~', tr:.06, w:0}, sea:{bg:'~', tr:.08, w:1}, star:{bg:'~', tr:.05, w:0}, castle:{bg:'#', rect:1, tr:.03, w:0}};
+function carve({w, h, seed, shape, th, ports, camp}) {
+  let s = seed; const r = () => (s = s * 16807 % 2147483647) / 2147483647, G = GROUND[th], m = Array.from({length:h}, (_, y) => Array.from({length:w}, (_, x) => x && y && x < w - 1 && y < h - 1 ? G.bg : 'T'));
+  const ok = (x, y) => x > 0 && y > 0 && x < w - 1 && y < h - 1, put = (x, y, c) => { if (ok(x, y) && m[y][x] !== '=') m[y][x] = c; }, dirt = () => r() < .2 ? ',' : '.';
+  r(); const [N, E] = SHAPE[shape](camp ? 13 : 1, 1, w - 2, h - 2, r).map(l => [...l]); for (const n of N) { n[0] = Math.round(n[0]); n[1] = Math.round(n[1]); }
+  if (camp) { N.push([5, camp, 5.6]); const k = N.length - 1, j = nearN(N.slice(0, -1), 5, camp); E.push([k, j]); }
+  for (const p of ports) { const j = nearN(N, p.x, p.y); N.push([clamp(p.x, 1, w - 2), clamp(p.y, 1, h - 2), 0]); E.push([N.length - 1, j]); }
+  for (const [x, y, q] of N) for (let j = Math.floor(y - q); j <= y + q; j++) for (let i = Math.floor(x - q); i <= x + q; i++) if (G.rect || hyp(i - x, j - y) < q + (G.w && r() < .4 ? .8 : .1)) put(i, j, r() < G.tr && q > 3 && !(camp && hyp(i - 5, j - camp) < 8) ? 'T' : dirt());
+  for (const [i, j] of E) {
+    let [x, y] = N[i]; const [X, Y] = N[j], q = G.w; let side = r() < .5;
+    for (let k = 0; k < 200; k++) {
+      for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (ok(x + u, y + v)) m[y + v][x + u] = '=';
+      if (q) for (let v = -1; v < 3; v++) for (let u = -1; u < 3; u++) if ((m[y + v] || '')[x + u] === G.bg && r() < q) put(x + u, y + v, dirt());
+      if (x === X && y === Y) break;
+      if (G.rect) { if (side ? x !== X : y === Y) x += Math.sign(X - x); else y += Math.sign(Y - y); } else { x += Math.sign(X - x); y += Math.sign(Y - y); }
+    }
+  }
+  if (camp) for (let x = 4; x < 8; x++) m[camp - 5][x] = m[camp - 4][x] = 'h';
+  for (const p of ports) m[p.y][p.x] = '=';
+  return m.map(r => r.join(''));
+}
+const nearN = (N, x, y) => N.reduce((b, n, i) => hyp(n[0] - x, n[1] - y) < hyp(N[b][0] - x, N[b][1] - y) ? i : b, 0);
+// 테마마다 맵 [모양, 너비, 높이, 몬스터 수, 레벨 차이]와 이어진 모양. 문 = '맵:방향+자리(0~9)'. 첫 맵은 야영지, _s는 현상수배 소굴, _m → _b는 우두머리 길
+const LAY = {
+  field: {m:{_1:['ring', 38, 26, 13, 1], _2:['hub', 36, 28, 13, 3], _3:['zig', 28, 26, 10, 2]}, e:[':E _1:W', '_1:E _2:W', '_2:S _3:N', '_3:W _1:S', '_2:N _s:S', '_2:E _m:W']},               // 숲을 한 바퀴 도는 고리길
+  swamp: {m:{'':['isles', 40, 26, 9, 0], _1:['isles', 38, 28, 13, 1], _3:['ring', 34, 28, 12, 2], _2:['isles', 38, 30, 13, 3]}, e:[':E2 _1:W', ':S7 _3:N', '_1:S _2:N', '_3:E _2:W', '_3:S _s:S', '_2:E _m:W']},  // 섬과 다리, 갈라졌다 만나는 두 길
+  snow:  {m:{'':['fork', 38, 24, 9, 0], _1:['zig', 26, 44, 14, 1], _3:['zig', 26, 42, 14, 2], _2:['ring', 34, 28, 12, 3]}, e:[':N7 _1:S', '_1:N _3:S', '_3:N _2:S', '_1:E _s:S', '_2:W :E7', '_2:E _m:W']},     // 위로 위로 오르는 산길, 정상에서 내려오는 지름길
+  desert:{m:{'':['dunes', 42, 28, 10, 0], _1:['grid', 34, 28, 13, 1], _2:['grid', 36, 28, 13, 3], _3:['cross', 34, 28, 11, 2]}, e:[':N7 _1:S', ':S7 _2:N', ':E2 _3:W', '_2:E _s:S', ':E7 _m:W']},                   // 넓은 사막 하나에 무덤 입구 셋
+  cave:  {m:{'':['cross', 40, 26, 9, 0], _1:['grid', 38, 30, 14, 1], _2:['spiral', 34, 30, 13, 3], _3:['grid', 36, 32, 13, 2]}, e:[':E _1:W', '_1:N _2:S', '_1:E _3:W', '_2:E _3:N', '_2:W _s:S', '_3:E _m:W']},    // 서로 이어진 굴 미로
+  ruins: {m:{'':['hub', 42, 28, 9, 0], _1:['grid', 36, 26, 13, 1], _2:['ring', 34, 30, 13, 3], _3:['grid', 32, 32, 12, 2]}, e:[':E2 _1:W', '_1:E _2:N', '_2:W _3:E', '_3:W :S7', '_2:E _s:S', ':N7 _m:W']},        // 안뜰로 되돌아오는 회랑
+  lava:  {m:{'':['isles', 40, 26, 9, 0], _1:['zig', 30, 34, 13, 1], _3:['ring', 36, 28, 12, 2], _2:['isles', 38, 32, 14, 3]}, e:[':S7 _1:N', '_1:S _3:N', '_3:S _2:N', '_2:W :E7', '_3:E _s:S', '_2:E _m:W']},       // 아래로 내려가는 용암 다리
+  lab:   {m:{'':['fork', 40, 24, 9, 0], _1:['cross', 36, 30, 13, 1], _2:['grid', 36, 26, 13, 3], _3:['grid', 36, 26, 13, 2], _4:['ring', 30, 26, 10, 3]}, e:[':E _1:W', '_1:N _2:S', '_1:S _3:N', '_2:E _4:N', '_3:E _4:S', '_2:W _s:S', '_1:E _m:W']},  // 중앙 홀에서 갈라지는 연구동
+  sky:   {m:{'':['isles', 40, 28, 10, 0], _1:['star', 36, 30, 12, 1], _2:['isles', 40, 30, 14, 3], _3:['hub', 36, 28, 12, 2]}, e:[':N7 _1:S', ':E _2:W', ':S7 _3:N', '_1:E _2:N', '_3:E _2:S', '_3:W _s:S', '_2:E _m:W']},  // 떠 있는 섬들
+  sea:   {m:{'':['ring', 42, 26, 10, 0], _1:['spiral', 36, 32, 13, 1], _3:['zig', 30, 38, 13, 2], _2:['spiral', 36, 34, 13, 3]}, e:[':E _1:W', '_1:S _3:N', '_3:S _2:N', '_2:W :S7', '_3:E _s:S', '_2:E _m:W']},        // 소용돌이를 따라 가라앉는 길
+  star:  {m:{'':['star', 42, 28, 10, 0], _1:['star', 34, 30, 12, 1], _2:['ring', 34, 30, 13, 2], _3:['hub', 34, 30, 13, 3], _4:['star', 34, 30, 12, 2]}, e:[':N7 _1:W', '_1:E _2:N', '_2:E _3:N', '_3:W _4:E', '_4:W :S7', '_2:W _4:N', '_2:S _s:S', '_3:E _m:W']},  // 다섯 별이 이어진 별자리
+};
+const arena = (id, name, seed, w, h, r, boss, floor) => {
+  const m = genMap({seed, w, h, tr:.12, groves:4, path:[[1, h >> 1], [w - 1, h >> 1]], arena:[w >> 1, h >> 1, r], floor, wide:1}).map(l => [...l]), G = GROUND[id];
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (G.bg !== 'T' && hyp(x - (w >> 1), (y - (h >> 1)) * (G.rect ? 1 : 1.05)) > r + 1.6 && Math.abs(y - (h >> 1) - .5) > 2) m[y][x] = G.bg;  // 방 둘레도 테마대로 (숲·물·바위)
+  return {name, th:id, dark:id === 'cave', part:PART[id], boss:{k:boss, x:w >> 1, y:h >> 1}, links:[], ey:h >> 1, m:m.map(l => l.join(''))};
 };
 const buildTheme = (t, i) => {
-  const [a, b, c = a] = t.mob, l = t.L[0], z = t.mob.at(-1);
-  HUNT(t, i, '', t.name + ' 입구', [a], [l, l + 1], 9, {w:36, h:20, path:[[1, 6], [22, 6], [22, 12], [35, 12]]});
-  HUNT(t, i, '_1', t.sub[0], [a, b], [l + 1, l + 3], 13, {w:36, h:22, path:[[1, 5], [25, 5], [25, 10], [10, 10], [10, 16], [35, 16]], walls:[[7, 1, 34, 22, 29], [12, 1, 34, 7, 14]]});
-  HUNT(t, i, '_2', t.sub[1], [b, c], [l + 3, l + 5], 13, {w:36, h:22, path:[[1, 14], [18, 14], [18, 0], [18, 14], [27, 14], [27, 10], [35, 10]]});
-  HUNT(t, i, '_s', t.sub[2], [z], [l + 4, l + 5], 15, {w:30, h:20, path:[[15, 19], [15, 10]], arena:[15, 9, 6]});
-  MAPS[t.id + '_m'] = arena(t.id, t.mn, 50 + i * 31, 30, 22, 8, t.mid);
-  MAPS[t.id + '_b'] = arena(t.id, t.bn, 90 + i * 37, 38, 28, 11, t.boss, 'n');
-  for (const k of ['', '_1', '_2', '_s', '_m', '_b']) MAPS[t.id + k].tier = i;
+  const {m:M, e} = LAY[t.id], l = t.L[0], up = d => l + Math.round(d * (t.L[1] - l) / 5), [a, b, c = a] = t.mob, th = t.id, name = {'':t.name + ' 입구', _1:t.sub[0], _2:t.sub[1], _s:t.sub[2], ...t.more}, size = {'':[36, 20], _s:[30, 20], _m:[30, 22], _b:[38, 28]}, P0 = {};
+  for (const k in M) size[k] = M[k].slice(1, 3);
+  const doors = e.map(s => s.split(' ').map(p => { const [k, d] = p.split(':'), [w, h] = size[k], q = (+(d[1] ?? 4.5) + .5) / 10; if (k === '_m') return {k, x:0, y:h >> 1, tx:1, ty:h >> 1}; if (k === '_s') return {k, x:15, y:19, tx:15, ty:18}; if (!M[k]) return {k, x:w - 1, y:12, tx:w - 2, ty:12};
+    const x = Math.round(q * (w - 4)) + 2, y = Math.round(q * (h - 4)) + 2, o = {k, ...{W:{x:0, y, tx:1, ty:y}, E:{x:w - 1, y, tx:w - 2, ty:y}, N:{x, y:0, tx:x, ty:1}, S:{x, y:h - 1, tx:x, ty:h - 2}}[d[0]]}; (P0[k] ||= []).push(o); return o; }));
+  const add = (k, m, mob, L, n, o) => { MAPS[th + k] = {name:name[k], th, dark:th === 'cave', part:PART[th], mobs:{a:mob, L, n}, links:[], m, tier:i, hard:i > 8 ? undefined : i, ...o}; };
+  const camp = y => ({ey:y, spawn:[3, y], big:[[th === 'desert' ? 'h_e' : 'h_a', 4, y - 4, 4, 2]]});
+  if (!M['']) add('', genMap({seed:1000 + i * 777 + 9 * 13 + 36, w:36, h:20, tr:.05, fl:.14, groves:5, lakes:2, wide:1, path:[[1, 6], [22, 6], [22, 12], [35, 12]], camp:6}), [a], [l, l + 1], 9, camp(6));  // 첫 숲 입구는 탁 트인 풀밭
+  for (const k in M) { const [shape, w, h, n, d] = M[k], y = h >> 1, first = k === ''; add(k, carve({w, h, shape, th, seed:4000 + i * 911 + k.charCodeAt(1) * 37 || 77 + i * 911, ports:[...P0[k] || [], ...first ? [{x:0, y}] : []], camp:first ? y : 0}), first ? [a] : d > 2 ? [b, c] : d > 1 ? [...new Set([a, b, c])] : [a, b], [up(d), up(Math.min(5, d + 2))], n, first ? camp(y) : {ey:y}); }
+  add('_s', genMap({seed:1000 + i * 777 + 15 * 13 + 30, w:30, h:20, tr:.05, fl:.14, groves:5, lakes:2, wide:1, path:[[15, 19], [15, 10]], arena:[15, 9, 6]}), [t.mob.at(-1)], [up(4), up(5)], 15, {});
+  MAPS[th + '_m'] = {...arena(th, t.mn, 50 + i * 31, 30, 22, 8, t.mid), tier:i, hard:i > 8 ? undefined : i};
+  MAPS[th + '_b'] = {...arena(th, t.bn, 90 + i * 37, 38, 28, 11, t.boss, 'n'), tier:i, hard:i > 8 ? undefined : i};
+  for (const [p, q] of doors) { MAPS[th + p.k].links.push({x:p.x, y:p.y, to:th + q.k, tx:q.tx, ty:q.ty}); MAPS[th + q.k].links.push({x:q.x, y:q.y, to:th + p.k, tx:p.tx, ty:p.ty}); }
 };
 THEMES.forEach(buildTheme);
 MAPS.castle = arena('castle', '마왕성', 4444, 46, 34, 14, 'demon', 'n'); MAPS.castle.tier = 7;
-THEMES.forEach((t, i) => { for (const k of ['', '_1', '_2', '_s', '_m', '_b']) MAPS[t.id + k].hard = i; });  // hard: 졸개가 세지는 정도
-// 사냥터들 → 중간보스맵 → 보스맵 → 다음 테마 ... → 마왕성. 사막 앞에는 오아시스 마을이 끼어 있음
 const join = (a, ya, b, yb, gate) => {
   MAPS[a].links.push({x:MAPS[a].m[0].length - 1, y:ya, to:b, tx:1, ty:yb, gate});
   MAPS[b].links.push({x:0, y:yb, to:a, tx:MAPS[a].m[0].length - 2, ty:ya});
 };
-MAPS.field.links.push({x:0, y:MAPS.field.ey, to:'village', tx:30, ty:11});
-const linkTheme = (t, nx) => {
-  const M = k => MAPS[t.id + k], line = ['', '_1', '_2', '_m'];
-  for (let k = 0; k < 3; k++) join(t.id + line[k], M(line[k]).ex, t.id + line[k + 1], M(line[k + 1]).ey);
-  M('_2').links.push({x:18, y:0, to:t.id + '_s', tx:15, ty:18}); M('_s').links.push({x:15, y:19, to:t.id + '_2', tx:18, ty:1});  // 샛길
-  join(t.id + '_m', M('_m').ey, t.id + '_b', M('_b').ey, t.mid);
-  join(t.id + '_b', M('_b').ey, nx, MAPS[nx].ey, t.boss);
-};
+MAPS.field.links.unshift({x:0, y:MAPS.field.ey, to:'village', tx:30, ty:11});
+const linkTheme = (t, nx) => { join(t.id + '_m', MAPS[t.id + '_m'].ey, t.id + '_b', MAPS[t.id + '_b'].ey, t.mid); join(t.id + '_b', MAPS[t.id + '_b'].ey, nx, MAPS[nx].ey, t.boss); };  // 중간보스맵 → 보스맵 → 다음 테마
 THEMES.forEach((t, i) => linkTheme(t, i === THEMES.length - 1 ? 'castle' : i === 2 ? 'oasis' : THEMES[i + 1].id));
 join('oasis', 11, 'desert', MAPS.desert.ey);
-MAPS.castle.links.push({x:MAPS.castle.m[0].length - 1, y:MAPS.castle.ey, to:'village', tx:15, ty:13, gate:'demon'});  // 마왕을 잡으면 열리는 귀환 문
 const sealMap = o => {  // 출구 표시를 찍고 크기를 적음
   for (const l of o.links) o.m[l.y] = o.m[l.y].slice(0, l.x) + (l.x ? '>' : '<') + o.m[l.y].slice(l.x + 1);
   o.w = o.m[0].length; o.h = o.m.length;

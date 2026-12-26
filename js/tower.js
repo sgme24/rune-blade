@@ -1,6 +1,6 @@
 'use strict';
 // ---------- 심연의 탑 ----------
-// 마왕을 잡은 뒤의 도전. 50층이 마지막이고, 깨면 새 대륙(part2.js)이 열림. 한 층 = 보스 하나 (기존 보스 17종과 보스방을 그대로 씀)
+// 마왕을 잡은 뒤 열리는 곁길 도전 (이야기 길을 막지 않음). 50층이 마지막. 한 층 = 보스 하나 (기존 보스 17종과 보스방을 그대로 씀)
 // P.fl = 지금 층, P.tw = 깬 최고 층, P.shard = 심연의 파편 (+11부터의 강화 재료), P.bosses.tw = 이 층을 깼는지 (다음 층 문)
 const TBOSS = THEMES.flatMap(t => [t.mid, t.boss]).concat('demon');
 [...THEMES.map(t => t.id + '_b'), 'castle'].forEach((k, i) => {
@@ -47,7 +47,7 @@ function shock(e) {  // 퍼지는 충격파: 구르면 통과
   mathFx({x, y, t:1.6, c:e.scol, u:f => { if (e.hp <= 0) return f.t = 0; if (Math.abs(hyp(P.x - x, P.y - y) - rad(f)) < 7) zap(e.atk * .9); }, dr:f => { const l = arc2(x, y, rad(f), 0, 6.283), a = Math.min(1, f.t * 3); line2(l, '#ff8020', 10, a * .6); line2(l, '#fff0b0', 3, a); }});
 }
 const floorS = f => ({hp:Math.round(42000 * 1.055 ** (f - 1)), atk:Math.round(165 * 1.022 ** (f - 1)), xp:900 + f * 60, gold:1500 + f * 150, shard:3 + (f / 5 | 0)});
-function enterFloor(f) { if (f > TOP) return goHome('sky'); P.fl = f; const i = abyss(f) ? 8 : (f - 1) % TBOSS.length >> 1; goMap('tw' + i, 1, MAPS['tw' + i].ey); }
+function enterFloor(f) { if (f > TOP) return goHome('village'); P.fl = f; const i = abyss(f) ? 8 : (f - 1) % TBOSS.length >> 1; goMap('tw' + i, 1, MAPS['tw' + i].ey); }
 function fillFloor(m) {  // 짝수 층은 신속·광폭, 5로 끝나는 층은 보스 둘, 10의 배수 층은 탑의 주인
   const f = P.fl, s = floorS(f), k = floorK(f), X = m.boss.x * TS + 8, Y = m.boss.y * TS + 8, twin = f % 10 === 5 && k !== 'mad', mod = abyss(f) ? '' : twin ? '쌍둥이' : f % 4 === 2 ? '신속' : f % 4 === 0 ? '광폭' : '';
   st.scd.fill(0);  // 층마다 모든 스킬이 준비된 채 시작
@@ -66,7 +66,7 @@ function clearFloor(e) {
   if (MAPS[P.map].nm) return clearNight(e);
   const s = floorS(P.fl), end = P.fl === TOP, ab = abyss(P.fl), sh = s.shard * (ab ? 2 : 1); P.bosses.tw = 1; if (end) P.bosses.ab9 = 1; P.tw = Math.max(P.tw, P.fl); P.gold += s.gold; dropGold(e, s.gold); P.shard += sh;
   const it = dropItem(floorBand(P.fl), ab ? 'abyss' : 'floor');
-  addBag(it, e); rest(); msg(`${P.fl}층 돌파! 파편 +${sh} · ${nm(it)} · 동쪽 문${end ? ' 너머에 새 대륙이 보인다!' : '이 열렸다'}`);
+  addBag(it, e); rest(); msg(`${P.fl}층 돌파! 파편 +${sh} · ${nm(it)} · ${end ? '탑의 끝까지 올랐다!' : '동쪽 문이 열렸다'}`);
 }
 // 이동술사 목록: 가 본 거점 + 탑 (막히면 5층 아래부터 다시 올라 파편을 모을 수 있음)
-const warpList = () => st.nmL ? nmList() : (P.tw >= TOP && !P.hubs.includes('sky') ? [{s:'새 대륙 아스테라로!', c:'#80ffd0', f:() => goHome('sky')}] : []).concat(P.hubs.map(h => ({s:MAPS[h].name, f:() => goHome(h)}))).concat(P.bossDead ? nmRow() : []).concat(P.bossDead ? [Math.min(TOP, P.tw + 1)].concat(P.tw > 5 ? Math.min(TOP, P.tw) - 4 : []).map((f, i) => ({s:`심연의 탑 ${f}층${i ? '부터 다시' : P.tw < TOP ? ' 도전' : ' 다시'}`, c:'#d8a0ff', f:() => enterFloor(f)})).concat(mercRow()) : []);
+const warpList = () => st.nmL ? nmList() : (P.bossDead && !P.hubs.includes('sky') ? [{s:'새 대륙 아스테라로!', c:'#80ffd0', f:() => goHome('sky')}] : []).concat(P.hubs.map(h => ({s:MAPS[h].name, f:() => goHome(h)}))).concat(P.bossDead ? nmRow() : []).concat(P.bossDead ? [Math.min(TOP, P.tw + 1)].concat(P.tw > 5 ? Math.min(TOP, P.tw) - 4 : []).map((f, i) => ({s:`심연의 탑 ${f}층${i ? '부터 다시' : P.tw < TOP ? ' 도전' : ' 다시'}`, c:'#d8a0ff', f:() => enterFloor(f)})).concat(mercRow()) : []);

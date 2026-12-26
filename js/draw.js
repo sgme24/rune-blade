@@ -67,7 +67,7 @@ function drawHero(x, y, o) {
 const CCOL = ['#ff9a30', '#a050ff', '#4a90ff', '#50e080', '#40e8d0', '#ffb040', '#ff5a3c', '#a0f040', '#ff7040'];  // 직업별 기운 색
 const heroLook = () => {
   const w = P.eq.weapon, held = HELD[P.cls];
-  return {k:heroKey(P), fx:st.aimT > 0 ? st.ax : st.fx, fy:st.aimT > 0 ? st.ay : st.fy, w:held, wt:w ? w.t + 1 : 0, up:w ? upOf(w) : 0, wc:held === 'sword' ? wcol() : w ? SETS[w.t].c : '#998877', wood:w ? SETS[w.t].c : '#8a5a2e', big:P.cls === 0,
+  return {k:heroKey(P), fx:st.aimT > 0 ? st.ax : st.fx, fy:st.aimT > 0 ? st.ay : st.fy, w:held, wt:w ? Math.min(w.t + 1, AT.sword[4] - 1) : 0, up:w ? upOf(w) : 0, wc:held === 'sword' ? wcol() : w ? SETS[w.t].c : '#998877', wood:w ? SETS[w.t].c : '#8a5a2e', big:P.cls === 0,
     swing:st.sw > 0 && held !== 'bow', mo:held === 'staff' ? '찌르기' : st.mo && st.mo.n, p:1 - st.sw / .15};
 };
 const SPRITE_FX = {corpse:1, coin:1, loot:1, tent:1};
@@ -280,8 +280,11 @@ function drawHud(S, now) {
   if (TOUCH === 2) { g.save(); g.translate(Math.round(62), 0); }
   const nw = Math.max(64, m.name.length * 9 + 12); rbox(-8, 1, nw + 8, 14.5, 6, '#0b1a2ed0', '#7fd4ff90');
   tx(m.name, 5, 12, '#fff', 9); tx(`${P.gold - owed()} 골드`, nw + 5, 12, '#ffe066', 8);
-  const q = QUESTS[P.q]; if (q && P.qa && !st.mini) { const ok = prog() >= q.need; tx(ok ? `${q.n} 완료! 보고하고 보상 받기` : `${q.n} ${prog()}/${q.need}`, 4, 26, ok ? '#9f9' : '#ff8', 8); }
-  if (st.hb && !st.mini && !st.toast) tx(huntS(), 4, 36, '#ffb060', 8);
+  if (!st.mini) {  // 할 일: 이야기 → 어디로 → 지금 테마의 의뢰
+    let y = 26; const L = (s, c) => { tx(s, 4, y, c, 8); y += 10; }, q = QUESTS[P.q], G = mode === 'play' && goal();
+    if (st.wv) L(`몰려오는 무리 ${st.wv.k}/${WAVES} · 남은 적 ${En.filter(e => e.wv).length}`, '#ffb060'); else if (q && !m.tower) { L(P.qa ? q.n + (q.need > 1 ? ` ${prog()}/${q.need}` : '') : P.q ? q.n : '촌장에게 말을 걸자', '#ff8'); if (G) L('▸ ' + G.s, '#ffd890'); }
+    if (st.hb) L(huntS(), '#ffb060'); for (const s of sideOn()) if (s.th === m.th || s.t === 'tower' && m.tower && !m.nm) L(`의뢰 ${s.n} ${qGot(s, P.sd[s.id])}/${s.need}`, '#80e0c0');
+  }
   if (TOUCH === 2) g.restore();
   // 오른쪽 위 TARGET 창: 마지막으로 때린 적, 없으면 가까운 보스
   const b = En.find(e => e.boss);
@@ -303,6 +306,7 @@ function drawHud(S, now) {
       m.m.forEach((r, j) => [...r].forEach((t, i) => { c.fillStyle = {h:'#b5402f', o:'#b5402f', '<':'#ff0', '>':'#ff0'}[t] || THC[m.th][{T:'G', '~':'w', '#':'r', '=':'p', n:'P'}[t] || 'g']; c.fillRect(i, j, 1, 1); }));
     }
     g.drawImage(m.mini, 4, 13, m.w * sc, m.h * sc);
+    for (const s of spots()) if (!s.used && !s.chest) { g.fillStyle = s.side ? '#80e0c0' : '#ffa020'; g.fillRect(4 + s.x / TS * sc - 1, 13 + s.y / TS * sc - 1, 3, 3); }
     for (const n of npcs()) { g.fillStyle = '#ff0'; g.fillRect(4 + n.x / TS * sc - 1, 13 + n.y / TS * sc - 1, 2, 2); }
     if (b) { g.fillStyle = '#f0f'; g.fillRect(4 + b.x / TS * sc - 1, 13 + b.y / TS * sc - 1, 3, 3); }
     if ((now / 250 | 0) % 2) { g.fillStyle = '#f22'; g.fillRect(4 + P.x / TS * sc - 1, 13 + P.y / TS * sc - 1, 3, 3); }
@@ -313,7 +317,7 @@ function wrap(s, w) {
   for (const ch of s) { if (ch === '\n') { out.push(line); line = ''; } else if (g.measureText(line + ch).width > w) { out.push(line); line = ch; } else line += ch; }
   return out.concat(line);
 }
-const FACE = {촌장:'folk_m', 장로:'healer_m', 여관주인:'folk_f', 이동술사:'healer_f', 안내인:'ranger_f', 전직관:'mage_m'};
+const FACE = {촌장:'folk_m', 장로:'healer_m', 여관주인:'folk_f', 이동술사:'healer_f', 안내인:'ranger_f', 전직관:'mage_m', ...Object.fromEntries(CH.flatMap(c => c.npc).map(n => [n[0], n[1]])), 리아:'mage_f'};
 function drawAim(now) {  // 조준 표시: 주인공 → 커서 점선, 커서 둘레의 빛나는 고리 (적 위에서는 빨강)
   const m = !TOUCH && ptr && mode === 'play' && !hotAt(...ptr) && mouseAim(); if (!m || !m.d) return;
   const [hx0, hy0] = S2(P.x, P.y, 8), k = WS / HS, X = hx0 * k, Y = hy0 * k, [x, y] = ptr, L = hyp(x - X, y - Y) || 1, c = m.e ? '#ff4040' : '#ffe040', R = (m.e ? 11 : 13) + Math.sin(now / 160) * 1.5;
@@ -321,9 +325,10 @@ function drawAim(now) {  // 조준 표시: 주인공 → 커서 점선, 커서 �
   g.globalAlpha = 1; for (const [col, w] of [['#000000b0', 4], [c, 2]]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(x, y, R, 0, 6.283); g.stroke(); } g.lineWidth = 1;
 }
 function drawTalk(now) {
-  hot('대화', 0, 0, VW, VH, () => press('A')); g.translate(VW - 240 >> 1, VH - 160);
-  if (FACE[st.talk.n]) headAt('c_' + FACE[st.talk.n], 10, 47, 4);  // 대화창 위에 큰 얼굴
-  panel(6, 104, 228, 50); panel(84, 95, 54, 13); tx(st.talk.n, 111, 105, '#ff8', 8, 'center');
+  hot('대화', 0, 0, VW, VH, () => press('A')); frame(VW - 240 >> 1, VH - 160);
+  const face = st.talk.n === '나' ? heroKey(P) : FACE[st.talk.n] && 'c_' + FACE[st.talk.n]; if (face) headAt(face, 10, 47, 4);  // 대화창 위에 큰 얼굴
+  panel(6, 104, 228, 50); if (st.talk.n) { panel(84, 95, 54, 13); tx(st.talk.n, 111, 105, '#ff8', 8, 'center'); }
+  if (st.tq.length) mbtn('건너뛰기', 186, 91, 48, () => press('M'), '#3a4658', 12);
   g.font = fontFor(9);
   const L = wrap(st.talk.s, 212); st.talk.more = L.length > st.talk.p + 3;  // 3줄이 넘으면 눌러서 다음 장
   L.slice(st.talk.p, st.talk.p + 3).forEach((l, i) => tx(l, 13, 118 + i * 12, '#fff', 9));
@@ -369,11 +374,11 @@ function drawBanner(now) {  // 보스 등장 WARNING 띠
   const a = Math.min(1, st.banner.t * 3, (2.4 - st.banner.t) * 6); g.globalAlpha = Math.max(0, a);
   g.fillStyle = '#000000b0'; g.fillRect(0, 50, VW, 30);
   for (let x = -((now / 20 | 0) % 12); x < VW; x += 12) { g.fillStyle = '#c01818'; g.fillRect(x, 50, 6, 3); g.fillRect(x + 6, 77, 6, 3); }
-  if ((now / 150 | 0) % 2 || st.banner.ok) tx(st.banner.ok ? 'CONGRATULATIONS!' : 'WARNING', VW / 2, 66, st.banner.ok ? '#ffe070' : '#ff4040', 12, 'center');
+  if ((now / 150 | 0) % 2 || st.banner.ok) tx(st.banner.h || (st.banner.ok ? 'CONGRATULATIONS!' : 'WARNING'), VW / 2, 66, st.banner.ok ? '#ffe070' : '#ff4040', 12, 'center');
   tx(st.banner.s, VW / 2, 77, '#fff', 9, 'center'); g.globalAlpha = 1;
 }
 function drawPortal(l, cx, cy, now) {  // 맵 이동 포탈: 소용돌이치는 빛기둥. 보스에게 막혀 있으면 붉은색
-  const x = l.x * TS + 8 - cx, y = l.y * TS + 10 - cy, shut = l.gate && !P.bosses[l.gate], c = shut ? '#ff4040' : '#50a8ff'; if (x < -40 || y < -50 || x > WW + 40 || y > WH + 50) return;
+  const x = l.x * TS + 8 - cx, y = l.y * TS + 10 - cy, shut = linkShut(l), c = shut ? '#ff4040' : '#50a8ff'; if (x < -40 || y < -50 || x > WW + 40 || y > WH + 50) return;
   glow(x, y - 10, 26, c, .7 + .2 * Math.sin(now / 200)); g.save(); g.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 4; i++) { const q = (now / 1100 + i / 4) % 1; g.globalAlpha = 1 - q; g.strokeStyle = i & 1 ? '#ffffff' : c; g.lineWidth = 1.5; g.beginPath(); g.ellipse(x, y - q * 26, 11 - q * 5, 4 - q * 2, 0, 0, 7); g.stroke(); }
   g.restore();
@@ -429,6 +434,8 @@ function draw(now) {
   if (!d3) for (const [k, x, y, w] of m.big || []) ents.push({y:y * TS + 13, f:() => cel(k, 0, (x + w / 2) * TS - cx, (y + 1) * TS - cy, {ay:1})});
   for (const e of En) if (Math.abs(e.x - P.x) < WW && Math.abs(e.y - P.y) < WH) ents.push({x:e.x, y:e.y, f:(cx, cy) => drawMon(e, cx, cy, now)});
   for (const n of npcs()) ents.push({x:n.x, y:n.y, f:(cx, cy) => drawHero(n.x - cx, n.y - cy, {k:'c_' + n.s, fy:1, who:n})});
+  for (const s of spots()) if (s.obj.startsWith('npc:')) ents.push({x:s.x, y:s.y, f:(cx, cy) => drawHero(s.x - cx, s.y - cy, {k:'c_' + s.obj.slice(4), fy:1, who:s})}); else if (!d3) ents.push({y:s.y, f:() => { g.fillStyle = s.chest ? '#c07830' : '#8090b0'; g.fillRect(s.x - cx - 6, s.y - cy - 8, 12, 10); g.fillStyle = '#ffe070'; g.fillRect(s.x - cx - 1, s.y - cy - 5, 3, 3); }});
+  const pal = escQ(), F0 = st.esc; if (pal && F0) ents.push({x:F0.x, y:F0.y, f:(cx, cy) => drawHero(F0.x - cx, F0.y - cy, {k:'c_' + pal.s, fx:F0.fx, fy:F0.fy, walk:F0.walk, who:F0})});  // 함께 걷는 사람
   for (const f of FX) if (SPRITE_FX[f.k]) { moveFx(f); ents.push({x:f.X, y:f.Y, f:(cx, cy) => drawSpriteFx(f, cx, cy, now)}); }
   const pals = allies.filter(here); for (const l of [st.bots, merc && merc.st.bots, ...pals.map(a => a.st.bots), ...FX.map(f => f.bots)]) for (const b of l || []) ents.push({x:b.x, y:b.y, f:(cx, cy) => drawBot(b, cx, cy, now)});
   ents.push({x:P.x, y:P.y, f:(cx, cy) => drawPlayer(cx, cy, now)});
@@ -471,12 +478,15 @@ function draw(now) {
   drawWave(now, d3);
   for (const t of Tx) at(t.x, t.y, (cx, cy) => drawTx(t, cx, cy));
   if (mode === 'play' && (fight || halt > 0 || st.hitT > 0 || air())) at(P.x, P.y, (cx, cy) => { g.save(); g.translate(P.x - cx, P.y - cy); drawHalo(now); g.restore(); });
-  for (const l of m.links) if (hyp(l.x * TS + 8 - P.x, l.y * TS + 8 - P.y) < 60) { const [X, Y] = d3 ? proj3(l.x * TS + 8, l.y * TS) : [l.x * TS + 8 - cx, l.y * TS - cy], n = l.go ? `${P.fl + 1}층` : MAPS[l.to].name + (huntOn(MAPS[l.to]) ? ' (현상수배)' : ''), w = n.length * 5 + 4; tx(n, clamp(X, w, WW - w), clamp(Y - 24, 24, WH - 40), l.gate && !P.bosses[l.gate] ? '#ff9a9a' : '#bfe4ff', 8, 'center'); }  // 가까이 가면 어디로 가는지 표시
-  const Q = QUESTS[P.q]; if (Q && (!P.qa || prog() >= Q.need)) for (const n of npcs()) if (/촌장|장로|안내인/.test(n.n)) at(n.x, n.y, (cx, cy) => tx(P.qa ? '보상!' : '!', n.x - cx, n.y - cy - 24 - Math.abs(Math.sin(now / 200)) * 3, P.qa ? '#9f9' : '#ffe040', P.qa ? 9 : 14, 'center'));
-  if (jobReady()) for (const n of npcs()) if (n.on) at(n.x, n.y, (cx, cy) => tx('전직!', n.x - cx, n.y - cy - 24 - Math.abs(Math.sin(now / 200)) * 3, '#d0a0ff', 9, 'center'));
+  for (const l of m.links) if (hyp(l.x * TS + 8 - P.x, l.y * TS + 8 - P.y) < 60) { const [X, Y] = d3 ? proj3(l.x * TS + 8, l.y * TS) : [l.x * TS + 8 - cx, l.y * TS - cy], n = l.go ? `${P.fl + 1}층` : MAPS[l.to].name + (huntOn(MAPS[l.to]) ? ' (현상수배)' : ''), w = n.length * 5 + 4; tx(n, clamp(X, w, WW - w), clamp(Y - 24, 24, WH - 40), linkShut(l) ? '#ff9a9a' : '#bfe4ff', 8, 'center'); }  // 가까이 가면 어디로 가는지 표시
+  const hop = Math.abs(Math.sin(now / 200)) * 3, SP = nearNpc() ? null : nearSpot();
+  for (const n of npcs()) { const k = npcMark(n); if (k) at(n.x, n.y, (cx, cy) => tx(k[0], n.x - cx, n.y - cy - 24 - hop, k[1], k[2], 'center')); }
+  for (const s of spots()) { const D = hyp(s.x - P.x, s.y - P.y); if (s.used || s.chest && D > 110) continue; at(s.x, s.y, (cx, cy) => { const X = s.x - cx, Y = s.y - cy; tx(s.chest ? '★' : '!', X, Y - 24 - hop, s.side ? '#8fd8ff' : '#ffe040', s.chest ? 10 : 14, 'center'); if (D < 60) tx((s === SP && mode === 'play' ? (TOUCH ? '공격' : keyName('A')) + ': ' : '') + s.n, X, Y + 14, '#fff4c0', 8, 'center'); }); }
+  drawGoal(now);
+  if (jobReady()) for (const n of npcs()) if (n.n === '전직관') at(n.x, n.y, (cx, cy) => tx('전직!', n.x - cx, n.y - cy - 24 - Math.abs(Math.sin(now / 200)) * 3, '#d0a0ff', 9, 'center'));
   for (const a of pals) at(a.P.x, a.P.y, (cx, cy) => drawAllyName(a, cx, cy));
   if (merc) at(merc.P.x, merc.P.y, (cx, cy) => tx(merc.n, merc.P.x - cx, merc.P.y - cy - 20, '#9fe8d0', 7, 'center'));
-  const n = nearNpc(); if (n && mode === 'play') at(n.x, n.y, (cx, cy) => tx((TOUCH ? '공격' : keyName('A')) + ': 대화', n.x - cx, n.y - cy - 14, '#ff8', 8, 'center'));
+  const n = nearNpc(); if (n && mode === 'play') at(n.x, n.y, (cx, cy) => tx((TOUCH ? '공격' : keyName('A')) + ': ' + n.n, n.x - cx, n.y - cy - 14, '#ff8', 8, 'center'));
   g.setTransform(HS, 0, 0, HS, 0, 0);
   if (st.fade > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, st.fade * 4)})`; g.fillRect(0, 0, VW, VH); }
   if (st.flash > 0) { g.fillStyle = `rgba(255,250,230,${Math.min(fight ? .1 : .18, st.flash * .8)})`; g.fillRect(0, 0, VW, VH); }
@@ -494,5 +504,5 @@ function draw(now) {
     if (w0) tx('▲', 180, 28, '#8df', 8); if (w0 + 12 < WL.length) tx('▼', 180, 148, '#8df', 8);
     WL.forEach((h, i) => { const y = 28 + (i - w0) * 10; if (i < w0 || i > w0 + 11) return; tx((i === st.cur ? '▶ ' : '   ') + h.s, 60, y, i === st.cur ? '#ff8' : h.c || '#ccc', 8); hot('hub' + i, 54, y - 9, 132, 10, () => { st.cur = i; press('A'); }); });
   }
-  if (mode === 'clear') { hot('계속', 0, 0, VW, VH, () => press('A')); g.translate(VW - 240 >> 1, VH - 160 >> 1); panel(20, 50, 200, 60); tx('CONGRATULATIONS!', 120, 70, '#fc4', 12, 'center'); tx(P.bosses.void ? '삼켜졌던 별들이 하늘로 돌아갔다' : '마왕을 물리치고 세상에 평화가 찾아왔다', 120, 86, '#fff', 9, 'center'); tx(P.bosses.void ? '아스테라의 영웅이여, 고맙다!  J: 계속' : '이동술사에게 심연의 탑이 열렸다!  J: 계속', 120, 101, '#ff8', 8, 'center'); }
+  if (mode === 'clear') { hot('계속', 0, 0, VW, VH, () => press('A')); g.translate(VW - 240 >> 1, VH - 160 >> 1); panel(20, 50, 200, 60); const v = st.clrN > 1; tx(v ? '제2막 · 별이 돌아온 하늘' : '제1막 · 마왕의 진실', 120, 70, '#fc4', 12, 'center'); tx(v ? '돌아온 별들 사이, 한 칸이 비어 있다' : '봉인의 문이 열리고 새 하늘이 보인다', 120, 86, '#fff', 9, 'center'); tx('이야기는 계속된다', 120, 101, '#ff8', 8, 'center'); }
 }

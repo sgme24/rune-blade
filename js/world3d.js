@@ -234,7 +234,7 @@ const HOUSET = {snow:['#b4c8e0', '#e2ebf6', '#ffffff', '#f4f8ff', '#a85a38', '#d
 function build3big(m, mesh, tx) {
   if (!m.big) return;
   const S = geo3(), box = (w, h, d, x, y, z, c) => put(new THREE.BoxGeometry(w, h, d), x, y, z, c);  // S: 단색 부품을 한 덩어리로
-  const put = (g, x, y, z, c, flat) => { const q = new THREE.Color(c); if (flat) { g = g.toNonIndexed(); g.computeVertexNormals(); } S.add(g.translate(x, y, z), null, 0, () => [q.r, q.g, q.b]); };
+  const put = (g, x, y, z, c, flat) => { const q = new THREE.Color(c); if (flat) { if (g.index) g = g.toNonIndexed(); g.computeVertexNormals(); } S.add(g.translate(x, y, z), null, 0, () => [q.r, q.g, q.b]); };
   const solid = (tex, f, one) => { const N = geo3(); f(N); mesh(N.done(), mat3({map:tx(tex), vertexColors:true, side:one ? THREE.FrontSide : THREE.DoubleSide}, {xray:1}), true, true); };
   for (const [k, bx, by, w, d] of m.big) {
     const x = bx * TS, W = w * TS, z1 = (by + 1) * TS - 2, z0 = z1 - Math.min(d, 3) * TS + 6, zc = (z0 + z1) / 2, xc = x + W / 2;
@@ -387,7 +387,7 @@ function begin3(m, now) {  // 이 맵을 3D로 그릴 수 있으면 카메라를
   FOOT3.value.set(P.x, P.y + 4); CLOUD3.value = T3.cloud;
   let lit = null, lv = 0; for (const f of FX) { const v = (LIGHT3[f.k] || 0) * f.t / f.max * (f.k === 'spark' && !f.crit ? .35 : 1); if (v > lv) { lv = v; lit = f; } }  // 가장 밝은 효과 하나가 주변을 실제로 비춤
   W3.flash.intensity = lv; if (lit) { W3.flash.color.set((lit.c || '#ff9a40').slice(0, 7)); W3.flash.position.set(lit.x2 ?? lit.x, 26, (lit.y2 ?? lit.y) + 10); }
-  W3.ord = 0; for (const b of W3.batch.values()) b.n = 0; fxBegin3();
+  props3(now); W3.ord = 0; for (const b of W3.batch.values()) b.n = 0; fxBegin3();
   return true;
 }
 const LIGHT3 = {math:2.2, boom:6, pillar:5, bolt:6, meteor:4, slash:1.6, spark:2.2, ring:2.5, trail:3, circle:2};
@@ -405,4 +405,28 @@ function end3(cut) {  // cut: 주인공만 따로 찍어 둘지
   for (const b of W3.batch.values()) { b.o.visible = b.n > 0; b.o.geometry.setDrawRange(0, b.n * 6); if (b.n) b.p.needsUpdate = b.u.needsUpdate = b.c.needsUpdate = b.f.needsUpdate = true; }
   if (cut) { const n = 64 * WS; if (body.canvas.width !== n) body.canvas.width = body.canvas.height = n; body.setTransform(1, 0, 0, 1, 0, 0); body.clearRect(0, 0, n, n); if (cut3(body, n)) W3.cut = tick3; }
   W3.r.render(W3.sc, W3.cam);
+}
+// ---------- 이야기 소품: 상자·등불·비석처럼 살펴볼 수 있는 물건 ----------
+const PROPG = {};
+function propGeo(k, on) {  // on: 이미 켰거나 조사한 것
+  const id = k + (on ? 1 : 0); if (PROPG[id]) return PROPG[id]; const S = geo3(), put = (g, x, y, z, c) => { const q = new THREE.Color(c); g = g.index ? g.toNonIndexed() : g; g.computeVertexNormals(); S.add(g.translate(x, y, z), null, 0, () => [q.r, q.g, q.b]); };
+  const box = (w, h, d, x, y, z, c, r = 0) => put(new THREE.BoxGeometry(w, h, d).rotateZ(r), x, y, z, c), rod = (a, b, h, x, y, z, c, n = 8) => put(new THREE.CylinderGeometry(a, b, h, n), x, y, z, c), gem = (r, x, y, z, c, sy = 1) => put(new THREE.IcosahedronGeometry(r, 0).scale(1, sy, 1), x, y, z, c);
+  const MK = {
+    chest:() => { box(17, 8, 11, 0, 4, 0, '#8a4a24'); put(new THREE.CylinderGeometry(5.6, 5.6, 17, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2), 0, 8, 0, '#a85c2c'); for (const x of [-7, 7]) { box(2, 9, 12, x, 4.5, 0, '#f0c040'); box(2, 3, 11.6, x, 12, 0, '#f0c040'); } box(17.6, 1.6, 12, 0, 8, 0, '#f0c040'); box(4, 5, 1.6, 0, 7.6, 6, '#fff0a0'); box(1.2, 2, .6, 0, 7, 7, '#40240c'); },
+    crate:() => { box(14, 9, 11, -2, 4.5, 0, '#9a5a34', .12); box(15, 2, 12, -3, 9.6, 0, '#c07c46', .12); box(9, 6, 8, 9, 3, 5, '#a86a40', -.3); box(12, 1.5, 3, 4, 1, 9, '#c89058', .05); gem(3, 5, 9, 4, '#f0e0b0', .5); },
+    lamp:() => { box(10, 3, 10, 0, 1.5, 0, '#707a8c'); rod(1.6, 2.2, 15, 0, 10, 0, '#4a5468'); box(9, 1.6, 9, 0, 17, 0, '#5a6478'); gem(4.6, 0, 22, 0, on ? '#ffe868' : '#3a4050'); if (on) gem(2.6, 0, 22, 3, '#fffbe0'); put(new THREE.ConeGeometry(7, 5, 4).rotateY(.785), 0, 28.5, 0, '#4a5468'); for (const [x, z] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) box(1, 9, 1, x, 21.5, z, '#4a5468'); },
+    stone:() => { box(18, 4, 12, 0, 2, 0, '#7c8494'); box(13, 23, 6, 0, 14, 0, '#a4acba'); box(9, 3, 5.6, 0, 27, 0, '#a4acba'); const c = on ? '#ffe070' : '#50d8f0'; box(1.6, 12, .6, 0, 16, 3.3, c); box(7, 1.6, .6, 0, 19, 3.3, c); box(5, 1.6, .6, 0, 13, 3.3, c); },
+    bag:() => { gem(6.5, 0, 5, 0, '#b07a48', .85); gem(4, 0, 10, 0, '#c89058', .8); box(6, 1.6, 6, 0, 9.4, 0, '#e8d0a0'); box(4, 4, 1.4, 1, 5, 5.6, '#7c4a28'); box(7, 1.6, 5, 7, 1, 4, '#d8c8a8', .1); },
+    fire:() => { for (let i = 0; i < 5; i++) { const a = i * 1.257; put(new THREE.BoxGeometry(13, 2.6, 2.6).rotateY(a), Math.cos(a) * 1.5, 1.6 + i * .4, -Math.sin(a) * 1.5, i % 2 ? '#6a3c22' : '#8a5230'); gem(2.6, Math.cos(a) * 9, 1.4, Math.sin(a) * 9, '#8a90a0'); } gem(2.4, 0, 3.6, 0, '#ff5020'); if (on) for (const [r, h, y, c] of [[6, 15, 9, '#ff6020'], [4, 11, 8, '#ffb030'], [2, 7, 7, '#fff0a0']]) put(new THREE.ConeGeometry(r, h, 6), 0, y, 0, c); },
+    herb:() => { for (let i = 0; i < 6; i++) { const a = i * 1.047; put(new THREE.ConeGeometry(2, 9, 4).rotateZ(-Math.cos(a) * .7).rotateX(Math.sin(a) * .7), Math.cos(a) * 3, 4, Math.sin(a) * 3, i % 2 ? '#3aa04a' : '#5cc860'); } for (const [x, y, z] of [[0, 11, 0], [-4, 8, 2], [4, 8.5, 1]]) { gem(2.8, x, y, z, '#fff2a0', .7); gem(1.2, x, y + 1.2, z + 1, '#ffb030'); } },
+    crystal:() => { const c = on ? '#ffe070' : '#58d8ff'; for (const [x, z, h, r] of [[0, 0, 22, 4], [-6, 2, 13, 3], [6, 1, 15, 3], [2, 5, 9, 2.4]]) { rod(r, r * .8, h * .7, x, h * .35, z, c, 6); put(new THREE.ConeGeometry(r, h * .35, 6), x, h * .87, z, '#e0fcff'); } gem(6, 0, 1, 0, '#606880', .5); },
+    lever:() => { box(16, 20, 7, 0, 10, 0, '#5a6884'); box(13, 9, 1, 0, 14, 3.8, on ? '#50ff90' : '#283048'); for (const x of [-4, 0, 4]) box(2.4, 1.4, .8, x, 14 + x / 3, 4.5, on ? '#e0ffe8' : '#48587c'); box(2, 8, 2, 3, 6, 5, '#d0d8e8', on ? -.6 : .6); gem(2.2, on ? 5.4 : .6, 10, 5, on ? '#50ff90' : '#ff5040'); },
+    sword:() => { gem(8, 0, 2, 0, '#707a8c', .45); box(3.4, 20, 1.2, 0, 13, 0, '#c8d4ec'); box(1, 19, 1.5, 0, 13, 0, '#7088c0'); box(12, 2.4, 2.4, 0, 23, 0, '#38406a'); box(2.2, 7, 2.2, 0, 27.5, 0, '#282038'); gem(2, 0, 32, 0, '#90a8ff'); },
+  };
+  (MK[k] || MK.crate)(); return PROPG[id] = S.done();
+}
+function props3(now) {
+  const L = spots(); W3.pm ||= mat3({vertexColors:true});
+  if (W3.pl !== L || W3.ps !== W3.sc) { for (const o of W3.po || []) o.removeFromParent(); W3.pl = L; W3.ps = W3.sc; W3.po = L.filter(s => !s.obj.startsWith('npc:')).map(s => { const o = new THREE.Mesh(propGeo(s.obj, s.used), W3.pm); o.castShadow = o.receiveShadow = true; o.position.set(s.x, 0, s.y); o.userData.s = s; W3.sc.add(o); return o; }); }
+  for (const o of W3.po) { const s = o.userData.s; o.position.y = s.used ? 0 : Math.max(0, Math.sin(now / 300 + s.x)) * 1.2; }  // 살펴볼 수 있는 것은 살짝 들썩임
 }

@@ -1,7 +1,7 @@
 'use strict';
 // ---------- 2부: 새 대륙 아스테라 ----------
-// 심연의 탑 50층을 깨면 열림. 세 테마(천공섬 → 산호 심해 → 별의 묘지)와 마지막 보스. 맵 짜임새는 1부와 같음 (maps.js의 buildTheme·linkTheme)
-const foe2 = (n, c, i, h, a, sp, o) => ({n, c, hp:Math.round((210 + i * 75) * h), atk:Math.round((165 + i * 55) * a), xp:20 + i * 10, sp, ...o});  // 레벨 배율(mkMon) 전의 값
+// 마왕성 동쪽 문 너머. 세 테마(천공섬 → 산호 심해 → 별의 묘지)와 별을 삼킨 자리. 맵은 maps.js의 LAY 모양대로 (buildTheme·linkTheme)
+const foe2 = (n, c, i, h, a, sp, o) => ({n, c, hp:Math.round((108 + i * 14) * h), atk:Math.round((112 + i * 30) * a), xp:20 + i * 8, sp, ...o});  // 레벨 배율(mkMon) 전의 값
 Object.assign(MON, {
   griff: foe2('구름 그리핀', '#d8c090', 0, 1, 1, 34), shrike:foe2('번개깃 까치', '#90a8d0', 0, .75, .9, 42, {fly:1}), angel:foe2('타락한 천공병', '#f0e8e0', 0, 1.5, 1.2, 26, {fly:1}),
   jelly: foe2('등불 해파리', '#40d8e0', 1, .8, .95, 22, {fly:1}), shark:foe2('칼지느러미 상어', '#7088a0', 1, 1, 1.1, 44, {fly:1}), mer:foe2('산호 근위병', '#60b0c0', 1, 1.5, 1.2, 28),
@@ -9,34 +9,26 @@ Object.assign(MON, {
   n0: V('golem',  {n:'황금비늘 드레이크', c:'#f0a040', sp:36, bs:1.15, scol:'#ffe070', pats:['charge', 'gust', 'breath', 'jump']}),
   n1: V('golem',  {n:'산호 갑주룡', c:'#40a0a0', sp:30, bs:1.2, scol:'#60f0e0', pats:['bubble', 'quake', 'charge', 'tide']}),
   n2: V('golem',  {n:'별뿔 투사', c:'#8070e0', sp:36, bs:1.6, scol:'#fff0b0', aura:'#4838a0', pats:['charge', 'stars', 'quake', 'charge', 'lance']}),
-  aurel: V('golem', {n:'천공룡 아우렐', c:'#f0c860', sp:30, minion:'shrike', mL:98, scol:'#fff0a0', aura:'#c09030', rage:'하늘에서 떨어져라!', pats:['beams', 'gust', 'charge', 'breath', 'beams', 'summon']}),
-  kraken:V('golem', {n:'심해의 왕 크라켄', c:'#40c0b0', sp:20, minion:'jelly', mL:103, scol:'#60ffe0', aura:'#107080', rage:'바다가 너를 삼킨다', pats:['tide', 'tents', 'bubble', 'whirl', 'tide', 'summon']}),
+  aurel: V('golem', {n:'천공룡 아우렐', c:'#f0c860', sp:30, minion:'shrike', mL:57, scol:'#fff0a0', aura:'#c09030', rage:'하늘에서 떨어져라!', pats:['beams', 'gust', 'charge', 'breath', 'beams', 'summon']}),
+  kraken:V('golem', {n:'심해의 왕 크라켄', c:'#40c0b0', sp:20, minion:'jelly', mL:65, scol:'#60ffe0', aura:'#107080', rage:'바다가 너를 삼킨다', pats:['tide', 'tents', 'bubble', 'whirl', 'tide', 'summon']}),
   nebdr: V('golem', {n:'성운룡 노바', c:'#8060f0', sp:30, scol:'#e0a0ff', aura:'#5030c0', rage:'별이 되어 흩어져라', pats:['stars', 'breath', 'orbit', 'charge', 'nova', 'stars']}),
-  void:  V('eye',   {n:'별을 삼킨 자', c:'#a088ff', fly:0, scale:3, sp:26, final:1, next:'아스테라에 별빛이 돌아온다', scol:'#ffd0ff', aura:'#6030c0', rage:'궤도가... 무너진다!',
+  void:  V('eye',   {n:'별을 삼킨 자', c:'#a088ff', fly:0, scale:3, sp:26, final:1, next:'삼켜졌던 별들이 하늘로 돌아간다', scol:'#ffd0ff', aura:'#6030c0', rage:'궤도가... 무너진다!',
     forms:[['orbit', 'stars', 'lance', 'gaps'], ['beams', 'orbit', 'bubble', 'nova', 'gaze'], ['nova', 'tide', 'stars', 'tents', 'orbit', 'quake']], fn:['', '제2막: 네 개의 팔', '최종막: 풀려난 궤도'], pats:['orbit', 'stars', 'lance', 'gaps']}),
 });
+// 테마 한 줄 = 테마 하나. L 레벨 구간, mb·bb = 중간보스·보스 [체력(천), 공격력]. 별의 묘지 다음은 void, 그 뒤로 붙이는 테마는 void에서 이어짐
 const THEMES2 = [
-  {id:'sky',  name:'천공섬',     mob:['griff', 'shrike', 'angel'], sub:['구름 다리', '바람의 갈림길', '천공병 주둔지'], mn:'드레이크의 둥지', bn:'천공룡의 옥좌', boss:'aurel', intro:'탑 너머는 별이 사라져 가는 대륙, 아스테라입니다. 별을 삼키는 자를 막아 주십시오. 먼저 하늘을 되찾아야 합니다.'},
-  {id:'sea',  name:'산호 심해',  mob:['jelly', 'shark', 'mer'],    sub:['산호 회랑', '해류 갈림길', '근위병 초소'],     mn:'갑주룡의 해구',   bn:'크라켄의 심연',  boss:'kraken', intro:'떨어진 별들이 가라앉은 바다입니다. 신기하게도 숨은 쉴 수 있습니다. 크라켄이 별을 품고 놓아주지 않습니다.'},
-  {id:'star', name:'별의 묘지',  mob:['nebula', 'wstar', 'shade'], sub:['꺼진 별길', '성좌 갈림길', '망령의 관측소'],   mn:'별무리 투기장',   bn:'성운룡의 알집',  boss:'nebdr', intro:'삼켜진 별들이 버려지는 곳입니다. 이 끝에 별을 삼킨 자가 있습니다. 부디 조심하십시오.'},
+  {id:'sky',  name:'천공섬',     L:[51, 58], mob:['griff', 'shrike', 'angel'], sub:['구름 다리', '바람의 갈림길', '천공병 주둔지'], more:{_3:'부러진 날개섬'}, mn:'드레이크의 둥지', bn:'천공룡의 옥좌', boss:'aurel', mb:[130, 225], bb:[215, 270]},
+  {id:'sea',  name:'산호 심해',  L:[59, 66], mob:['jelly', 'shark', 'mer'],    sub:['산호 회랑', '해류 갈림길', '근위병 초소'],     more:{_3:'가라앉는 계단'}, mn:'갑주룡의 해구',   bn:'크라켄의 심연',  boss:'kraken', mb:[190, 260], bb:[290, 305]},
+  {id:'star', name:'별의 묘지',  L:[67, 74], mob:['nebula', 'wstar', 'shade'], sub:['꺼진 별길', '성좌 갈림길', '망령의 관측소'],   more:{_3:'여왕별 자리', _4:'이름 없는 자리'}, mn:'별무리 투기장',   bn:'성운룡의 알집',  boss:'nebdr', mb:[360, 360], bb:[570, 415]},
 ];
-const BOSS2 = {n0:[480, 420], aurel:[820, 490], n1:[640, 480], kraken:[1050, 550], n2:[780, 610], nebdr:[1380, 690], void:[2300, 740]};  // [체력(천), 공격력]
-for (const k in BOSS2) Object.assign(MON[k], {hp:BOSS2[k][0] * 1000, atk:BOSS2[k][1], xp:BOSS2[k][0] * 7});
-THEMES2.forEach((t, i) => { t.mid = 'n' + i; t.L = [96 + i * 5, 101 + i * 5]; buildTheme(t, 9 + i); MAPS[t.id].intro = t.intro; });
+const bstat = (k, [hp, atk]) => Object.assign(MON[k], {hp:hp * 1000, atk, xp:Math.round(hp * 16)}), ROAD2 = [...THEMES2.slice(0, 3).map(t => t.id), 'void', ...THEMES2.slice(3).map(t => t.id)];
+THEMES2.forEach((t, i) => { t.mid = 'n' + i; bstat(t.mid, t.mb); bstat(t.boss, t.bb); buildTheme(t, 9 + i); }); bstat('void', [920, 440]);
 MAPS.void = {...arena('star', '별을 삼킨 자리', 7777, 46, 34, 14, 'void', 'n'), tier:11};
-THEMES2.forEach((t, i) => linkTheme(t, i < 2 ? THEMES2[i + 1].id : 'void'));
-MAPS.void.links.push({x:MAPS.void.m[0].length - 1, y:MAPS.void.ey, to:'village', tx:15, ty:13, gate:'void'});
-for (const k in MAPS) if (!MAPS[k].w) sealMap(MAPS[k]);
+for (const t of THEMES2) { const n = ROAD2[ROAD2.indexOf(t.id) + 1]; if (n) linkTheme(t, n); else join(t.id + '_m', MAPS[t.id + '_m'].ey, t.id + '_b', MAPS[t.id + '_b'].ey, t.mid); }
+join('castle', MAPS.castle.ey, 'sky', MAPS.sky.ey, 'demon');
+if (ROAD2[4]) join('void', MAPS.void.ey, ROAD2[4], MAPS[ROAD2[4]].ey, 'void'); else MAPS.void.links.push({x:MAPS.void.m[0].length - 1, y:MAPS.void.ey, to:'village', tx:15, ty:13, gate:'void'});
+sealMap(MAPS.castle); for (const k in MAPS) if (!MAPS[k].w) sealMap(MAPS[k]);
 THEMES2.forEach(campNpc);
-
-QUESTS.push({n:'탑의 끝', mon:'ab9', need:1, d:'심연의 탑 50층에 있는 탑의 주인을 쓰러뜨려라. 그 너머에 새 대륙이 있다.', rs:'20000골드, 스킬P+1 스탯P+3', rw:() => { P.gold += 2e4; P.sp++; P.pts += 3; }},
-  ...THEMES2.flatMap((t, i) => {
-    const gift = k => ({rs:`Lv${themeBand(9 + i) * 10} ${GRADE[k > 1 ? 3 : 2].n} 장비, ${4000 * (i + 1) * k}골드, 파편 ${4 * k}, 스킬P+1${k > 2 ? ' 스탯P+3' : ''}`,
-      rw:() => { P.gold += 4000 * (i + 1) * k; P.shard += 4 * k; P.sp++; if (k > 2) P.pts += 3; addBag(mkItem(needSlot(), themeBand(9 + i), k > 1 ? 3 : 2)); }});
-    return [{n:`${MON[t.mob[0]].n} 사냥`, mon:t.mob[0], need:6, d:`${t.name}의 ${MON[t.mob[0]].n} 6마리를 처치하라.`, ...gift(1)},
-      {n:MON[t.mid].n, mon:t.mid, need:1, d:`${t.name} 동쪽 '${t.mn}'의 ${MON[t.mid].n} 토벌.`, ...gift(2)},
-      {n:MON[t.boss].n, mon:t.boss, need:1, d:`'${t.bn}'의 ${MON[t.boss].n} 토벌.`, ...gift(3)}];
-  }), {n:'별을 삼킨 자', mon:'void', need:1, d:'별의 묘지 끝에서 별을 삼킨 자를 쓰러뜨려라.', rs:'100000골드, 스탯P+10', rw:() => { P.gold += 1e5; P.pts += 10; mode = 'clear'; }});
 
 // ---------- 새 보스 기술 ----------
 function morph(e, f) {  // 체력이 줄면 다음 모습으로 변신하며 기술이 바뀜

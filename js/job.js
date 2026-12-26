@@ -253,6 +253,6 @@ function drawJob() {
   });
   const [s, f, off] = jobAct(); mbtn(s, 60, 137, 120, f, off ? '#3a4658' : '#2f7a50', 15); if (st.toast) { rbox(12, 60, 216, 16, 5, '#000c'); tx(st.toast.s, 120, 71, '#9f9', 8, 'center'); }
 }
-NPCS.village.push({n:'전직관', ...at(12, 12), s:'mage_m', talk:jobTalk, on:() => !!JOBS[P.cls]});
+NPCS.village.push({n:'전직관', ...at(10, 13), s:'mage_m', talk:jobTalk, on:() => !!JOBS[P.cls]});
 // 전직한 만큼 단단해지는 보스: 새 스킬에 맞춰 탑 후반과 신대륙만
 const jobHard = m => m.job ? 1 : P.jt > 1 && (m.tier > 8 || m.tower && !m.nm && P.fl > 36) ? P.jt > 2 ? 2 : 1.6 : 1;
