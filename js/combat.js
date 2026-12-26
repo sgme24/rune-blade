@@ -108,7 +108,7 @@ function hurtPlayer(a) {
   if (st.down > 0) return;
   let d = Math.max(1, Math.round(Math.max(a * .1, a - stat().def * .5) * (st.guard > 0 ? .6 : 1) * (isJob(0, 1) ? .85 : 1) * (1 + eng('cut') / 100)));
   if (st.shield > 0) { const b = Math.min(st.shield, d); st.shield -= b; d -= b; if (!d) { st.inv = .5; float(P.x, P.y - 14, '막음', '#80c0ff'); return; } }
-  P.hp -= d; st.inv = .7; st.punch = .6; st.hAt = performance.now(); Tx.push({x:P.x, y:P.y - 20, s:d, sty:'p', sz:11, t:.8, max:.8}); sfx('hurt'); freeze = Math.max(freeze, .05);
+  P.hp -= d; st.inv = .7; st.punch = .6; st.hAt = performance.now(); Tx.push({x:P.x, y:P.y - 20, s:d, sty:'p', sz:11, t:.8, max:.8}); sfx('hurt'); freeze = Math.max(freeze, .05); if (st.cy) snuff();
   jobHurt(); if (P.hp <= 0 && !rewind() && !netDown()) {
     const tw = MAPS[P.map].tower; if (!tw) P.xp = Math.floor(P.xp * .8); const S = stat(); P.hp = S.mhp; P.mp = S.mmp;
     const nm = MAPS[P.map].nm, jb = MAPS[P.map].job; goHome(P.home); say('시스템', jb ? '전직 시험에 실패했다... (잃은 것은 없다. 전직관에게 말하면 다시 볼 수 있다)' : nm ? '악몽에서 깨어났다... (잃은 것은 없다. 이동술사에게 말하면 다시 도전할 수 있다)' : tw ? `심연의 탑 ${P.fl}층에서 쓰러졌다... (잃은 것은 없다. 이동술사에게 말하면 다시 도전할 수 있다)` : '쓰러지고 말았다... 가까운 거점에서 눈을 떴다. (경험치 일부 손실)');

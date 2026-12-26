@@ -5,7 +5,7 @@ const HUNTS = [
   ['외눈 늑대왕', 'hunt', ['charge', 'jump', 'charge', 'ring'], '#c08040'], ['핏빛 박쥐 여제', 'timer', ['charge', 'spiral', 'ring'], '#d02040'], ['쌍둥이 서리귀', 'twin', ['jump', 'rain'], '#60c0ff'],
   ['모래폭풍의 아누비스', 'hunt', ['line', 'cross', 'charge'], '#e0b040'], ['묘지기 흡혈왕', 'guard', ['spiral', 'charge', 'breath'], '#9040e0'], ['잿빛 날개 가고일', 'timer', ['line', 'breath', 'charge'], '#60e0c0'],
   ['쇠사슬 발록', 'guard', ['jump', 'rain', 'cross'], '#ff5020'], ['실험체 제로', 'twin', ['charge', 'ring', 'jump'], '#60ff80'],
-  ['날개 꺾인 대천사', 'hunt', ['line', 'beams', 'cross', 'charge'], '#ffe080'], ['산호 처형자', 'timer', ['charge', 'tide', 'jump'], '#40f0d0'], ['이름 없는 별', 'guard', ['stars', 'charge', 'lance'], '#b080ff'], ['멈춘 시간의 쌍둥이', 'twin', ['charge', 'echo', 'jump'], '#60e8d0'],
+  ['날개 꺾인 대천사', 'hunt', ['line', 'beams', 'cross', 'charge'], '#ffe080'], ['산호 처형자', 'timer', ['charge', 'tide', 'jump'], '#40f0d0'], ['이름 없는 별', 'guard', ['stars', 'charge', 'lance'], '#b080ff'], ['멈춘 시간의 쌍둥이', 'twin', ['charge', 'echo', 'jump'], '#60e8d0'], ['이름이 지워진 기사', 'guard', ['charge', 'seal', 'lines'], '#ff6070'],
 ], HUNTN = 10, huntT = i => i > 7 ? 100 : 60;
 const HTHEME = [...THEMES, ...THEMES2], HRULE = {hunt:`졸개 ${HUNTN}마리를 잡으면 나타남`, timer:'제한 시간 안에 토벌', twin:'둘을 모두 토벌', guard:'호위를 먼저 쓰러뜨리자'};
 HUNTS.forEach(([n, rule, pats, c], i) => {
@@ -50,7 +50,7 @@ for (const k of NBOSS) {
   MAPS['nm_' + k] = {...m, tower:1, nm:k, links:[{x:0, y:m.ey, to:'village', tx:19, ty:13}, {x:m.w - 1, y:m.ey, to:'village', gate:'nm', tx:19, ty:13}]};
 }
 // 별마다 [체력(천), 공격력]. 권장 레벨: 1부 보스 52·66·82·120·140, 2부 보스 95·105·115·130·145. 2부는 보스마다 단단함이 달라 배율(N2)을 곱함
-const NM1 = [[240, 210], [480, 290], [680, 400], [4200, 850], [7000, 1080]], NM2 = [[850, 560], [1300, 640], [1700, 720], [3000, 900], [5000, 1150]], N2 = {n0:.6, n1:.7, n2:.8, aurel:.95, kraken:1.05, nebdr:1.2, n3:1.25, count:1.4, void:1.6};
+const NM1 = [[240, 210], [480, 290], [680, 400], [4200, 850], [7000, 1080]], NM2 = [[850, 560], [1300, 640], [1700, 720], [3000, 900], [5000, 1150]], N2 = {n0:.6, n1:.7, n2:.8, aurel:.95, kraken:1.05, nebdr:1.2, n3:1.25, count:1.4, n4:1.5, binder:1.6, void:1.6};
 const nmS = (k, l) => { const p = NBOSS.indexOf(k) >= TBOSS.length, [h, a] = (p ? NM2 : NM1)[l - 1], q = N2[k] || 1; return {hp:Math.round(h * 1000 * (p ? q : 1)), atk:Math.round(a * (p ? .85 + q * .15 : 1)), xp:p ? 2500 + 1000 * l : [1260, 2220, 3300, 5000, 6500][l - 1], gold:(p ? 15000 : 3000) * l * (l > 3 ? 2 : 1), shard:(p ? 15 : 8) * l}; };
 const NMOD = [['광폭', []], ['신속', ['quake', 'lance']], ['악몽', ['quake', 'tents', 'gaps']], ['멸망', ['quake', 'lance', 'gaze']], ['종말', ['gaze', 'tents', 'gaps', 'lance']]];  // 별마다 붙는 성질과 새로 배우는 기술
 function enterNight(k) { P.nl = Math.min(NMOD.length, (P.nm?.[k] || 0) + 1); goMap('nm_' + k, 1, MAPS['nm_' + k].ey); }

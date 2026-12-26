@@ -87,7 +87,7 @@ let mapN = 0;  // 맵에 들어올 때마다 +1: 쓰러져 옮겨진 뒤 이전 
 function enterMap(id) {
   mapN++; halt = 0; lootAll();
   P.map = id; En = []; Sh = []; FX = []; Tx = []; st.pend = []; st.fade = .3;  // 이전 맵의 예약 공격이 따라오지 않게
-  const m = MAPS[id]; merc = !net && !m.job && (m.tower || m.tier > 8) ? callMerc() : null; st.hb = st.wv = null; endRace(); st.nmL = 0;
+  const m = MAPS[id]; merc = !net && !m.job && (m.tower || m.tier > 8) ? callMerc() : null; st.hb = st.wv = st.cy = null; endRace(); st.nmL = 0;
   if (m.spawn) { P.home = id; if (!P.hubs.includes(id)) P.hubs.push(id); }  // 거점: 쓰러지면 돌아오는 곳 + 빠른 이동 목록
   if (m.job) fillExam(m); else if (m.nm) fillNight(m); else if (m.tower) fillFloor(m);
   else if (!m.safe) {

@@ -183,7 +183,7 @@ function drawFx(f, cx, cy) {
   if (f.k === 'px') return drawPix(f, cx, cy);
   const x = f.x - cx, y = f.y - cy, p = 1 - f.t / f.max, q = 1 - p, now = performance.now();
   if (SPRITE_FX[f.k]) return;
-  if (f.k === 'dust') { const c = THC[MAPS[P.map].th]; g.globalAlpha = q * .55; for (const [o, r] of [[0, 3], [3, 2]]) disc(g, Math.round(x + f.vx * p + o), Math.round(y - p * 5 - o), Math.round(r * (.6 + p)), shade(c.p, 1.15)); g.globalAlpha = 1; return; }
+  if (f.k === 'dust') { const c = THC[tileOf(MAPS[P.map])]; g.globalAlpha = q * .55; for (const [o, r] of [[0, 3], [3, 2]]) disc(g, Math.round(x + f.vx * p + o), Math.round(y - p * 5 - o), Math.round(r * (.6 + p)), shade(c.p, 1.15)); g.globalAlpha = 1; return; }
   if (f.k === 'warn') {  // 보스 공격 예고: 붉은 원 + 어떤 효과 위에서도 보이는 굵은 테두리 + 차오르는 안쪽 원
     g.globalAlpha = (now / 80 | 0) % 2 ? .5 : .36; g.fillStyle = '#ff1818'; circ(x, y, f.r); g.fill();
     g.globalAlpha = 1; for (const [c, w] of [['#2a0008', 4], ['#ff5040', 2]]) { g.strokeStyle = c; g.lineWidth = w; circ(x, y, f.r); g.stroke(); }
@@ -282,7 +282,7 @@ function drawHud(S, now) {
   tx(m.name, 5, 12, '#fff', 9); tx(`${P.gold - owed()} 골드`, nw + 5, 12, '#ffe066', 8);
   if (!st.mini) {  // 할 일: 이야기 → 어디로 → 지금 테마의 의뢰
     let y = 26; const L = (s, c) => { tx(s, 4, y, c, 8); y += 10; }, q = QUESTS[P.q], G = mode === 'play' && goal();
-    if (st.wv) L(`몰려오는 무리 ${st.wv.k}/${WAVES} · 남은 적 ${En.filter(e => e.wv).length}`, '#ffb060'); else if (st.rc) L(`남은 시간 ${Math.ceil(st.rc.t)}초 · ${st.rc.q.item} ${st.rc.S.qn}/${st.rc.q.need}`, '#ffb060'); else if (q && !m.tower) { L(P.qa ? q.n + (q.need > 1 ? ` ${prog()}/${q.need}` : '') : P.q ? q.n : '촌장에게 말을 걸자', '#ff8'); if (G) L('▸ ' + G.s, '#ffd890'); }
+    if (st.wv) L(`몰려오는 무리 ${st.wv.k}/${WAVES} · 남은 적 ${En.filter(e => e.wv).length}`, '#ffb060'); else if (st.cy) L(`촛불을 지켜라! 맞으면 꺼진다 · 등불 ${st.cy.S.qn}/${st.cy.q.need}`, '#ffb060'); else if (st.rc) L(`남은 시간 ${Math.ceil(st.rc.t)}초 · ${st.rc.q.item} ${st.rc.S.qn}/${st.rc.q.need}`, '#ffb060'); else if (q && !m.tower) { L(P.qa ? q.n + (q.need > 1 ? ` ${prog()}/${q.need}` : '') : P.q ? q.n : '촌장에게 말을 걸자', '#ff8'); if (G) L('▸ ' + G.s, '#ffd890'); }
     if (st.hb) L(huntS(), '#ffb060'); for (const s of sideOn()) if (s.th === m.th || s.t === 'tower' && m.tower && !m.nm) L(`의뢰 ${s.n} ${qGot(s, P.sd[s.id])}/${s.need}`, '#80e0c0');
   }
   if (TOUCH === 2) g.restore();
@@ -303,7 +303,7 @@ function drawHud(S, now) {
     g.fillStyle = '#000a'; g.fillRect(3, 12, m.w * sc + 2, m.h * sc + 2);
     if (!m.mini) {  // 타일당 1px로 한 번만 그려 두고 확대·축소
       m.mini = document.createElement('canvas'); m.mini.width = m.w; m.mini.height = m.h; const c = m.mini.getContext('2d');
-      m.m.forEach((r, j) => [...r].forEach((t, i) => { c.fillStyle = {h:'#b5402f', o:'#b5402f', '<':'#ff0', '>':'#ff0'}[t] || THC[m.th][{T:'G', '~':'w', '#':'r', '=':'p', n:'P'}[t] || 'g']; c.fillRect(i, j, 1, 1); }));
+      m.m.forEach((r, j) => [...r].forEach((t, i) => { c.fillStyle = {h:'#b5402f', o:'#b5402f', '<':'#ff0', '>':'#ff0'}[t] || THC[tileOf(m)][{T:'G', '~':'w', '#':'r', '=':'p', n:'P'}[t] || 'g']; c.fillRect(i, j, 1, 1); }));
     }
     g.drawImage(m.mini, 4, 13, m.w * sc, m.h * sc);
     for (const s of spots()) if (!s.used && !s.chest) { g.fillStyle = s.side ? '#80e0c0' : '#ffa020'; g.fillRect(4 + s.x / TS * sc - 1, 13 + s.y / TS * sc - 1, 3, 3); }
@@ -428,7 +428,7 @@ function draw(now) {
   else { g.drawImage(mapImg(m), -cx, -cy); for (let j = Math.max(0, cy / TS | 0); j <= (cy + WH) / TS + 2 && j < m.h; j++) for (let i = Math.max(0, (cx / TS | 0) - 1); i <= (cx + WW) / TS + 1 && i < m.w; i++) {
     const t = m.m[j][i], X = i * TS - cx, Y = j * TS - cy;
     if (t === 'T') { const k = treeAt(m, i, j), jx = AT[k][2] > 16 ? 0 : (hs(i, j, 8) * 5 | 0) - 2; ents.push({y:j * TS + 13, f:() => cel(k, 0, X + 8 + jx, Y + 17, {ay:1})}); }
-    if (t === '~') { g.fillStyle = THC[m.th].f + 'aa'; g.fillRect(X + ((now / 150 + i * 5) | 0) % 12, Y + 5 + (i + j) % 3 * 3, 3, 1); if ((now / 400 + i * 3 + j) % 5 < 1) g.fillRect(X + 4 + i % 7, Y + 9, 1, 1); }
+    if (t === '~') { g.fillStyle = THC[tileOf(m)].f + 'aa'; g.fillRect(X + ((now / 150 + i * 5) | 0) % 12, Y + 5 + (i + j) % 3 * 3, 3, 1); if ((now / 400 + i * 3 + j) % 5 < 1) g.fillRect(X + 4 + i % 7, Y + 9, 1, 1); }
   } }
   for (const l of m.links) at(l.x * TS + 8, l.y * TS + 10, (cx, cy) => drawPortal(l, cx, cy, now));
   if (!d3) for (const [k, x, y, w] of m.big || []) ents.push({y:y * TS + 13, f:() => cel(k, 0, (x + w / 2) * TS - cx, (y + 1) * TS - cy, {ay:1})});

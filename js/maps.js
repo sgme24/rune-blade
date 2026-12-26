@@ -42,10 +42,11 @@ const TREES = {
   desert: [['t_palm', 4], ['t_rockT', 3], ['t_crag', 3]], cave: [['t_spikeV', 5], ['t_ore', 2], ['t_cryst', 1], ['t_cryst2', 1]], ruins: [['t_pillar', 2], ['t_pillar2', 2], ['t_round', 4], ['t_rockG', 2]],
   lava:   [['t_spike', 6], ['t_bare', 2], ['t_rockG2', 1]], lab:    [['t_vat', 4], ['t_rack', 4], ['t_coil', 2], ['t_board', 2]], castle: [['t_spikeV', 5], ['t_bareV', 4], ['t_pillar', 1]],
   sky:    [['t_gild', 5], ['t_blos', 4], ['t_marb', 1]], sea: [['t_coral', 4], ['t_coral2', 3], ['t_kelp', 4]], star: [['t_starc', 4], ['t_obel', 2], ['t_orb', 2], ['t_cryst2', 2], ['t_cryst', 1], ['t_spikeV', 1]],
-  clock:  [['t_gear', 4], ['t_pipe', 3], ['t_clockp', 2]],
+  clock:  [['t_gear', 4], ['t_pipe', 3], ['t_clockp', 2]], book: [['t_stack', 5], ['t_candle', 3], ['t_globe', 1]],
 };
-for (const [k, s] of [['gear', 'rockG'], ['pipe', 'rack'], ['clockp', 'obel'], ['lampp', 'pillar'], ['cog', 'starc']]) AT['t_' + k] = AT['t_' + s];  // 3D로만 만든 장식. 2D로 돌아갈 때는 비슷한 그림을 씀
-const FLOWER = {field:['fl0', 'fl1', 'fl3', 'bush', 'bush'], swamp:['bush'], snow:['ball', 'wisp', 'wisp'], desert:['stone'], cave:['shard'], ruins:['fl3', 'bush'], lava:[], lab:[], castle:['shard'], sky:['fl0', 'fl3', 'bush'], sea:['stone'], star:['shard'], clock:['stone']};
+for (const [k, s] of [['gear', 'rockG'], ['pipe', 'rack'], ['clockp', 'obel'], ['lampp', 'pillar'], ['cog', 'starc'], ['stack', 'rockG'], ['candle', 'pillar'], ['globe', 'orb'], ['case', 'rack'], ['tome', 'rockG'], ['maple', 'round'], ['maple2', 'big'], ['bamboo', 'kelp'], ['lantern', 'pillar']]) AT['t_' + k] = AT['t_' + s];  // 3D로만 만든 장식. 2D로 돌아갈 때는 비슷한 그림을 씀
+const FLOWER = {field:['fl0', 'fl1', 'fl3', 'bush', 'bush'], swamp:['bush'], snow:['ball', 'wisp', 'wisp'], desert:['stone'], cave:['shard'], ruins:['fl3', 'bush'], lava:[], lab:[], castle:['shard'], sky:['fl0', 'fl3', 'bush'], sea:['stone'], star:['shard'], clock:['stone'], book:['stone'], leaf:['bush'], ink:['stone']};
+const tileOf = m => m.look?.tile || m.th;  // 바닥 타일. 맵 하나만 다른 땅일 때 (책 속 세상)
 const treeAt = (m, i, j) => { const L = m.look?.trees || TREES[m.th]; let r = hs(i, j, 3) * L.reduce((a, t) => a + t[1], 0); return (L.find(t => (r -= t[1]) < 0) || L[0])[0]; };
 function renderMap(m, th) {  // 바닥만 그림. 나무·건물은 캐릭터와 앞뒤가 맞게 draw()에서 매번 그림
   const W = m[0].length, H = m.length, cv = document.createElement('canvas'); cv.width = W * TS; cv.height = H * TS;
@@ -78,7 +79,7 @@ function renderMap(m, th) {  // 바닥만 그림. 나무·건물은 캐릭터와
   }
   return cv;
 }
-const PART = {snow:['#ffffff', '#ffffff', 1], lava:['#ffb040', '#ff6020', -1], swamp:['#b8e060', '#80a840', -.3], castle:['#c060ff', '#ff60a0', -1], lab:['#60ffd0', '#80c0ff', -.4], sky:['#ffffff', '#ffe8a0', .3], sea:['#a0f0ff', '#ffffff', -.6], star:['#fff0b0', '#c0a0ff', -.2], clock:['#ffd890', '#80f0d8', -.3]};  // 떠다니는 입자 (색2, 방향)
+const PART = {snow:['#ffffff', '#ffffff', 1], lava:['#ffb040', '#ff6020', -1], swamp:['#b8e060', '#80a840', -.3], castle:['#c060ff', '#ff60a0', -1], lab:['#60ffd0', '#80c0ff', -.4], sky:['#ffffff', '#ffe8a0', .3], sea:['#a0f0ff', '#ffffff', -.6], star:['#fff0b0', '#c0a0ff', -.2], clock:['#ffd890', '#80f0d8', -.3], book:['#ffe0a0', '#ffffff', -.2]};  // 떠다니는 입자 (색2, 방향)
 // links: 맵 가장자리 출입구 (왼쪽 끝이면 '<', 나머지는 '>'), gate = 그 보스를 잡아야 열림. spawn = 귀환 지점(거점)
 const MAPS = {
   village:{name:'르네 마을', th:'field', m:town(VBIG, [12, 17, 5, 2]), big:VBIG, safe:1, spawn:[15, 13], links:[{x:31, y:11, to:'field', tx:1, ty:6}]},
@@ -104,13 +105,15 @@ const SHAPE = {  // 방 배치. (x0, y0, x1, y1) 안에서
   star:  (a, b, c, d) => { const x = (a + c) / 2, y = (b + d) / 2, N = Array.from({length:5}, (_, i) => [x + Math.sin(i * 1.2566) * ((c - a) / 2 - 3), y - Math.cos(i * 1.2566) * ((d - b) / 2 - 3), 3.4]); return [N, [[0, 2], [2, 4], [4, 1], [1, 3], [3, 0]]]; },  // 별자리
   comb:  (a, b, c, d) => { const y = (b + d) / 2, N = [], E = []; for (let i = 0; i < 4; i++) { const x = a + 4 + i * (c - a - 8) / 3; N.push([x, y, 2.6], [x, i % 2 ? b + 4 : d - 4, 3.6]); E.push([i * 2, i * 2 + 1]); if (i) E.push([i * 2 - 2, i * 2]); } return [N, E]; },  // 큰길 양쪽의 골목들
   dial:  (a, b, c, d) => { const x = (a + c) / 2, y = (b + d) / 2, N = [[x, y, 5.4]], E = []; for (let i = 0; i < 12; i++) { N.push([x + Math.sin(i * .5236) * ((c - a) / 2 - 3), y - Math.cos(i * .5236) * ((d - b) / 2 - 3), i % 3 ? 2.2 : 3.2]); E.push([i + 1, (i + 1) % 12 + 1]); if (i % 3 === 0) E.push([0, i + 1]); } return [N, E, 1]; },  // 시계판: 숫자 열둘과 바늘 네 개. 1 = 둥글게
+  stacks:(a, b, c, d) => { const N = [[(a + c) / 2, (b + d) / 2, 6]], E = [[0, 5], [0, 6]]; for (let i = 0; i < 5; i++) { const x = a + 3.5 + i * (c - a - 7) / 4, k = i * 2 + 1; N.push([x, b + 3, 3], [x, d - 3, 3]); if (i !== 2) E.push([k, k + 1]); if (i) E.push([k - 2, k], [k - 1, k + 1]); } return [N, E]; },  // 책장 사이 통로 넷과 한가운데 열람석
+  maze:  (a, b, c, d) => { const N = [], E = []; for (let k = 0; k < 9; k++) { const i = k % 3, j = k / 3 | 0; N.push([a + 4 + i * (c - a - 8) / 2, b + 4 + j * (d - b - 8) / 2, k === 4 ? 4.4 : 3.2]); if (i) E.push([k - 1, k]); if (j) E.push([k - 3, k]); } return [N, E]; },  // 어디서 봐도 똑같은 아홉 칸
   now:   street([[1, 2]]), past: street([[0, 1], [2, 3]]),
   dunes: (a, b, c, d, r) => { const N = []; for (let x = a + 5; x < c - 2; x += 8) N.push([x, b + 6 + r() * (d - b - 12), 6.2]); return [N, N.slice(1).map((_, i) => [i, i + 1])]; },
 };
-// 테마의 바탕: bg 막힌 곳, rect 네모난 방, tr 방 안의 나무, w 길 옆 여유, pave 돌로 포장한 길
-const GROUND = {field:{bg:'T', tr:.05, w:1}, swamp:{bg:'~', tr:.08, w:0}, snow:{bg:'#', tr:.05, w:1}, desert:{bg:'#', tr:.05, w:1}, cave:{bg:'#', tr:.04, w:.5}, ruins:{bg:'#', rect:1, tr:.03, w:0}, lava:{bg:'~', tr:.04, w:0}, lab:{bg:'#', rect:1, tr:.05, w:0}, sky:{bg:'~', tr:.06, w:0}, sea:{bg:'~', tr:.08, w:1}, star:{bg:'~', tr:.05, w:0}, clock:{bg:'#', rect:1, tr:.05, w:0, pave:1}, castle:{bg:'#', rect:1, tr:.03, w:0}};
-function carve({w, h, seed, shape, th, ports, camp}) {
-  let s = seed; const r = () => (s = s * 16807 % 2147483647) / 2147483647, G = GROUND[th], m = Array.from({length:h}, (_, y) => Array.from({length:w}, (_, x) => x && y && x < w - 1 && y < h - 1 ? G.bg : 'T'));
+// 테마의 바탕: bg 막힌 곳, rect 네모난 방, tr 방 안의 나무, w 길 옆 여유, pave 돌로 포장한 길, lake 한가운데 빈 곳은 호수
+const GROUND = {field:{bg:'T', tr:.05, w:1}, swamp:{bg:'~', tr:.08, w:0}, snow:{bg:'#', tr:.05, w:1}, desert:{bg:'#', tr:.05, w:1}, cave:{bg:'#', tr:.04, w:.5}, ruins:{bg:'#', rect:1, tr:.03, w:0}, lava:{bg:'~', tr:.04, w:0}, lab:{bg:'#', rect:1, tr:.05, w:0}, sky:{bg:'~', tr:.06, w:0}, sea:{bg:'~', tr:.08, w:1}, star:{bg:'~', tr:.05, w:0}, clock:{bg:'#', rect:1, tr:.05, w:0, pave:1}, book:{bg:'#', rect:1, tr:.06, w:0, pave:1}, castle:{bg:'#', rect:1, tr:.03, w:0}};
+function carve({w, h, seed, shape, th, land, ports, camp}) {
+  let s = seed; const r = () => (s = s * 16807 % 2147483647) / 2147483647, G = land || GROUND[th], m = Array.from({length:h}, (_, y) => Array.from({length:w}, (_, x) => x && y && x < w - 1 && y < h - 1 ? G.bg : 'T'));
   const ok = (x, y) => x > 0 && y > 0 && x < w - 1 && y < h - 1, put = (x, y, c) => { if (ok(x, y) && m[y][x] !== '=') m[y][x] = c; }, dirt = () => r() < .2 ? ',' : '.';
   r(); const [N0, E0, round] = SHAPE[shape](camp ? 13 : 1, 1, w - 2, h - 2, r), N = [...N0], E = [...E0], rect = G.rect && !round; for (const n of N) { n[0] = Math.round(n[0]); n[1] = Math.round(n[1]); }
   if (camp) { N.push([5, camp, 5.6]); const k = N.length - 1, j = nearN(N.slice(0, -1), 5, camp); E.push([k, j]); }
@@ -125,6 +128,7 @@ function carve({w, h, seed, shape, th, ports, camp}) {
       if (rect) { if (side ? x !== X : y === Y) x += Math.sign(X - x); else y += Math.sign(Y - y); } else { x += Math.sign(X - x); y += Math.sign(Y - y); }
     }
   }
+  if (G.lake) for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (m[y][x] === G.bg && hyp((x - w / 2) / w, (y - h / 2) / h) < G.lake) m[y][x] = '~';
   if (camp) for (let x = 4; x < 8; x++) m[camp - 5][x] = m[camp - 4][x] = 'h';
   for (const p of ports) m[p.y][p.x] = '=';
   return m.map(r => G.pave ? r.join('').replaceAll('=', 'n') : r.join(''));
@@ -145,6 +149,10 @@ const LAY = {
   star:  {m:{'':['star', 42, 28, 10, 0], _1:['star', 34, 30, 12, 1], _2:['ring', 34, 30, 13, 2], _3:['hub', 34, 30, 13, 3], _4:['star', 34, 30, 12, 2]}, e:[':N7 _1:W', '_1:E _2:N', '_2:E _3:N', '_3:W _4:E', '_4:W :S7', '_2:W _4:N', '_2:S _s:S', '_3:E _m:W']},  // 다섯 별이 이어진 별자리
   clock: {m:{'':['comb', 44, 26, 10, 0], _1:['now', 50, 30, 14, 1], _3:['past', 50, 30, 14, 2, {look:{fog:'#f0d29c', sun:['#ffdca0', 3.1], sky:['#ffe4c0', 1.35], gnd:'#9a7040', flower:1, beam:1, cloud:.2, mote:['#ffe9a0', '#ffb860', 14, -6, 2.2], trees:[['t_gild', 7], ['t_lampp', 2], ['t_clockp', 1]]}}], _2:['dial', 42, 36, 14, 3]},
     e:[':E _1:W', '_1:N0 _3:N0', '_3:S3 _1:S3', '_1:N6 _3:N6', '_3:S9 _1:S9', '_1:E _2:W', '_2:N _s:S', ':S8 _2:S n3', '_2:E _m:W']},  // 같은 거리의 오늘과 어제. 막힌 곳은 시간의 문으로 건너감. 세 번째 말 = 그 보스를 잡아야 열리는 지름길
+  book:  {m:{'':['fork', 42, 26, 10, 0], _1:['stacks', 48, 32, 14, 1], _2:['maze', 38, 32, 11, 3, {loop:'NESE'}],
+    _3:['ring', 44, 34, 14, 2, {land:{bg:'T', tr:.05, w:1, lake:.27}, part:['#f06030', '#f0b040', .4], look:{tile:'leaf', wild:.24, stone:['#8a5a44', '#b07c58', '#dcae7c'], fog:'#f6dcae', sun:['#fff0d0', 3], sky:['#ffe8d0', 1.15], gnd:'#a8703c', small:'t_bush', bush:['#a82c1c', '#d85028', '#f4943c'], gr:.7, flower:1, hot:0, beam:1, cloud:.3, roof:0, shelf:0, hc:24, top:0, out:0, mote:['#f0582c', '#f8b040', 14, -9, 2.8], trees:[['t_maple', 6], ['t_maple2', 2], ['t_gild', 2]]}}],
+    _4:['isles', 44, 34, 14, 2, {land:{bg:'~', tr:.08, w:.5}, part:['#ffe080', '#a0b0ff', -.2], look:{tile:'ink', stone:['#3a4070', '#6870a0', '#a8b0d8'], fog:'#0c1030', torch:'#ffd090', sun:['#98a4ff', .85], sky:['#8c98f0', 1.1], gnd:'#20264c', small:'t_reed', gr:0, hot:1, beam:0, cloud:0, roof:0, shelf:0, hc:24, top:0, out:0, mote:['#ffe080', '#90a0ff', 2, 5, 2.2], trees:[['t_bamboo', 6], ['t_lantern', 2]]}}]},
+    e:[':E _1:W', '_1:N2 _3:S', '_1:S7 _4:N', '_1:E _2:W', '_2:N _2:S', '_4:E _s:S', '_2:E _m:W']},  // 열람실의 책을 펼치면 책 속 세상(_3 단풍, _4 먹빛 밤). _2는 문을 loop 순서대로 지나야 끝나는 서가 (story.js loopGo)
 };
 const arena = (id, name, seed, w, h, r, boss, floor) => {
   const m = genMap({seed, w, h, tr:.12, groves:4, path:[[1, h >> 1], [w - 1, h >> 1]], arena:[w >> 1, h >> 1, r], floor, wide:1}).map(l => [...l]), G = GROUND[id];
@@ -159,7 +167,7 @@ const buildTheme = (t, i) => {
   const add = (k, m, mob, L, n, o) => { MAPS[th + k] = {name:name[k], th, dark:th === 'cave', part:PART[th], mobs:{a:mob, L, n}, links:[], m, tier:i, hard:i > 8 ? undefined : i, ...o}; };
   const camp = y => ({ey:y, spawn:[3, y], big:[[th === 'desert' ? 'h_e' : 'h_a', 4, y - 4, 4, 2]]});
   if (!M['']) add('', genMap({seed:1000 + i * 777 + 9 * 13 + 36, w:36, h:20, tr:.05, fl:.14, groves:5, lakes:2, wide:1, path:[[1, 6], [22, 6], [22, 12], [35, 12]], camp:6}), [a], [l, l + 1], 9, camp(6));  // 첫 숲 입구는 탁 트인 풀밭
-  for (const k in M) { const [shape, w, h, n, d, own] = M[k], y = h >> 1, first = k === ''; add(k, carve({w, h, shape, th, seed:4000 + i * 911 + k.charCodeAt(1) * 37 || 77 + i * 911, ports:[...P0[k] || [], ...first ? [{x:0, y}] : []], camp:first ? y : 0}), first ? [a] : d > 2 ? [b, c] : d > 1 ? [...new Set([a, b, c])] : [a, b], [up(d), up(Math.min(5, d + 2))], n, {...first ? camp(y) : {ey:y}, ...own}); }
+  for (const k in M) { const [shape, w, h, n, d, own] = M[k], y = h >> 1, first = k === ''; add(k, carve({w, h, shape, th, land:own?.land, seed:4000 + i * 911 + k.charCodeAt(1) * 37 || 77 + i * 911, ports:[...P0[k] || [], ...first ? [{x:0, y}] : []], camp:first ? y : 0}), first ? [a] : d > 2 ? [b, c] : d > 1 ? [...new Set([a, b, c])] : [a, b], [up(d), up(Math.min(5, d + 2))], n, {...first ? camp(y) : {ey:y}, ...own}); }
   add('_s', genMap({seed:1000 + i * 777 + 15 * 13 + 30, w:30, h:20, tr:.05, fl:.14, groves:5, lakes:2, wide:1, path:[[15, 19], [15, 10]], arena:[15, 9, 6]}), [t.mob.at(-1)], [up(4), up(5)], 15, {});
   MAPS[th + '_m'] = {...arena(th, t.mn, 50 + i * 31, 30, 22, 8, t.mid), tier:i, hard:i > 8 ? undefined : i};
   MAPS[th + '_b'] = {...arena(th, t.bn, 90 + i * 37, 38, 28, 11, t.boss, 'n'), tier:i, hard:i > 8 ? undefined : i};
@@ -176,8 +184,9 @@ const linkTheme = (t, nx) => { join(t.id + '_m', MAPS[t.id + '_m'].ey, t.id + '_
 THEMES.forEach((t, i) => linkTheme(t, i === THEMES.length - 1 ? 'castle' : i === 2 ? 'oasis' : THEMES[i + 1].id));
 join('oasis', 11, 'desert', MAPS.desert.ey);
 const sealMap = o => {  // 출구 표시를 찍고 크기를 적음
+  if (tileOf(o) === 'book') o.m = o.m.map(r => r.replaceAll('=', 'n'));  // 서고 안의 길은 모두 카펫
   for (const l of o.links) o.m[l.y] = o.m[l.y].slice(0, l.x) + (l.x ? '>' : '<') + o.m[l.y].slice(l.x + 1);
   o.w = o.m[0].length; o.h = o.m.length;
 };
 for (const k in MAPS) sealMap(MAPS[k]);
-const mapImg = o => o.img || (o.img = renderMap(o.m, o.th));  // 맵이 많아 처음 들어갈 때만 그림
+const mapImg = o => o.img || (o.img = renderMap(o.m, tileOf(o)));  // 맵이 많아 처음 들어갈 때만 그림

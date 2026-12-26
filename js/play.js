@@ -83,7 +83,7 @@ function update(dt) {
     if (go(P.x + dx * sp, P.y)) P.x += dx * sp;
     if (go(P.x, P.y + dy * sp)) P.y += dy * sp;
   }
-  const lk = linkAt(P.x, P.y); if (lk && netLink(lk)) return;
+  const lk = linkAt(P.x, P.y); if (lk && (netLink(lk) || MAPS[P.map].loop && loopGo(lk))) return;
   if (lk && st.roll > 0 && En.some(e => e.boss && e.seen)) { P.x -= st.fx * 6; P.y -= st.fy * 6; }  // 보스전 중 구르다 방 밖으로 나가지 않게
   else if (lk) {
     const shut = linkShut(lk); if (!shut) return lk.go ? enterFloor(P.fl + 1) : goMap(lk.to, lk.tx, lk.ty);
