@@ -106,7 +106,7 @@ const foe3 = e => e.k === 'shade_' ? e.L3 ||= {...heroLook3(heroKey({...P, jt:1,
 const HOLD3 = {sword:['w_sword2', .95], staff:['w_staff', 1], bow:['w_bow', 1], flask:['w_flask', 1]}, LOOK3 = new Map();
 function heroLook3(k, w) {  // 'c_magea_f' → 배역
   const id = k + '|' + (w || ''); if (LOOK3.has(id)) return LOOK3.get(id); const [, n, s] = k.split('_'), p = (HERO3D[n] || HERO3D.folk)[s === 'f' ? 1 : 0], c = n.replace(/[ab]$/, ''), L = {p, h:26, hero:1};
-  if (w === 'sword' && c === 'ninja') { L.r = ['w_dagger', 1.25]; L.l = ['w_dagger', 1.25]; L.atk = ['dual', 'slash', 'stab']; } else if (w === 'bow') { L.l = HOLD3.bow; L.atk = ['bow']; } else if (HOLD3[w]) { L.r = HOLD3[w]; L.atk = w === 'sword' ? ['heavy', 'wide', 'spin'] : w === 'flask' ? ['throw'] : ['shoot']; } else L.atk = ['punch', 'kick'];
+  if (w === 'sword' && n.startsWith('ninja')) { L.r = ['w_dagger', 1.25]; L.l = ['w_dagger', 1.25]; L.atk = ['dual', 'slash', 'stab']; } else if (w === 'bow') { L.l = HOLD3.bow; L.atk = ['bow']; } else if (HOLD3[w]) { L.r = HOLD3[w]; L.atk = w === 'sword' ? ['heavy', 'wide', 'spin'] : w === 'flask' ? ['throw'] : ['shoot']; } else L.atk = ['punch', 'kick'];
   if (n === 'warriorb' && w) { L.r = ['w_sword', 1.15]; L.l = ['w_shield', 1.1]; L.atk = ['slash', 'chop', 'slash2']; } if (c === 'euler' || c === 'einstein') { if (w) { L.r = ['w_wand', 1.2]; L.l = ['w_book', 1]; } } LOOK3.set(id, L); return L;
 }
 MOB3.kai = {...heroLook3('c_ninjab_m', 'sword'), hero:0, z:.9, glow:'#101830'};  // 카이
