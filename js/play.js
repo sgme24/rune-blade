@@ -267,13 +267,15 @@ const treeNav = (k, i) => { const [X, Y] = {U:[0, -1], D:[0, 1], L:[-1, 0], R:[1
   const f = (u - x) * X + (v - y) * Y, s = Math.abs((u - x) * Y) + Math.abs((v - y) * X), c = f + s * 2; return j !== i && f > 4 && s < f * 1.6 && c < b[1] ? [j, c] : b; }, [-1, 1e9])[0]; };
 function wheelMenu(d) {  // 목록이나 나무를 굴림
   if (st.tab === 2) { st.tyT = clamp((Math.round(st.tyT / 104) + d) * 104, 0, 312); return; }
-  st.top = clamp((st.top || 0) + d, 0, Math.max(0, rows().length - 8)); st.cur = clamp(st.cur, st.top, st.top + 7);
+  if (st.tab < 3) return;
+  st.top = clamp((st.top || 0) + d, 0, Math.max(0, rows().length - LISTN)); st.cur = clamp(st.cur, st.top, st.top + LISTN - 1);
 }
 function menuKey(k) {
   if (st.cur !== 3 && st.cur !== 4 || k !== 'A') st.rsOk = 0;  // 초기화 확인은 바로 이어서 눌렀을 때만
   sfx('sel'); st.toast = st.bind = null;
   if (k === 'M') { mode = 'play'; save(); return; }
   if (st.tab === 2 && 'UDLR'.includes(k)) { const n = treeNav(k, st.cur); if (n >= 0) { st.cur = n; return; } if (k === 'U' || k === 'D') return; }  // 트리 끝에서 좌우로 더 가면 탭 이동
+  if (st.tab === 1 && !st.eng && 'UDLR'.includes(k)) { const n = gearNav(k); if (n >= 0) { st.cur = n; return; } if (k === 'U' || k === 'D') return; }
   if (k === 'L' || k === 'R') { st.tab = (st.tab + (k === 'R' ? 1 : TABS.length - 1)) % TABS.length; st.cur = 0; st.eng = null; return; }
   const R = rows();
   if (k === 'U') st.cur = Math.max(0, st.cur - 1);

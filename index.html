@@ -32,6 +32,7 @@
   #pad .menu{right:var(--r)} #pad .map{left:var(--l)} #pad .full{left:calc(var(--l) + 17*var(--u));width:calc(11*var(--u));font-size:calc(3.2*var(--u))}
   #joy{width:calc(34*var(--u));height:calc(34*var(--u));left:var(--l);bottom:var(--b);display:grid;place-items:center;background:#12304c99}
   #joy div{width:42%;height:42%;border-radius:50%;background:#7fd4ffcc;pointer-events:none}
+  @media (orientation:landscape){#pad.inmenu>*{display:none!important}}  /* 메뉴가 화면을 다 쓰니 버튼을 치움 */
   @media (orientation:portrait){
     .touch{--u:1.3vw;place-items:start center}
     #pad{--b:calc(3*var(--u) + env(safe-area-inset-bottom))}
@@ -74,5 +75,6 @@
 <script src="js/puppet.js"></script>
 <script src="js/fx3.js"></script>
 <script src="js/draw.js"></script>
+<script src="js/menu.js"></script>
 <script src="js/touch.js"></script>
 <script src="js/main.js"></script>

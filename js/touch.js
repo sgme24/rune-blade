@@ -33,21 +33,21 @@ if (typeof matchMedia === 'function') (() => {
   const uiAt = e => { const r = g.canvas.getBoundingClientRect(); return [(e.clientX - r.left) * VW / r.width, (e.clientY - r.top) * VH / r.height]; };
   g.canvas.addEventListener('pointerdown', e => {  // 버튼·줄 누르기 > 스킬 나무 > 공격
     if (e.button) return;
-    const [X, Y] = uiAt(e), h = hotAt(X, Y), x = X - (VW - 240 >> 1), y = Y - (VH - 160 >> 1);
+    const [X, Y] = uiAt(e), h = hotAt(X, Y), x = (X - MT.x) / MT.k, y = (Y - MT.y) / MT.k;
     if (h) return h.f();
-    if (mode === 'menu') { st.bind = null; if (st.tab === 2 && x > 12 && x < 228 && y > 22 && y < 126) { tap = {x, y, y0:st.tyT, far:0}; g.canvas.setPointerCapture(e.pointerId); } return; }
+    if (mode === 'menu') { st.bind = null; if (st.tab === 2 && x > 12 && x < 228 && y > TY && y < TY + TV) { tap = {x, y, y0:st.tyT, far:0}; g.canvas.setPointerCapture(e.pointerId); } return; }
     if (e.pointerType === 'mouse' && mode === 'play') { point(e); g.canvas.setPointerCapture(e.pointerId); down('A'); }
   });
   g.canvas.addEventListener('wheel', e => { e.preventDefault(); if (mode === 'menu') wheelMenu(Math.sign(e.deltaY)); else if (mode !== 'play' && mode !== 'talk') press(e.deltaY > 0 ? 'D' : 'U'); }, {passive:false});
   let tap = null;  // 나무는 끌어서 오르내리고, 안 끌고 떼면 그 칸을 누른 것
   g.canvas.addEventListener('pointermove', e => {
-    if (!tap) return; const r = g.canvas.getBoundingClientRect(), dy = (e.clientY - r.top) * VH / r.height - (VH - 160 >> 1) - tap.y;
-    if (Math.abs(dy) > 5) tap.far = 1; if (tap.far) st.tyT = st.ty = clamp(tap.y0 - dy, 0, 312);
+    if (!tap) return; const r = g.canvas.getBoundingClientRect(), dy = ((e.clientY - r.top) * VH / r.height - MT.y) / MT.k - tap.y;
+    if (Math.abs(dy) > 5) tap.far = 1; if (tap.far) st.tyT = st.ty = clamp(tap.y0 - dy, 0, TH + 312 - TV);
   });
   g.canvas.addEventListener('pointercancel', () => { tap = null; });
   g.canvas.addEventListener('pointerup', () => {
     const t = tap; tap = null; if (!t || t.far || mode !== 'menu' || st.tab !== 2) return;
-    const i = TPOS.slice(0, P.sk.length).findIndex(([a, b]) => Math.abs(t.x - 12 - a) < 17 && Math.abs(t.y - 22 + st.ty - treeUp() - b) < 19);
+    const i = TPOS.slice(0, P.sk.length).findIndex(([a, b]) => Math.abs(t.x - 12 - a) < 17 && Math.abs(t.y - TY + st.ty - treeUp() - b) < 19);
     if (i >= 0) { if (i === st.cur) press('A'); else { st.cur = i; st.toast = null; sfx('sel'); } }
   });
   // 조준경 커서: 검은 테두리를 두른 노란 십자 (32px 넘으면 화면 가장자리에서 기본 커서로 바뀜)
