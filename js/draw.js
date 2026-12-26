@@ -64,7 +64,7 @@ function drawHero(x, y, o) {
   cell(o.k, o.walk ? [0, 1, 2, 1][(performance.now() / 110 | 0) % 4] : 1, back ? 0 : side ? (flip ? 3 : 1) : 2, 16, 18, x - 8 * s, y - 13 * s, s);
   if (o.w && !back) drawWeapon(x, y, wo, side, back, flip, s);
 }
-const CCOL = ['#ff9a30', '#a050ff', '#4a90ff', '#50e080', '#40e8d0', '#ffb040', '#ff8a30', '#a0f040', '#ff7040'];  // 직업별 기운 색
+const CCOL = ['#ff9a30', '#a050ff', '#4a90ff', '#50e080', '#40e8d0', '#ffb040', '#ff5a3c', '#a0f040', '#ff7040'];  // 직업별 기운 색
 const heroLook = () => {
   const w = P.eq.weapon, held = HELD[P.cls];
   return {k:heroKey(P), fx:st.aimT > 0 ? st.ax : st.fx, fy:st.aimT > 0 ? st.ay : st.fy, w:held, wt:w ? w.t + 1 : 0, up:w ? upOf(w) : 0, wc:held === 'sword' ? wcol() : w ? SETS[w.t].c : '#998877', wood:w ? SETS[w.t].c : '#8a5a2e', big:P.cls === 0,

@@ -19,6 +19,7 @@ void main() {
 #include <colorspace_fragment>
 }`;
 function soft3(x, y, h, r, c, a, sd = 0) {  // 뭉게구름 한 덩이
+  if (cel3()) return spc('puff', x, y, Math.max(h, r * .35), Math.min(r * .5, 13), c, {a:Math.min(1, a * 1.5) * (r > 26 ? .6 : 1), rot:(sd % 5 - 2) * .25, sx:sd & 1 ? -1 : 1});
   const C = fc3(c), A = clamp(a, 0, 1) * F3.k; if (A <= 0 || r < .3) return; const o = add2([x, Math.max(h, r * .35), y], F3.D, r * .4), e = (s, t) => add2(add2(o, F3.R, s * r), F3.U, t * r), z = (sd % 13 | 0) * 8; quad3(fb3('P'), [e(-1, -1), e(1, -1), e(1, 1), e(-1, 1)], C, A, DISC3.map(q => [q[0] + z, q[1] + z]));
 }
 // 빛은 '스크린'으로 섞음: 여러 겹이 겹쳐도 하얗게 타지 않고 색이 남음
@@ -40,6 +41,7 @@ function quad3(b, q, C, a, uv) { if (b.n + 6 > b.N) return; for (const i of [0, 
 const SIDE3 = [[-1, 0], [1, 0], [1, 0], [-1, 0]], FADE3 = [[0, 0], [0, 0], [0, 1], [0, 1]], DISC3 = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 const bat3 = k => fb3(F3.foe ? k + 'F' : k), al3 = (a, C) => clamp(a, 0, 1) * (C.al ?? 1) * F3.k;
 function strip3(b, P, w, C, a, soft, flat) {  // P: [x, 높이, z] 점들. w: 두께(점마다 다르면 함수). flat이면 땅에 눕히고 아니면 카메라를 봄
+  if (b === F3.B.L && cel3()) return celStrip(P, w, C, a, flat);
   const n = P.length - 1, E = P.map((p, i) => { const s = P[Math.max(0, i - 1)], e = P[Math.min(n, i + 1)], x = e[0] - s[0], y = e[1] - s[1], z = e[2] - s[2], D = flat ? [0, 1, 0] : F3.D; let u = y * D[2] - z * D[1], v = z * D[0] - x * D[2], q = x * D[1] - y * D[0]; const l = Math.hypot(u, v, q) || 1, r = (typeof w === 'function' ? w(i / n) : w) / 2 / l; u *= r; v *= r; q *= r; return [[p[0] - u, p[1] - v, p[2] - q], [p[0] + u, p[1] + v, p[2] + q]]; });
   for (let i = 0; i < n; i++) quad3(b, [E[i][0], E[i][1], E[i + 1][1], E[i + 1][0]], C, a, soft ? SIDE3 : null);
 }
@@ -56,7 +58,7 @@ function tiles3(x, y, s, c, a) {
   if (F3.foe) quad3(fb3('DF'), sq(s / 2), C, A); else if (s >= 8) { quad3(fb3('D'), sq(s * .85), C, Math.min(1, A * 1.7), DISC3); ins3('ball', x, y, .4, s * .5, s * .13, s * .5, c, {e:.55}); } else { const r = s * .5 * (.4 + .6 * clamp(a, 0, 1)); ins3('gem', x, y, 2 + r, r, r, r, c, {e:.9, ry:x + y}); }
 }
 function glows3(q, r, c, a) {  // 빛 덩이. 땅에 잘리지 않게 카메라 쪽으로 조금 당김
-  if (cel3()) { if (r <= 32 && a > .4) return spc('orb', q[0], q[2], q[1], r * .36, c, {a}); a *= .3; }
+  if (cel3()) { if (r <= 13 && a > .5) return spc('orb', q[0], q[2], q[1], r * .36, c, {a}); a *= .3; }
   const C = fc3(c); let A = al3(a, C); if (A <= 0 || r < .3) return; if (!F3.foe && r > 12) { let n = 0; for (const [x, y, R, v] of F3.gl) n += v * Math.max(0, 1 - Math.hypot(q[0] - x, q[2] - y) / (R + r)); F3.gl.push([q[0], q[2], r, A]); A *= .75 / (1 + 1.6 * n); }  // 큰 빛이 겹칠수록 약하게: 폭발이 하얗게 타지 않음
   const o = add2(q, F3.D, Math.min(r * .7, 16)), R = r * 1.1, e = (s, t) => add2(add2(o, F3.R, s * R), F3.U, t * R); quad3(bat3('L'), [e(-1, -1), e(1, -1), e(1, 1), e(-1, 1)], C, A, DISC3);
   if (r < 6 && !F3.foe) insQ(q, r * .3, c, 1);
@@ -108,7 +110,7 @@ function ins3(k, x, y, h, sx, sy, sz, c, {a = 1, e = .25, dir, q, rx = 0, ry = 0
   d.position.set(x, h, y); if (q) d.quaternion.copy(q); else if (dir) { d.quaternion.setFromUnitVectors(O3.y, O3.v.set(dir[0], dir[1], dir[2]).normalize()); if (ry) d.rotateY(ry); } else d.rotation.set(rx, ry, rz); d.scale.set(sx, sy, sz); d.updateMatrix();
   m.o.setMatrixAt(m.n, d.matrix); m.o.setColorAt(m.n, fc3(c)); m.fx.setXY(m.n++, clamp(a, 0, 1) * (light ? F3.k : F3.foe ? 1 : F3.sk), e);
 }
-const shell3 = (x, y, h, r, c, a, sy = 1) => ins3('shell', x, y, h, r, r * sy, r, c, {a}), tube3 = (x, y, r, H, c, a, h = 0) => ins3('tube', x, y, h, r, H, r, c, {a});
+const shell3 = (x, y, h, r, c, a, sy = 1) => ins3('shell', x, y, h, r, r * sy, r, c, {a:cel3() ? a * .45 : a}), tube3 = (x, y, r, H, c, a, h = 0) => cel3() ? celLine([[x, h + 1, y], [x, h + H, y]], c, r, Math.min(1, a) * .8, 0, 'none') : ins3('tube', x, y, h, r, H, r, c, {a});
 function fxBegin3() { F3.gl.length = 0; for (const b of Object.values(F3.B)) b.n = 0; for (const m of F3.I.values()) m.n = 0; const e = W3.cam.matrixWorld.elements; F3.R = [e[0], e[1], e[2]]; F3.U = [e[4], e[5], e[6]]; F3.D = [e[8], e[9], e[10]]; }
 function fxEnd3() {
   const put = (t, n) => { t.clearUpdateRanges(); t.addUpdateRange(0, n * t.itemSize); t.needsUpdate = true; };
@@ -138,19 +140,22 @@ function s2at(x, y, h) { const q = proj3(x, y, h); if (F3.on) { const A = F3.at;
 // ---------- 되풀이해 쓰는 연출 ----------
 const rnd3 = (f, i, j) => hs(i + 3, j + 5, f.sd ??= 1 + rnd(97)), circle3 = (x, y, r, w, c, a, h = 0) => r > .5 && lines3(arc2(x, y, r, 0, 6.2832, 30).map(q => [...q, h]), c, w, a);
 function puffs3(f, p, x, y, h, R, n, cols, {rise = .5, e = 1, wide = 1, seed = 0, s = 1} = {}) {  // 부풀어 오르는 불·연기: 뜨거울 때 하얗고 식으며 어두워짐
+  if (cols === FIRE3 && cel3()) cols = CFIRE;
   for (let i = 0; i < n; i++) { const u = rnd3(f, i, seed + 1), a = i * 2.4 + u, d = R * wide * (.12 + .62 * rnd3(f, i, seed + 2)) * out3(p), q = clamp(p * 1.15 + (u - .5) * .35, 0, .999), r = R * s * (.34 + .26 * rnd3(f, i, seed + 3)) * (Math.min(1, p * 7 + .3) * .6 + .5 * p); soft3(x + Math.cos(a) * d, y + Math.sin(a) * d, h + r * .5 + R * (.8 * rnd3(f, i, seed + 4) * out3(p) + rise * p), r, cols[q * cols.length | 0], Math.min(1, (1 - p) * 2.2) * (e < .3 ? .62 : .92), i + (f.sd || 0)); }
 }
 function fling3(f, p, x, y, h, R, n, geo, size, c, {up = 1, e = .15, seed = 0, spin = 7, long = 1} = {}) {  // 포물선으로 튀는 파편
+  if (cel3() && geo !== 'rock' && geo !== 'leaf') return starsOut(f, p, x, y, h, R, n, size * 1.5 + 1, Array.isArray(c) ? c : [c, '#ffffff'], 1);
   for (let i = 0; i < n; i++) { const a = i * 2.4 + rnd3(f, i, seed + 7) * 2, d = R * (.35 + .85 * rnd3(f, i, seed + 8)) * (1 - (1 - p) ** 2), H = Math.max(.5, h + R * up * (.8 + rnd3(f, i, seed + 9)) * 3 * p * (1 - p * 1.12)), s = size * (.5 + rnd3(f, i, seed + 6)) * Math.min(1, (1 - p) * 3); ins3(geo, x + Math.cos(a) * d, y + Math.sin(a) * d, H, s, s * long, s, Array.isArray(c) ? c[i % c.length] : c, {e, rx:a + p * spin, ry:i, rz:p * spin * .7}); }
 }
 const rays3 = (f, p, x, y, h, r, n, c, a, w = 3) => { for (let i = 0; i < n; i++) { const q = i * 6.2832 / n + rnd3(f, i, 11), z = (rnd3(f, i, 12) - .25) * 1.3, l = r * (.5 + .7 * rnd3(f, i, 13)), k = out3(p), s = [Math.cos(q), z, Math.sin(q)]; strip3(bat3('L'), [.15 + .5 * k, .5 + .3 * k, .4 + .6 * k + .1].map((v, j) => [x + s[0] * l * v, Math.max(1, h + s[1] * l * v), y + s[2] * l * v]), t => w * (1 - Math.abs(t * 2 - 1) * .7), fc3(c), al3(a, fc3(c)), 1, 0); } };
 function arcB3(x, y, h, ang, r, w, c, a, roll = 0, span = 1.25) {  // 휘어진 검기: 가운데가 두툼하고 끝이 뾰족한 날. 두 겹을 엇갈려 두께가 보임
   const C = Math.cos(ang), S = Math.sin(ang), cr = Math.cos(roll), sr = Math.sin(roll), at = (q, R, z) => [x + (C * Math.cos(q) - S * Math.sin(q) * cr) * R + S * sr * z, Math.max(1, h + Math.sin(q) * sr * R + cr * z), y + (S * Math.cos(q) + C * Math.sin(q) * cr) * R - C * sr * z], n = 14;
+  if (cel3()) return celArc(at, r, w, c, a, span);
   for (const [col, k, al, b] of [[c, 1, .95, 'L'], [mix3(c, '#ffffff', .55), .55, .9, 'L'], [mix3(c, '#ffffff', .85), .22, 1, 'D']]) for (let i = 0; i < n; i++) { const e = [i / n, (i + 1) / n].map(t => { const q = (t * 2 - 1) * span, m = Math.cos(q / span * 1.5708) * w * k; return [q, m]; }), A = al3(a * al, fc3(col)), [[q, m], [u, v]] = e; if (b === 'L' || !F3.foe) { quad3(bat3(b), [at(q, r, 0), at(u, r, 0), at(u, r - v, 0), at(q, r - m, 0)], fc3(col), [A, A, A * .25, A * .25]); quad3(bat3(b), [at(q, r - m * .3, m * .22), at(u, r - v * .3, v * .22), at(u, r - v * .3, -v * .22), at(q, r - m * .3, -m * .22)], fc3(col), A * .7); } }
 }
 function bolt3(f, now, p0, p1, c, a, w = 4, jag = 10, n = 9) { const z = now / 45 | 0; for (const [j, W, col, k] of [[0, w, c, 1], [0, w * .35, '#ffffff', 1], [1, w * .4, c, .7]]) strip3(bat3('L'), Array.from({length:n + 1}, (_, i) => { const t = i / n, m = i % n ? jag * (1 + j) : 0; return [0, 1, 2].map(v => p0[v] + (p1[v] - p0[v]) * t + (hs(i, z, j * 7 + v) - .5) * 2 * m); }), W * 1.5, fc3(col), al3(a * k, fc3(col)), W > 1.2, 0); }
 const cracks3 = (f, x, y, r, n, c, a) => { for (let i = 0; i < n; i++) { const q = i * 6.2832 / n + rnd3(f, i, 21) * .6, L = [0, 1, 2, 3, 4].map(j => { const z = q + (rnd3(f, i, 22 + j) - .5) * .5, d = r * j / 4 * (.7 + .4 * rnd3(f, i, 30)); return [x + Math.cos(z) * d, y + Math.sin(z) * d, 0]; }); strip3(bat3('D'), L.map(wp3), t => 5 * (1 - t), fc3('#1a0c0c'), al3(a * .8, fc3('#1a0c0c')), 0, 1); strip3(bat3('L'), L.map(wp3), t => 4 * (1 - t) + .5, fc3(c), al3(a, fc3(c)), 1, 1); } };
-const motes3d = (f, now, x, y, R, H, n, c, a, geo = 'gem') => { for (let i = 0; i < n; i++) { const v = (now / 900 + rnd3(f, i, 41)) % 1, q = i * 2.4 + now / 1500, r = R * (.4 + .6 * rnd3(f, i, 42)), s = 2.4 * Math.sin(v * Math.PI) * a; ins3(geo, x + Math.cos(q) * r, y + Math.sin(q) * r, v * H, s * .6, s, s * .6, i & 1 ? c : '#ffffff', {e:1, ry:now / 200 + i}); } };
+const motes3d = (f, now, x, y, R, H, n, c, a, geo = 'gem') => { if (cel3()) { for (let i = 0; i < n; i++) { const v = (now / 900 + rnd3(f, i, 41)) % 1, q = i * 2.4 + now / 1500, r = R * (.4 + .6 * rnd3(f, i, 42)); spc('spk', x + Math.cos(q) * r, y + Math.sin(q) * r, v * H, 5 * Math.sin(v * Math.PI) * a, i & 1 ? c : '#ffffff'); } return; } for (let i = 0; i < n; i++) { const v = (now / 900 + rnd3(f, i, 41)) % 1, q = i * 2.4 + now / 1500, r = R * (.4 + .6 * rnd3(f, i, 42)), s = 2.4 * Math.sin(v * Math.PI) * a; ins3(geo, x + Math.cos(q) * r, y + Math.sin(q) * r, v * H, s * .6, s, s * .6, i & 1 ? c : '#ffffff', {e:1, ry:now / 200 + i}); } };
 const swordDown3 = (k, x, y, h, s, col, a) => { ins3(k, x, y, h, s, s, s, '#ffffff', {a, e:.35, rx:Math.PI}); };
 
 // ---------- 구운 도트 이펙트 33종의 3D판. (f, p 진행, R 반지름, c 색, A 진하기, now) ----------
@@ -214,7 +219,7 @@ const FK3 = {
 };
 function shot3d(s, now) {  // 날아가는 것들
   const {x, y} = s, L = Math.hypot(s.vx, s.vy) || 1, d = [s.vx / L, 0, s.vy / L], h = 10, tail = (l, w, c = s.col, a = .9) => strip3(bat3('L'), [[x, h, y], [x - d[0] * l, h, y - d[2] * l]], t => w * (1 - t), fc3(c), al3(a, fc3(c)), 1, 0);
-  if (s.dg != null && cel3()) { rib([[x - d[0] * 30, y - d[2] * 30, 10], [x - d[0] * 15, y - d[2] * 15, 10], [x, y, 10]], s.col, 6); return spc(String(s.dg), x, y, 12, 10, s.col, {rot:Math.sin(now / 90 + s.dg) * .25}); }
+  if (s.dg != null && cel3() && P.cls === 4) { rib([[x - d[0] * 30, y - d[2] * 30, 10], [x - d[0] * 15, y - d[2] * 15, 10], [x, y, 10]], s.col, 6); return spc(String(s.dg), x, y, 12, 10, s.col, {rot:Math.sin(now / 90 + s.dg) * .25}); }
   if (s.dg != null) { s2at(x, y, 12); glows3([x, 12, y], 11, s.col, .8); tail(24, 9); const k = F3.at.k; DIG[s.dg].forEach?.((r, j) => [...r].forEach((v, i) => { if (v === '.' || v === ' ') return; penF.fillStyle = v === 'a' ? '#ffffff' : v === 'b' ? shade(s.col, 1.5) : s.col; F3.n = 0; penF.fillRect(F3.at.X + (i - r.length / 2) * 1.5 * k, F3.at.Y + (j - 3.5) * 1.5 * k, 1.5 * k, 1.5 * k); })); return; }
   if (s.fl) { s2at(x, y, h); glows3([x, h, y], 9, s.col, .6); return flask3(x, y, h, now / 45, s.col, s.boom ? 1.2 : .85); }
   if (s.arrow) { const ice = s.col === '#a0e8ff', kn = P.cls === 1; tail(ice ? 34 : 26, ice ? 11 : 6); glows3([x, h, y], 8, s.col, .5); return ice ? ins3('gem', x, y, h, 3.6, 13, 3.6, '#b8ecff', {e:.7, dir:d}) : ins3(kn ? 'knife' : 'arrow', x, y, h, 20, 20, 20, kn ? '#d8dcec' : mix3(s.col || '#c8a060', '#ffffff', .4), {e:.4, dir:d, ry:kn ? now / 50 : 0}); }
@@ -236,6 +241,6 @@ function hole3(x, y, h, r, al, now, hot) {  // 블랙홀: 새까만 공 + 기울
 }
 // 효과 하나를 3D로. 그릴 줄 모르는 것은 예전 방식(old)으로
 function fx3(f, now, old) {
-  const math = f.k === 'math'; if (!math && !FK3[f.k]) return old(f); F3.foe = foeInk; F3.n = 0; F3.pr = null; F3.base = g; F3.on = 1; g = penF; penF.t = [1, 0, 0, 1, 0, 0]; penF.q.length = 0; penF.globalAlpha = 1; penF.globalCompositeOperation = 'source-over';
+  const math = f.k === 'math'; if (!math && !FK3[f.k] && (foeInk || !CELF[f.k])) return old(f); F3.foe = foeInk; F3.n = 0; F3.pr = null; F3.base = g; F3.on = 1; g = penF; penF.t = [1, 0, 0, 1, 0, 0]; penF.q.length = 0; penF.globalAlpha = 1; penF.globalCompositeOperation = 'source-over';
   try { math ? by(f, () => f.dr(f, now)) : by(f, () => (cel3() && CELF[f.k] || FK3[f.k])(f, now)); } finally { g = F3.base; F3.on = 0; }
 }

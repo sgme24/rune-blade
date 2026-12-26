@@ -4,7 +4,7 @@
 const S2 = (x, y, h = 0) => W3.on ? s2at(x, y, h) : [x - view[0], y - view[1] - h, 1];
 const tile2 = (x, y, s, c, a) => { if (F3.on) return tiles3(x, y, s, c, a); const [X, Y, k] = S2(x, y), w = s * k, h = w * (W3.on ? Math.sin(PITCH) : 1); g.globalAlpha = clamp(a, 0, 1); g.fillStyle = c; g.fillRect(X - w / 2, Y - h / 2, w, h); g.globalAlpha = 1; };
 const line2 = (pts, c, w, a = 1) => { if (F3.on) return lines3(pts, c, w, a); g.save(); g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, y, h], i) => { const q = S2(x, y, h); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); if (foeInk) { g.globalAlpha = clamp(a, 0, 1) * .55; g.strokeStyle = '#12000c'; g.lineWidth = w + 3; g.stroke(); } g.globalCompositeOperation = 'lighter'; g.globalAlpha = clamp(a, 0, 1); g.strokeStyle = c; g.lineWidth = w; g.stroke(); g.restore(); };
-const dot2 = (x, y, r, c, a = 1) => { const [X, Y, k] = S2(x, y); glow(X, Y, r * k, c, a); };
+const dot2 = (x, y, r, c, a = 1) => { if (F3.on && cel3() && r <= 32 && a > .4) return spc('orb', x, y, 12, r * .36, c, {a}); const [X, Y, k] = S2(x, y); glow(X, Y, r * k, c, a); };
 const arc2 = (x, y, r, a0, a1, n = 36) => Array.from({length:n + 1}, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; });
 const mathFx = o => FX.push({k:'math', max:o.t, ...o});
 const zap = d => foeHit(() => true, d);
@@ -138,7 +138,7 @@ const EULER = {
     mathFx({x, y, t:1.5, c:'#ff80e0', dr:f => { const m = Math.min(5.9, (f.max - f.t) * 4.4); spc('spir', x, y, 0, 40 * out3(Math.min(1, m / 2)), D < 0 ? EC.y : EC.p, {flat:1, sx:D, rot:-m * .8 * D, a:Math.min(1, f.t * 3)}); for (let k = 0; k < 5; k++) rib(Array.from({length:22}, (_, i) => { const q = Math.max(0, m - 2.4) + Math.min(m, 2.4) * i / 21, r = 9 * Math.exp(.42 * q); return [x + Math.cos(c.a + k * 1.2566 + q * D) * r, y + Math.sin(c.a + k * 1.2566 + q * D) * r, 7]; }), D < 0 ? EC.y : k & 1 ? EC.t : EC.p, 6 * Math.min(1, f.t * 3)); }});
   },
   vortex(c) {  // 적을 휘감아 모으는 소용돌이 (보스는 끌려오지 않고 피해만)
-    const e = foes(P.x, P.y, 120).sort((a, b) => hyp(a.x - P.x, a.y - P.y) - hyp(b.x - P.x, b.y - P.y))[0], D = e && !st.drag && !mouse ? hyp(e.x - P.x, e.y - P.y) : 55; let n = 0; pix('tornado', P.x + st.ax * D, P.y + st.ay * D + 4, {s:.75, a:.85, t:3.1, lp:.9});
+    const e = foes(P.x, P.y, 120).sort((a, b) => hyp(a.x - P.x, a.y - P.y) - hyp(b.x - P.x, b.y - P.y))[0], D = e && !st.drag && !mouse ? hyp(e.x - P.x, e.y - P.y) : 55; let n = 0; if (!W3.on) pix('tornado', P.x + st.ax * D, P.y + st.ay * D + 4, {s:.75, a:.85, t:3.1, lp:.9});
     mathFx({x:P.x + st.ax * D, y:P.y + st.ay * D, t:3.1, G:3000, R:78, dir:1, c:'#40ffd0', u:(f, dt) => {
       for (const e of foes(f.x, f.y, f.R)) if (!e.boss) { const [a, b, nx, ny, r] = swirl(f, e.x, e.y); moveE(e, (a - nx * Math.min(60, r * 3)) * dt, (b - ny * Math.min(60, r * 3)) * dt); }
       if ((n -= dt) <= 0) { n = .3; area(f.x, f.y, f.R - 14, () => c.d(.5), 0); }
