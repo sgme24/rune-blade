@@ -56,12 +56,15 @@ const junk = () => P.bag.filter(it => it.g < 2 && !better(it));  // 지금 낀 �
 function sellJunk() {
   const l = junk(), g = l.reduce((a, it) => a + price(it), 0); P.bag = P.bag.filter(it => !l.includes(it)); P.gold += g; msg(`${l.length}개 판매 +${g} 골드`); sfx('item'); save();
 }
-function addBag(it) {
+function addBag(it, at) {  // at: 이걸 떨군 적. 있으면 바닥에 떨어졌다가 주울 때 알림
   P.bag.push(it); P.bag.sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot) || power(b) - power(a));
   if (P.bag.length > BAGMAX) {  // 가득 차면 가장 싼 장비를 자동으로 정리
     const w = P.bag.reduce((a, b) => price(b) < price(a) ? b : a); sell(P.bag.indexOf(w)); if (w === it) return;
   }
-  float(P.x, P.y - 22, nm(it), icol(it)); sfx('item'); if (it.g > 2) { later(.2, () => sfx('lvl')); msg(`${GRADE[it.g].n} 획득! ${it.name}`); }
+  if (at) spill('loot', at.x, at.y, at.boss ? 45 : 26, {it}); else gotItem(it);
+}
+function gotItem(it) {
+  float(P.x, P.y - 34, nm(it), icol(it)); Tx.at(-1).t = 1.1; sfx('item'); if (it.g > 2) { later(.2, () => sfx('lvl')); msg(`${GRADE[it.g].n} 획득! ${it.name}`); }
 }
 function rollG(src) { let r = Math.random() * 100; const w = DROP[src]; for (let g = 5; g > 0; g--) if ((r -= w[g]) < 0) return g; return w[0] ? 0 : 1; }
 // 가장 약한 부위 우선 (보스와 퀘스트)

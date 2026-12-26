@@ -147,8 +147,9 @@ function update(dt) {
   En = En.filter(e => e.hp > 0);
   if (m.mobs && !(st.hb && En.some(e => e.hb)) && !(st.hb && st.hb.n >= HUNTN) && (st.spawn -= dt) <= 0) { st.spawn = 2; if (En.length < m.mobs.n) spawnMob(); }
 
-  for (const f of FX) { if (halt > 0 && f.who === 'foe') continue; if (!f.px && PIX[f.k]) { f.px = 1; owned(f.who, () => PIX[f.k](f)); } f.t -= dt; if (f.u) { owned(f.who, () => by(f, () => posed(f, () => f.u(f, dt)))); if (MAPS[P.map] !== m) return; } } FX = FX.filter(f => f.t > 0);
-  for (const x of Tx) { x.t -= dt; x.y -= 18 * dt; } Tx = Tx.filter(x => x.t > 0);
+  tickLoot(dt);
+  for (const f of FX) { if (halt > 0 && f.who === 'foe') continue; if (!f.px && PIX[f.k]) { f.px = 1; owned(f.who, () => PIX[f.k](f)); } if (!LOOT[f.k]) f.t -= dt; if (f.u) { owned(f.who, () => by(f, () => posed(f, () => f.u(f, dt)))); if (MAPS[P.map] !== m) return; } } FX = FX.filter(f => f.t > 0);
+  for (const x of Tx) { x.t -= dt; x.y -= (x.max && x.max - x.t < .3 ? 0 : 18) * dt; } Tx = Tx.filter(x => x.t > 0);
 }
 
 // ---------- 입력 ----------

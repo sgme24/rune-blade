@@ -172,7 +172,7 @@ function netKill(e) {  // 손님이 받는 보상. 보스가 쓰러졌다는 말
   if (!e.boss) { if (!net.low && net.mobs <= 60) return kill(e); corpse(e); return sfx('kill'); }
   const no = performance.now() - net.t0 < FAST * 750 ? '너무 빨리 끝나 보상이 없다' : !net.did ? '보스를 때리지 않아 보상이 없다' : ''; if (!no && !net.low) return kill(e);
   const key = [P.map, P.fl, P.nl, e.nid].join(), paid = net.paid ||= {}; let s = no || '이 방에서 이미 받은 보상이다'; corpse(e); sfx('kill');
-  if (!no && !paid[key]) { const n = Math.min(xpOf(e), need()), g = 100 * P.lv; paid[key] = 1; gainXp(n); P.gold += g; s = `경험치 +${n} · ${g}골드`; }
+  if (!no && !paid[key]) { const n = Math.min(xpOf(e), need()), g = 100 * P.lv; paid[key] = 1; gainXp(n); P.gold += g; dropGold(e, g); s = `경험치 +${n} · ${g}골드`; }
   if (!nBoss().length) { En = En.filter(o => !o.sum); rest(); msg(`${e.n} 격파! ${s}`); }
 }
 function netFail() { net.on = 0; st.down = 0; rest(); goHome(P.home); mode = 'talk'; say('시스템', '모두 쓰러졌다... (잃은 것은 없다. 방은 그대로이니 다시 도전할 수 있다)'); }

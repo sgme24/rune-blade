@@ -56,10 +56,10 @@ function fillNight(m) {
   const l = P.nl, s = nmS(m.nm, l), e = mkMon(m.nm, 1, m.boss.x * TS + 8, m.boss.y * TS + 8), [mod, more] = NMOD[l - 1]; st.scd.fill(0); P.bosses.nm = 0; m.name = `악몽 ${'★'.repeat(l)}`;
   En.push(Object.assign(e, {hp:s.hp, mh:s.hp, atk:s.atk, xp:s.xp, n:`[${mod}] ${e.n}`, pats:[...e.pats, ...more.filter(p => !e.pats.includes(p))], aura:e.aura || '#a02060'}, l !== 2 && {frenzy:1}, l > 1 && {sp:e.sp * 1.25, quick:.8}));
 }
-function clearNight() {
+function clearNight(e) {
   const k = MAPS[P.map].nm, l = P.nl, s = nmS(k, l), first = (P.nm?.[k] || 0) < l, q = first ? 1 : .5, sh = Math.round(s.shard * q), gd = s.gold * q;
-  P.bosses.nm = 1; P.nm = {...P.nm, [k]:Math.max(P.nm?.[k] || 0, l)}; P.gold += gd; P.shard += sh; const rn = first || l === 3 ? 1 : 0; P.rune += rn; if (first && l === 3) P.pts++;
-  const it = dropItem(nightBand(k, l), 'nm' + l); addBag(it); rest(); msg(`악몽 ${'★'.repeat(l)} 돌파! ${nm(it)} · 파편 +${sh}${rn ? ' · 각인석 +1' : ''}${first && l === 3 ? ' · 스탯P+1' : ''}`);
+  P.bosses.nm = 1; P.nm = {...P.nm, [k]:Math.max(P.nm?.[k] || 0, l)}; P.gold += gd; dropGold(e, gd); P.shard += sh; const rn = first || l === 3 ? 1 : 0; P.rune += rn; if (first && l === 3) P.pts++;
+  const it = dropItem(nightBand(k, l), 'nm' + l); addBag(it, e); rest(); msg(`악몽 ${'★'.repeat(l)} 돌파! ${nm(it)} · 파편 +${sh}${rn ? ' · 각인석 +1' : ''}${first && l === 3 ? ' · 스탯P+1' : ''}`);
 }
 const nmStar = k => { const n = P.nm?.[k] || 0; return '★'.repeat(n) + '☆'.repeat(3 - n); };
 const nmList = () => NBOSS.filter(k => P.bosses[k]).map(k => ({s:`${nmStar(k)} ${MON[k].n}`, c:P.nm?.[k] > 2 ? '#ffe070' : '#ff9ac0', f:() => enterNight(k)}));

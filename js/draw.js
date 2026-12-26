@@ -70,18 +70,17 @@ const heroLook = () => {
   return {k:heroKey(P), fx:st.aimT > 0 ? st.ax : st.fx, fy:st.aimT > 0 ? st.ay : st.fy, w:held, wt:w ? w.t + 1 : 0, up:w ? upOf(w) : 0, wc:held === 'sword' ? wcol() : w ? SETS[w.t].c : '#998877', wood:w ? SETS[w.t].c : '#8a5a2e', big:P.cls === 0,
     swing:st.sw > 0 && held !== 'bow', mo:held === 'staff' ? '찌르기' : st.mo && st.mo.n, p:1 - st.sw / .15};
 };
-const SPRITE_FX = {corpse:1, coin:1, tent:1};
-function drawSpriteFx(f, cx, cy, now) {  // 쓰러지는 몬스터·동전: 캐릭터처럼 세워서 그림
+const SPRITE_FX = {corpse:1, coin:1, loot:1, tent:1};
+function drawSpriteFx(f, cx, cy, now) {  // 쓰러지는 몬스터·전리품: 캐릭터처럼 세워서 그림
   const a = f.max - f.t, p = a / f.max, x = f.X - cx, y = f.Y - cy;
-  if (f.k === 'coin') { const w = Math.abs(Math.cos(now / 70 + f.max * 20)) * 3 + 1; g.fillStyle = '#8a5a10'; g.fillRect(x - w / 2 - .7, y - f.h - 4.7, w + 1.4, 5.4); g.fillStyle = w > 2.4 ? '#ffe878' : '#ffc832'; g.fillRect(x - w / 2, y - f.h - 4, w, 4); return; }
+  if (LOOT[f.k]) return drawLoot(f, x, y, now);
   if (f.k === 'tent') { if (on3() && pose3(f, MOB3.tent, {sc:W3.sc, x:f.X, y:f.Y, a:f.x, s:MOB3.tent.h, sy:Math.max(.02, Math.min(1, p * 5, (1 - p) * 4)), now})) return; cel('f_tent', (now / 90 + f.x | 0) % 8, x, y + 6, {ay:1, s:.75, sy:Math.max(.02, Math.min(1, p * 5, (1 - p) * 4))}); return; }
   const e = f.e, fl = (P.x - e.x) > 0; if (corpse3(f, now)) return;
   if (e.boss) { const s = bossS(e), v = Math.max(.02, 1 - Math.max(0, p - .35) / .65); cel('b_' + e.k, e.form | 0, x + (rnd(5) - 2) * (1 - p), y + 8, {s, ay:1, sy:v, flip:!fl, w:(now / 60 | 0) % 3 === 0}); return; }
   const H = AT['m_' + e.k][3], s = p > .75 ? (1 - p) * 4 : 1; shadow(x, y + 1, 8 * s); cel('m_' + e.k, 0, x, y + 7 - H / 2 - 46 * Math.sin(p * 2.6) * (1 - p * .3), {ay:.5, s, rot:(f.vx < 0 ? -1 : 1) * p * 7, flip:fl, w:p < .15});
 }
 function moveFx(f) {  // 위 그림들의 지금 위치
-  const p = 1 - f.t / f.max; if (f.k === 'corpse') { const a = f.max - f.t; f.X = f.x + f.vx * a; f.Y = f.y + f.vy * a; return; } if (f.k === 'tent') { f.X = f.x; f.Y = f.y; return; }
-  const q = Math.max(0, p - .45) / .55, u = q * q, o = Math.min(1, p / .35); f.X = (f.x + f.dx * o) * (1 - u) + P.x * u; f.Y = (f.y + f.dy * o) * (1 - u) + P.y * u; f.h = Math.abs(Math.sin(Math.min(1, p / .45) * Math.PI * 1.5)) * 16 * (1 - p) + u * 8;
+  if (f.k === 'corpse') { const a = f.max - f.t; f.X = f.x + f.vx * a; f.Y = f.y + f.vy * a; return; } if (f.k === 'tent') { f.X = f.x; f.Y = f.y; return; }
 }
 let lean = 0;
 function drawPlayer(cx, cy, now) {
@@ -132,7 +131,7 @@ function drawMon(e, cx, cy, now) {
   }
   const run = d < 70, lunge = e.cd > .6 ? Math.sin((.9 - e.cd) / .3 * Math.PI) * 15 : 0, al = Math.max(0, 1 - (now - (e.agAt || -999)) / 300), hop = (e.fly ? 9 + Math.sin(ph * 7) * 4 : Math.abs(Math.sin(ph * (run ? 11 : 6))) * (run ? 5 : 2)) + Math.sin(al * Math.PI) * 14;  // 한 장짜리 그림: 들썩임 + 덤벼들기
   shadow(x, y + 1, e.fly ? 7 : 10);
-  if (!m3) cel('m_' + e.k, 0, x + dx / d * lunge, y + 7 - hop + dy / d * lunge, {ay:1, flip:dx > 0, rot:Math.sin(ph * (run ? 11 : 6)) * (run ? .09 : .05) + Math.sign(dx) * lunge * .015 + (e.kx || 0) * hq * .4, sy:1 + .05 * Math.sin(ph * (run ? 22 : 12)) - hq * .22, sx:1 + hq * .2, w:hurt});
+  if (!m3) cel('m_' + e.k, 0, x + dx / d * lunge, y + 7 - hop + dy / d * lunge, {ay:1, flip:dx > 0, rot:Math.sin(ph * (run ? 11 : 6)) * (run ? .09 : .05) + Math.sign(dx) * lunge * .015 + (e.kx || 0) * hq * .55, sy:1 + .05 * Math.sin(ph * (run ? 22 : 12)) - hq * .3, sx:1 + hq * .26, w:hurt});
   if (now - (e.agAt || -999) < 550) { const Y = y - 46 - hop * .5; g.fillStyle = '#2a0c10'; g.fillRect(x - 3, Y - 1, 6, 14); g.fillStyle = '#ff5a40'; g.fillRect(x - 2, Y, 4, 7); g.fillRect(x - 2, Y + 9, 4, 3); }  // 느낌표
   if (e.hp < e.mh) bar(x - 9, y - 30 - (e.fly ? 6 : 0), 18, 2, e.hp / e.mh, '#f44');
 }
@@ -281,7 +280,7 @@ function drawHud(S, now) {
 
   if (TOUCH === 2) { g.save(); g.translate(Math.round(62), 0); }
   const nw = Math.max(64, m.name.length * 9 + 12); rbox(-8, 1, nw + 8, 14.5, 6, '#0b1a2ed0', '#7fd4ff90');
-  tx(m.name, 5, 12, '#fff', 9); tx(`${P.gold} 골드`, nw + 5, 12, '#ffe066', 8);
+  tx(m.name, 5, 12, '#fff', 9); tx(`${P.gold - owed()} 골드`, nw + 5, 12, '#ffe066', 8);
   const q = QUESTS[P.q]; if (q && P.qa && !st.mini) { const ok = prog() >= q.need; tx(ok ? `${q.n} 완료! 보고하고 보상 받기` : `${q.n} ${prog()}/${q.need}`, 4, 26, ok ? '#9f9' : '#ff8', 8); }
   if (st.hb && !st.mini && !st.toast) tx(huntS(), 4, 36, '#ffb060', 8);
   if (TOUCH === 2) g.restore();
@@ -434,9 +433,8 @@ function drawTitle(now) {
   tx(st.pick ? '새 캐릭터' : '저장 칸', 24, 58, '#8df', 8);
 }
 function drawTx(t, cx, cy) {
-  if (typeof t.s !== 'number') return tx(t.s, t.x - cx, t.y - cy, t.c, t.sz, 'center');
-  const k = t.sz >= 12 ? 2 : 1, s = String(t.s), pop = t.t > .6 ? (t.t - .6) * 40 : 0;  // 처음에 툭 튀어 오름
-  s.split('').forEach((d, i) => blit(DIG[d], t.c === '#f44' ? DHURT : DPAL, t.x - cx - s.length * 3 * k + i * 6 * k, t.y - cy - 7 * k - pop, false, k));
+  if (t.sty) return drawNum(t, t.x - cx, t.y - cy);
+  tx(t.s, t.x - cx, t.y - cy, t.c, t.sz, 'center');
 }
 function drawUlt(now) {  // 궁극기 이름 띠: 빠르게 흐르는 빛줄기 위로 큰 글씨
   if (!st.ult) return;
