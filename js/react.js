@@ -3,7 +3,7 @@
 const PARRY = {win:.2, touch:.24, t:2.5, x:1.3, cd:3, cut:1.5, mp:.15};  // 판정 시간(터치는 조금 넉넉), 피해 배수와 지속, 다시 되기까지, 줄어드는 스킬 대기, 돌려받는 MP
 function parry() {
   if (ally || st.prCd > 0 || !(st.roll > ROLL.t - (TOUCH ? PARRY.touch : PARRY.win))) return;
-  const m = stat().mmp; st.prCd = PARRY.cd; st.edge = PARRY.t; st.scd = st.scd.map(v => Math.max(0, v - PARRY.cut)); P.mp = Math.min(m, P.mp + m * PARRY.mp);
+  const m = stat().mmp; st.prCd = PARRY.cd; st.edge = PARRY.t + (trX('edge') ? 1.5 : 0); if (trX('klife')) healP(.08); st.scd = st.scd.map(v => Math.max(0, v - PARRY.cut)); P.mp = Math.min(m, P.mp + m * PARRY.mp);
   freeze = Math.max(freeze, .1); sfx('parry'); float(P.x, P.y - 26, '간파!', '#ffe070', 14);
   owned('me', () => { ringFx(P.x, P.y, 34, '#ffe070', .4); ringFx(P.x, P.y, 20, '#ffffff', .3); burst(P.x, P.y - 6, '#ffe070', 12, 120); });
 }
@@ -56,9 +56,9 @@ function mobAI(e, T, d, dt) {  // true면 이번 프레임은 여기서 움직�
   if (e.rest > 0) { e.rest -= dt; return true; }
   if ((e.acd -= dt) > 0 || !e.ag || d < A.near || d > A.far || En.filter(o => !o.boss && (o.cast > 0 || o.dash > 0)).length > 1) return false;  // 한꺼번에 둘까지만
   e.acd = 3 + Math.random() * 2; e.cast = A.wait; const u = f => { if (e.hp <= 0) f.t = 0; };
-  if (A.r) { e.sp0 = {x:e.x, y:e.y}; FX.push({k:'warn', x:e.x, y:e.y, r:A.r, t:A.wait, max:A.wait, u}); }
+  if (A.r) { e.sp0 = {x:e.x, y:e.y}; FX.push({k:'warn', x:e.x, y:e.y, r:A.r, t:A.wait, max:A.wait, u, own:e}); }
   else { const {x, y} = e, L = A.v * A.t + e.r, c = Math.cos(a), s = Math.sin(a), w = e.r + 2; e.fa = a;
-    mathFx({x, y, t:A.wait, c:'#ff4040', u, dr:f => { const p = 1 - f.t / f.max, at = (l, o) => [x + c * l - s * o, y + s * l + c * o]; line2([at(4, w), at(L, w), at(L + 8, 0), at(L, -w), at(4, -w)], '#ff4040', 2.5, .9); line2([at(4, 0), at(4 + (L - 4) * p, 0)], '#ff8060', w * 1.6, .55); }}); }
+    mathFx({x, y, t:A.wait, c:'#ff4040', u, own:e, dr:f => { const p = 1 - f.t / f.max, at = (l, o) => [x + c * l - s * o, y + s * l + c * o]; line2([at(4, w), at(L, w), at(L + 8, 0), at(L, -w), at(4, -w)], '#ff4040', 2.5, .9); line2([at(4, 0), at(4 + (L - 4) * p, 0)], '#ff8060', w * 1.6, .55); }}); }
   return true;
 }
 function drawFoe(e, now) {  // 빈틈(머리 위를 도는 별)과 방패(앞쪽 푸른 활)

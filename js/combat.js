@@ -54,11 +54,12 @@ function hit(e, d, kx, ky) {
   if (e.hp <= 0 || ally && ally.net) return;  // 친구의 피해는 그 친구 기기가 계산
   if (e.ghost || e.psi > 0) { if (ally) return; e = observe(e); if (!e) return; }
   if (ally) d = Math.max(1, Math.round(d * MERC));
-  const S = stat(), crit = Math.random() < S.crit; d = Math.max(1, Math.round(d * (guarded(e) ? .15 : 1) * (e.corr > 0 ? 1.2 : 1) * engMul(e) * jobMul(e) * (wide && !e.boss ? WIDE : 1) * (st.edge > 0 ? PARRY.x : 1) * (e.open > 0 ? OPEN.x : 1) * guardHit(e)));
+  const S = stat(), crit = Math.random() < S.crit + trCrit(e); d = Math.max(1, Math.round(d * (guarded(e) ? .15 : 1) * (e.corr > 0 ? 1.2 : 1) * engMul(e) * jobMul(e) * trMul(e) * (wide && !e.boss ? WIDE : 1) * (st.edge > 0 ? PARRY.x : 1) * (e.open > 0 ? OPEN.x : 1) * guardHit(e)));
   if (crit) d = Math.round(d * S.critD);
   const lee = Math.min(st.leeB * S.mhp, d * (pas('leech') + eng('leech')) / 100); st.leeB -= lee / S.mhp; P.hp = Math.min(S.mhp, P.hp + lee);  // 흡혈은 초당 최대 HP의 6%까지 (한 번에 15%)
   const hue = P.cls === 8 && P.jt && P.jb ? myHot() : '';  // 특이점은 치명타 불꽃도 보랏빛
   if (halt > 0) { e.held = (e.held || 0) + d; st.tgt = e; st.tgtT = performance.now() + 4000; FX.push({k:'spark', x:e.x, y:e.y - 8, a:Math.random() * 3, crit, c:hue, t:.18, max:.18}); sfx('hit'); return; }  // 시간 정지: 숫자도 체력도 그대로, 쌓이기만 함
+  trHit(e, d); if (e.hp <= 0) return;
   e.hp -= d; if (!e.boss) e.t = .12; e.hAt = performance.now(); e.kx = kx; e.ky = ky; e.kd = e.boss ? 0 : crit ? 9 : 5;  // 맞은 반동 (그림만)
   st.hits++; st.hitT = 1.5;
   if (!few) number(e, d, crit, ally ? 'a' : crit ? hue ? 'v' : 'c' : 'n');
@@ -85,11 +86,12 @@ function kill(e) {
   gainXp(xpOf(e)); corpse(e);
   questKill(e);
   if (st.hb && !e.boss) huntKill();
+  trKill(e); if (!e.boss) healP(((near1(P.cls) && !e.sum ? 3 : 0) + trV('klife')) / 100);
   if (e.hb && En.some(o => o.hb && o !== e && o.hp > 0)) return msg('하나 남았다!');
   if (e.boss && MAPS[P.map].tower) return clearFloor(e);
   const t = MAPS[P.map].tier;
-  if (!e.sum) { const gd = e.boss ? 150 * (t + 1) * (/^([hmn]\d|kai)/.test(e.k) ? 1 : 2) : e.L * 2 + 3 + rnd(5), ge = Math.round(gd * (1 + eng('gold') / 100)); P.gold += ge; dropGold(e, ge); }  // 소환수는 골드 없음 (무한 벌이 방지)
-  if (e.boss) addBag(dropItem(mapBand(MAPS[P.map]), e.hb ? 'hunt' : /^([mn]\d|kai)/.test(e.k) ? 'mid' : 'boss'), e); else if (!e.sum && Math.random() < .1) addBag(dropItem(e.L / 10 | 0, 'mob', SLOTS[rnd(6)]), e);
+  if (!e.sum) { const gd = e.boss ? 150 * (t + 1) * (/^([hmn]\d|kai)/.test(e.k) ? 1 : 2) : e.L * 2 + 3 + rnd(5), ge = Math.round(gd * (1 + (eng('gold') + trV('gold')) / 100)); P.gold += ge; dropGold(e, ge); }  // 소환수는 골드 없음 (무한 벌이 방지)
+  if (e.boss) addBag(dropItem(mapBand(MAPS[P.map]), e.hb ? 'hunt' : /^([mn]\d|kai)/.test(e.k) ? 'mid' : 'boss'), e); else if (!e.sum && Math.random() < (trX('gold') ? .2 : .1)) addBag(dropItem(e.L / 10 | 0, 'mob', SLOTS[rnd(6)]), e);
 
   if (e.boss) {
     P.bosses[e.k] = 1; if (e.final) P.bossDead = 1;
@@ -103,13 +105,17 @@ function explode(x, y, r, d) {
   FX.push({k:'boom', x, y, r, t:.35, max:.35}); sfx('boom');
   for (const e of En) { const L = hyp(e.x - x, e.y - y) || 1; if (L < r + e.r) hit(e, d, (e.x - x) / L, (e.y - y) / L); }
 }
+// 붙어 싸우는 직업은 맞을 일이 많음: 평타에 맞은 졸개는 움찔해서 잠깐 공격을 못 하고 (4번째 강타는 준비하던 공격도 끊음), 졸개를 쓰러뜨리면 HP 3% 회복, 초반에는 덜 아픔 (Lv1 -40% → Lv50부터 그대로)
+const flinch = (e, big) => { e.cd = Math.max(e.cd, .6); e.acd = Math.max(e.acd, .9); if (big && e.cast > 0) { e.cast = 0; e.acd = 2; for (const f of FX) if (f.own === e) f.t = 0; } };
+const early = () => near1(P.cls) ? .4 * Math.max(0, 1 - P.lv / 50) : 0;
 function hurtPlayer(a) {
   if (halt > 0) return;
   if (st.down > 0) return;
-  let d = Math.max(1, Math.round(Math.max(a * .1, a - stat().def * .5) * (st.guard > 0 ? .6 : 1) * (isJob(0, 1) ? .85 : 1) * (1 + eng('cut') / 100)));
+  let d = Math.max(1, Math.round(Math.max(a * .1, a - stat().def * .5) * (st.guard > 0 ? .6 : 1) * (isJob(0, 1) ? .85 : 1) * (1 + eng('cut') / 100) * trCut() * (1 - early())));
   if (st.shield > 0) { const b = Math.min(st.shield, d); st.shield -= b; d -= b; if (!d) { st.inv = .5; float(P.x, P.y - 14, '막음', '#80c0ff'); return; } }
+  if (trAt('mana')) d = trMana(d);
   P.hp -= d; st.inv = .7; st.punch = .6; st.hAt = performance.now(); Tx.push({x:P.x, y:P.y - 20, s:d, sty:'p', sz:11, t:.8, max:.8}); sfx('hurt'); freeze = Math.max(freeze, .05); if (st.cy) snuff();
-  jobHurt(); if (P.hp <= 0 && !rewind() && !netDown()) {
+  jobHurt(); trHurt(); if (P.hp <= 0 && !rewind() && !netDown()) {
     const tw = MAPS[P.map].tower; if (!tw) P.xp = Math.floor(P.xp * .8); const S = stat(); P.hp = S.mhp; P.mp = S.mmp;
     const nm = MAPS[P.map].nm, jb = MAPS[P.map].job; goHome(P.home); say('시스템', jb ? '전직 시험에 실패했다... (잃은 것은 없다. 전직관에게 말하면 다시 볼 수 있다)' : nm ? '악몽에서 깨어났다... (잃은 것은 없다. 이동술사에게 말하면 다시 도전할 수 있다)' : tw ? `심연의 탑 ${P.fl}층에서 쓰러졌다... (잃은 것은 없다. 이동술사에게 말하면 다시 도전할 수 있다)` : '쓰러지고 말았다... 가까운 거점에서 눈을 떴다. (경험치 일부 손실)');
   }
@@ -120,7 +126,7 @@ function roll() {
   if (st.rollCd > 0 || st.down > 0) return;
   const dx = (keys.R ? 1 : 0) - (keys.L ? 1 : 0), dy = (keys.D ? 1 : 0) - (keys.U ? 1 : 0), L = hyp(dx, dy);
   [st.rx, st.ry] = L ? [dx / L, dy / L] : [st.fx, st.fy];
-  st.r0 = [P.x, P.y]; st.roll = ROLL.t; st.rollCd = ROLL.cd * (1 + eng('roll') / 100); st.after = 2 + ROLL.t; st.inv = Math.max(st.inv, ROLL.t + .03); st.sw = st.atk = st.aimT = 0; sfx('roll');
+  st.r0 = [P.x, P.y]; st.roll = ROLL.t; st.rollCd = ROLL.cd * (1 + (eng('roll') - trV('roll')) / 100); st.after = 2 + ROLL.t; st.inv = Math.max(st.inv, ROLL.t + (trX('roll') ? .18 : .03)); st.sw = st.atk = st.aimT = 0; sfx('roll');
 }
 const gainMp = w => { if (w.on) return; w.on = 1; const m = stat().mmp; P.mp = Math.min(m, P.mp + m * .012 * (1 + eng('mpr') / 100)); };  // 평타가 맞으면 MP 회복 (한 번 휘두를 때 한 번만)
 function attack() {
@@ -129,13 +135,14 @@ function attack() {
   const mo = MOT[CLS[P.cls].mode][st.ci], S = stat();
   st.cd = mo.cd; st.sw = .15; st.atk = .24; st.mo = mo; sfx(near1(P.cls) ? 'swing' : 'shot');
   const R = mo.r * (P.cls ? 1 : 1.25), a = aim(range()), far = P.cls === 3 ? 1.75 : 1; netAct('a', st.ci);  // 궁수는 화살이 빠르고 멀리 감
-  const sw = {}, dmg = () => Math.max(1, Math.round(S.atk * mo.m * (.9 + Math.random() * .2)));
+  const sw = {}, dmg = () => Math.max(1, Math.round(S.atk * mo.m * (1 + trV('basic') / 100) * (.9 + Math.random() * .2)));
+  if (st.ci === 3 && trX('basic')) later(.1, shock4);
   if (near1(P.cls)) {
     if (P.cls === 8) { const L = R - 6; stand(.16, .7, 0, Math.atan2(st.ay, st.ax), 6); flyFist(P.x - st.ay * 9, P.y + st.ax * 9, P.x + st.ax * L, P.y + st.ay * L, .09, mo.kb ? .95 : .62, 16); }
     FX.push({k:'slash', x:P.x, y:P.y - 3, fx:st.ax, fy:st.ay, r:R, arc:mo.arc, big:!!mo.kb, c:wcol(), t:.2, max:.2});
     for (const e of En) {
       const dx = e.x - P.x, dy = e.y - P.y, L = hyp(dx, dy) || 1, kb = mo.kb || 1;
-      if (L < R + e.r && (L < e.r || dx / L * st.ax + dy / L * st.ay >= mo.arc)) { gainMp(sw); hit(e, dmg(), dx / L * kb, dy / L * kb); }
+      if (L < R + e.r && (L < e.r || dx / L * st.ax + dy / L * st.ay >= mo.arc)) { gainMp(sw); hit(e, dmg(), dx / L * kb, dy / L * kb); if (!e.boss) flinch(e, mo.kb); }
     }
   } else {
     const v = mo.v || 140, eu = P.cls === 4, one = mo.shots.length < 2 && !mo.boom;

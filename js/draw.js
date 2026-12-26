@@ -281,9 +281,9 @@ function drawHud(S, now) {
   const nw = Math.max(64, m.name.length * 9 + 12); rbox(-8, 1, nw + 8, 14.5, 6, '#0b1a2ed0', '#7fd4ff90');
   tx(m.name, 5, 12, '#fff', 9); tx(`${P.gold - owed()} 골드`, nw + 5, 12, '#ffe066', 8);
   if (!st.mini) {  // 할 일: 이야기 → 어디로 → 지금 테마의 의뢰
-    let y = 26; const L = (s, c) => { tx(s, 4, y, c, 8); y += 10; }, q = QUESTS[P.q], G = mode === 'play' && goal();
-    if (st.wv) L(`몰려오는 무리 ${st.wv.k}/${WAVES} · 남은 적 ${En.filter(e => e.wv).length}`, '#ffb060'); else if (st.cy) L(`촛불을 지켜라! 맞으면 꺼진다 · 등불 ${st.cy.S.qn}/${st.cy.q.need}`, '#ffb060'); else if (st.rc) L(`남은 시간 ${Math.ceil(st.rc.t)}초 · ${st.rc.q.item} ${st.rc.S.qn}/${st.rc.q.need}`, '#ffb060'); else if (q && !m.tower) { L(P.qa ? q.n + (q.need > 1 ? ` ${prog()}/${q.need}` : '') : P.q ? q.n : '촌장에게 말을 걸자', '#ff8'); if (G) L('▸ ' + G.s, '#ffd890'); }
-    if (st.hb) L(huntS(), '#ffb060'); for (const s of sideOn()) if (s.th === m.th || s.t === 'tower' && m.tower && !m.nm) L(`의뢰 ${s.n} ${qGot(s, P.sd[s.id])}/${s.need}`, '#80e0c0');
+    let y = 26; const L = (s, c) => { tx(s, 4, y, c, 8); y += 10; }, q = QUESTS[P.q], G = mode === 'play' && goal(), go = q => { if (G && G.q === q) L((/^[↑→↓←]/.test(G.s) ? '' : '▸ ') + G.s, G.side ? '#b8ffe8' : '#ffd890'); };
+    if (st.wv) L(`몰려오는 무리 ${st.wv.k}/${WAVES} · 남은 적 ${En.filter(e => e.wv).length}`, '#ffb060'); else if (st.cy) L(`촛불을 지켜라! 맞으면 꺼진다 · 등불 ${st.cy.S.qn}/${st.cy.q.need}`, '#ffb060'); else if (st.rc) L(`남은 시간 ${Math.ceil(st.rc.t)}초 · ${st.rc.q.item} ${st.rc.S.qn}/${st.rc.q.need}`, '#ffb060'); else if (q && !m.tower) { L(P.qa ? q.n + (q.need > 1 ? ` ${prog()}/${q.need}` : '') : P.q ? q.n : '촌장에게 말을 걸자', '#ff8'); go(q); }
+    if (st.hb) L(huntS(), '#ffb060'); for (const s of sideOn()) if (s.th === m.th || s.t === 'tower' && m.tower && !m.nm) { L(`의뢰 ${s.n} ${qGot(s, P.sd[s.id])}/${s.need}${G && G.q === s ? '' : ` · ${placeS(s, P.sd[s.id])}`}`, '#80e0c0'); go(s); }
   }
   if (TOUCH === 2) g.restore();
   // 오른쪽 위 TARGET 창: 마지막으로 때린 적, 없으면 가까운 보스
@@ -301,11 +301,7 @@ function drawHud(S, now) {
   if (st.mini && mode !== 'fly') {
     const sc = Math.min(80 / m.w, 56 / m.h);
     g.fillStyle = '#000a'; g.fillRect(3, 12, m.w * sc + 2, m.h * sc + 2);
-    if (!m.mini) {  // 타일당 1px로 한 번만 그려 두고 확대·축소
-      m.mini = document.createElement('canvas'); m.mini.width = m.w; m.mini.height = m.h; const c = m.mini.getContext('2d');
-      m.m.forEach((r, j) => [...r].forEach((t, i) => { c.fillStyle = {h:'#b5402f', o:'#b5402f', '<':'#ff0', '>':'#ff0'}[t] || THC[tileOf(m)][{T:'G', '~':'w', '#':'r', '=':'p', n:'P'}[t] || 'g']; c.fillRect(i, j, 1, 1); }));
-    }
-    g.drawImage(m.mini, 4, 13, m.w * sc, m.h * sc);
+    g.drawImage(miniOf(m), 4, 13, m.w * sc, m.h * sc);
     for (const s of spots()) if (!s.used && !s.chest) { g.fillStyle = s.side ? '#80e0c0' : '#ffa020'; g.fillRect(4 + s.x / TS * sc - 1, 13 + s.y / TS * sc - 1, 3, 3); }
     for (const n of npcs()) { g.fillStyle = '#ff0'; g.fillRect(4 + n.x / TS * sc - 1, 13 + n.y / TS * sc - 1, 2, 2); }
     if (b) { g.fillStyle = '#f0f'; g.fillRect(4 + b.x / TS * sc - 1, 13 + b.y / TS * sc - 1, 3, 3); }
@@ -378,7 +374,7 @@ function drawBanner(now) {  // 보스 등장 WARNING 띠
   tx(st.banner.s, VW / 2, 77, '#fff', 9, 'center'); g.globalAlpha = 1;
 }
 function drawPortal(l, cx, cy, now) {  // 맵 이동 포탈: 소용돌이치는 빛기둥. 보스에게 막혀 있으면 붉은색
-  const x = l.x * TS + 8 - cx, y = l.y * TS + 10 - cy, shut = linkShut(l), c = shut ? '#ff4040' : '#50a8ff'; if (x < -40 || y < -50 || x > WW + 40 || y > WH + 50) return;
+  const x = l.x * TS + 8 - cx, y = l.y * TS + 10 - cy, shut = linkShut(l), c = shut ? '#ff4040' : l.to === P.map ? '#ffd860' : l.tm ? '#b070ff' : '#50a8ff'; if (x < -40 || y < -50 || x > WW + 40 || y > WH + 50) return;
   glow(x, y - 10, 26, c, .7 + .2 * Math.sin(now / 200)); g.save(); g.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 4; i++) { const q = (now / 1100 + i / 4) % 1; g.globalAlpha = 1 - q; g.strokeStyle = i & 1 ? '#ffffff' : c; g.lineWidth = 1.5; g.beginPath(); g.ellipse(x, y - q * 26, 11 - q * 5, 4 - q * 2, 0, 0, 7); g.stroke(); }
   g.restore();
@@ -464,7 +460,7 @@ function draw(now) {
   foeInk = 1; for (const f of FX) if (f.who === 'foe') draws(f); foeInk = 0;
   Sh.forEach(s => s.mine || shots(s));
   for (const e of En) { if (e.eq) drawEq(e, now); if (e.el || e.corr > 0) drawEl(e); drawFoe(e, now); }
-  if (st.edge > 0) line2(arc2(P.x, P.y + 4, 15, -1.5708, -1.5708 + 6.2832 * st.edge / PARRY.t), '#ffd040', 4, .95);  // 간파: 남은 시간
+  if (st.edge > 0) line2(arc2(P.x, P.y + 4, 15, -1.5708, -1.5708 + 6.2832 * Math.min(1, st.edge / PARRY.t)), '#ffd040', 4, .95);  // 간파: 남은 시간
   if (m.dark && !d3) {  // 동굴: 주인공 주변만 밝게
     const gr = g.createRadialGradient(P.x - cx, P.y - cy, 24, P.x - cx, P.y - cy, 120);
     if (gr) { gr.addColorStop(0, '#00000000'); gr.addColorStop(1, '#000000e6'); g.fillStyle = gr; g.fillRect(0, 0, WW, WH); }
@@ -478,7 +474,7 @@ function draw(now) {
   drawWave(now, d3);
   for (const t of Tx) at(t.x, t.y, (cx, cy) => drawTx(t, cx, cy));
   if (mode === 'play' && (fight || halt > 0 || st.hitT > 0 || air())) at(P.x, P.y, (cx, cy) => { g.save(); g.translate(P.x - cx, P.y - cy); drawHalo(now); g.restore(); });
-  for (const l of m.links) if (hyp(l.x * TS + 8 - P.x, l.y * TS + 8 - P.y) < 60) { const [X, Y] = d3 ? proj3(l.x * TS + 8, l.y * TS) : [l.x * TS + 8 - cx, l.y * TS - cy], n = l.go ? `${P.fl + 1}층` : MAPS[l.to].name + (huntOn(MAPS[l.to]) ? ' (현상수배)' : ''), w = n.length * 5 + 4; tx(n, clamp(X, w, WW - w), clamp(Y - 24, 24, WH - 40), linkShut(l) ? '#ff9a9a' : '#bfe4ff', 8, 'center'); }  // 가까이 가면 어디로 가는지 표시
+  for (const l of m.links) if (hyp(l.x * TS + 8 - P.x, l.y * TS + 8 - P.y) < 130) { const [X, Y] = d3 ? proj3(l.x * TS + 8, l.y * TS) : [l.x * TS + 8 - cx, l.y * TS - cy], n = l.go ? `${P.fl + 1}층` : `${ARW[dirOf(m, l)]} ${doorName(P.map, l)}`, w = n.length * 5 + 4; tx(n, clamp(X, w, WW - w), clamp(Y - 24, d3 && X - w < 150 * WW / VW ? 80 * WH / VH : 24, WH - 40), linkShut(l) ? '#ff9a9a' : '#bfe4ff', 8, 'center'); }  // 가까이 가면 어디로 가는지 표시
   const hop = Math.abs(Math.sin(now / 200)) * 3, SP = nearNpc() ? null : nearSpot();
   for (const n of npcs()) { const k = npcMark(n); if (k) at(n.x, n.y, (cx, cy) => tx(k[0], n.x - cx, n.y - cy - 24 - hop, k[1], k[2], 'center')); }
   for (const s of spots()) { const D = hyp(s.x - P.x, s.y - P.y); if (s.used || s.chest && D > 110) continue; at(s.x, s.y, (cx, cy) => { const X = s.x - cx, Y = s.y - cy; tx(s.chest ? '★' : '!', X, Y - 24 - hop, s.side ? '#8fd8ff' : '#ffe040', s.chest ? 10 : 14, 'center'); if (D < 60) tx((s === SP && mode === 'play' ? (TOUCH ? '공격' : keyName('A')) + ': ' : '') + s.n, X, Y + 14, '#fff4c0', 8, 'center'); }); }
@@ -488,12 +484,14 @@ function draw(now) {
   if (merc) at(merc.P.x, merc.P.y, (cx, cy) => tx(merc.n, merc.P.x - cx, merc.P.y - cy - 20, '#9fe8d0', 7, 'center'));
   const n = nearNpc(); if (n && mode === 'play') at(n.x, n.y, (cx, cy) => tx((TOUCH ? '공격' : keyName('A')) + ': ' + n.n, n.x - cx, n.y - cy - 14, '#ff8', 8, 'center'));
   g.setTransform(HS, 0, 0, HS, 0, 0);
-  if (st.fade > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, st.fade * 4)})`; g.fillRect(0, 0, VW, VH); }
+  if (st.fade > 0) { const a = st.arr && !st.arr.tm && 1 - st.fade / .3, [x, y] = a ? {N:[0, 1], S:[0, -1], E:[-1, 0], W:[1, 0]}[st.arr.d] : [0, 0]; g.fillStyle = a ? '#000' : `rgba(0,0,0,${Math.min(1, st.fade * 4)})`; g.fillRect(x * a * VW, y * a * VH, VW, VH); }  // 문을 지나면 걷던 쪽으로 화면이 밀려남
+  if (st.arr && mode === 'play' && !st.banner) { const s = `${ARW[st.arr.d]} ${st.arr.tm ? '같은 자리, ' : ''}${st.arr.n}`; g.globalAlpha = Math.min(1, st.arr.t * 2); g.font = fontFor(12); const w = g.measureText(s).width + 22; rbox(VW / 2 - w / 2, 48, w, 18, 9, '#0b1a2ed8', st.arr.tm ? '#c8a0ff' : '#ffd83a', 1); tx(s, VW / 2, 61, '#fff', 12, 'center'); g.globalAlpha = 1; }
   if (st.flash > 0) { g.fillStyle = `rgba(255,250,230,${Math.min(fight ? .1 : .18, st.flash * .8)})`; g.fillRect(0, 0, VW, VH); }
   drawUlt(now); drawBanner(now);
-  if (mode !== 'menu') drawHud(S, now); drawAim(now);
+  if (mode !== 'menu' && mode !== 'map') drawHud(S, now); drawAim(now);
   if (st.down > 0) tx(`${Math.ceil(st.down)}초 뒤 일어남`, VW / 2, VH / 2 - 26, '#ff9a9a', 12, 'center');
   if (mode === 'menu') drawMenu(S);
+  if (mode === 'map') drawWorld(now);
   if (mode === 'talk') drawTalk(now);
   if (mode === 'job') drawJob();
   if (mode === 'net') drawNet();

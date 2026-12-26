@@ -126,42 +126,44 @@ function tabEng(R, L) {  // 각인 고르기
   const r = L[st.cur]; if (r && st.cur < 3) inkWrap(r.d.split(' · ')[0], x + 6, R.y + 27 + n * 3 + 9, w - 12, INK, 8, 2);
   const y = R.y + R.h - 19, h2 = (w - 3) / 2; mbtn(r.eng ? `새기기 (${r.eng}개)` : '최대', x, y, h2 + 10, () => st.cur < 3 && press('A'), r.eng && P.rune >= r.eng ? '#9a3a78' : DIMB, 14); const f = () => { st.cur = 3; press('A'); }; mbtn('뒤로', x + h2 + 13, y, h2 - 10, f, st.cur === 3 ? GOLDB : BROWNB, 14); hot('row3', x + h2 + 13, y, h2 - 10, 14, f);
 }
-// 스킬: 전직 차수마다 한 쪽. 액티브, 강화, 패시브 순서
-const tierL = t => { const K = mySkills(), o = i => isAct(i) ? 0 : K[i].sb != null ? 1 : 2; return K.map((_, i) => i).filter(i => SKT[i] === t).sort((a, b) => o(a) - o(b) || a - b); };
+// 스킬: 전직 차수마다 한 쪽, 다섯 줄 두 칸. 액티브, 강화, 패시브, 특기 순서로 세로로 채움
+const tierL = t => { const K = mySkills(), o = i => isAct(i) ? 0 : K[i].sb != null ? 1 : K[i].tr ? 3 : 2; return K.map((_, i) => i).filter(i => SKT[i] === t).sort((a, b) => o(a) - o(b) || a - b); };
 const tierGo = t => { const l = tierL(t); st.toast = null; sfx('sel'); if (l.length) st.cur = l[0]; else msg('전직하면 열린다'); };
-const skNav = (k, i) => { const t = SKT[i], l = tierL(t), n = l.indexOf(i); if (k === 'U' || k === 'D') return l[n + (k === 'D' ? 1 : -1)] ?? -1; const m = tierL(t + (k === 'R' ? 1 : -1)); return m[Math.min(n, m.length - 1)] ?? -1; };
-const skKind = i => isUlt(i) ? '궁극기' : isAct(i) ? '액티브' : mySkills()[i].sb != null ? '강화' : '패시브';
+const skNav = (k, i) => { const t = SKT[i], l = tierL(t), n = l.indexOf(i); if (k === 'U' || k === 'D') return l[n + (k === 'D' ? 1 : -1)] ?? -1; const R = k === 'R'; if (R ? n < 5 && l.length > 5 : n > 4) return l[Math.min(n + (R ? 5 : -5), l.length - 1)]; const m = tierL(t + (R ? 1 : -1)); return m[Math.min(n % 5 + (R ? 0 : 5), m.length - 1)] ?? -1; };
+const skKind = i => isUlt(i) ? '궁극기' : isAct(i) ? '액티브' + (P.jt && i > 11 ? {12:' · 보스', [WIDEI]:' · 사냥', 28:' · 생존'}[i] || '' : '') : mySkills()[i].tr ? '특기 · ' + TGN[TRAIT[mySkills()[i].tr][0]][0] : mySkills()[i].sb != null ? '강화' : '패시브';
 function skIcon(i, x, y, s) {  // 액티브는 네모, 지속은 둥근 그림
   const k = mySkills()[i], act = isAct(i), sb = act || k.rb ? null : k.sb; g.save(); g.beginPath(); act ? g.roundRect(x, y, s, s, s / 5) : g.arc(x + s / 2, y + s / 2, s / 2, 0, 7); g.fillStyle = '#0a1222'; g.fill(); g.clip();
-  if (act || sb != null) icon(icoOf(act ? i : sb), x, y, s); else g.drawImage(skArt(k.pk), x, y, s, s);
+  if (act || sb != null) icon(icoOf(act ? i : sb), x, y, s); else g.drawImage(skArt(k.pk || k.tr), x, y, s, s);
   g.restore(); if (sb != null) tx('▲', x + s - 1, y + 6, '#ffe060', 7, 'center');
 }
 function tabSkill(S, R) {
-  const now = performance.now(), t = SKT[st.cur], L = tierL(t), can = i => P.sp > 0 && P.sk[i] < skMax(i) && !skLock(i);
+  const now = performance.now(), t = SKT[st.cur], L = tierL(t), K = mySkills(), can = i => P.sp > 0 && P.sk[i] < skMax(i) && !skLock(i);
   TIERN.forEach((n, j) => mbtn(n, 10 + j * 36, 28, 34, () => tierGo(j), j === t ? GOLDB : j > P.jt ? DIMB : BROWNB, 14)); tx(`남은 SP ${P.sp}`, 230, 38.5, P.sp ? '#ffe066' : '#d8c4b0', 9, 'right');
   paper(10, 45, 220, 135);
   L.forEach((i, j) => {
-    const y = 46.5 + j * 18.9, lv = P.sk[i], M = skMax(i), no = skLock(i), s = P.sl.indexOf(i), ok = can(i);
-    if (i === st.cur) rbox(13, y, 214, 18, 3.5, '#ffd070', '#e08a20'); else if (j % 2) rbox(13, y, 214, 18, 3.5, '#0000000b');
-    hot('sk' + i, 13, y, 214, 18.9, pickRow(i));
-    g.globalAlpha = lv ? 1 : no ? .4 : .75; skIcon(i, 16, y + 1.5, 15); g.globalAlpha = 1;
-    if (s >= 0 && lv) { circ(31, y + 3.8, 4.2); g.fillStyle = '#d03838'; g.fill(); ink(s + 1, 31, y + 6.4, '#fff', 7, 'center'); }
-    ink((evolved(i) ? '★ ' : '') + skName(i), 38, y + 8.4, no && !lv ? '#8a7866' : evolved(i) ? '#b05a00' : INK, 8); ink(no && !lv ? no : skKind(i), 38, y + 16, no && !lv ? '#b0604c' : '#7c6350', 7);
-    const f = Math.min(1, lv / M); rbox(140, y + 11, 62, 4, 2, '#b89c78'); if (f) rbox(140, y + 11, Math.max(4, 62 * f), 4, 2, vgrad(y + 11, 4, ...(f < 1 ? ['#ffc040', '#e07010'] : ['#ffe870', '#d09000']))); ink(f < 1 ? `Lv ${lv}/${M}` : 'MAX', 202, y + 8.4, f < 1 ? INK : '#b05a00', 8, 'right');
-    if (lv < M) mbtn('+', 208, y + 1.5, 16, () => { st.cur = i; st.rsOk = 0; upSkill(i); }, ok ? GREENB : '#a8967e', 15);
-    if (st.skT && st.skT.i === i) { const p = (now - st.skT.t) / 600; if (p < 1) { glow(23.5, y + 9, 30 * p + 10, '#ffe080', 1 - p); rays(23.5, y + 9, 26 * p + 8, '#fff0b0', 1 - p, 12, p); } }
+    const x = 12.5 + (j / 5 | 0) * 108.5, y = 47 + j % 5 * 26.4, lv = P.sk[i], M = skMax(i), no = skLock(i), s = P.sl.indexOf(i), ok = can(i), n = skName(i), tg = TGN[K[i].tr ? TRAIT[K[i].tr][0] : i === 28 ? 's' : i === 12 ? 'b' : i === WIDEI ? 'h' : 0];
+    if (i === st.cur) rbox(x, y, 106.5, 25.4, 3.5, '#ffd070', '#e08a20'); else rbox(x, y, 106.5, 25.4, 3.5, '#0000000b');
+    hot('sk' + i, x, y, 106.5, 26.4, pickRow(i));
+    g.globalAlpha = lv ? 1 : no ? .4 : .75; skIcon(i, x + 2, y + 3, 19); g.globalAlpha = 1;
+    if (s >= 0 && lv) { circ(x + 20, y + 4.6, 4.4); g.fillStyle = '#d03838'; g.fill(); ink(s + 1, x + 20, y + 7.3, '#fff', 7, 'center'); }
+    ink((evolved(i) ? '★' : '') + n, x + 25, y + 9.6, no && !lv ? '#8a7866' : evolved(i) ? '#b05a00' : INK, n.length > 9 ? 7 : 8);
+    ink(no && !lv ? no : skKind(i).replace(' · ', '·'), x + 25, y + 18, no && !lv ? '#b0604c' : tg ? tg[1] : '#7c6350', 7); if (!no || lv) ink(lv < M ? `${lv}/${M}` : 'MAX', x + 88, y + 18, lv < M ? INK : '#b05a00', 7, 'right');
+    const f = Math.min(1, lv / M); rbox(x + 25, y + 20.3, 63, 3, 1.5, '#b89c78'); if (f) rbox(x + 25, y + 20.3, Math.max(3, 63 * f), 3, 1.5, vgrad(y + 20.3, 3, ...(f < 1 ? ['#ffc040', '#e07010'] : ['#ffe870', '#d09000'])));
+    if (lv < M) mbtn('+', x + 90.5, y + 11.5, 14, () => { st.cur = i; st.rsOk = 0; upSkill(i); }, ok ? GREENB : '#a8967e', 12.5);
+    if (st.skT && st.skT.i === i) { const p = (now - st.skT.t) / 600; if (p < 1) { glow(x + 11.5, y + 12.5, 30 * p + 10, '#ffe080', 1 - p); rays(x + 11.5, y + 12.5, 26 * p + 8, '#fff0b0', 1 - p, 12, p); } }
   });
-  if (!P.jt && t) ink('나머지 스킬은 전직 갈래를 고르면 나온다', 120, 46.5 + L.length * 18.9 + 14, '#7c6350', 8, 'center');
+  if (!P.jt && t) ink('나머지 스킬은 전직 갈래를 고르면 나온다', 120, 172, '#7c6350', 8, 'center');
   const i = st.cur, k = mySkills()[i], no = skLock(i);
-  const up2 = R.w > 200, act = isAct(i), lv = P.sk[i], M = skMax(i), x = R.x + 7, w = R.w - 14, bh = act && lv && !up2 ? 32 : 17, ph = R.h - 26 - bh;
+  const up2 = R.w > 200, act = isAct(i), lv = P.sk[i], M = skMax(i), x = R.x + 7, w = R.w - 14, full = act && lv >= M && !up2, bh = act && lv && !up2 && !full ? 32 : 17, ph = R.h - 26 - bh;
   tx('스킬 정보', R.x + 9, R.y + 15, '#fff4e0', 9); paper(x, R.y + 21, w, ph);
   skIcon(i, x + w - 31, R.y + 27, 24);
-  let y = inkWrap(`${evolved(i) ? '★ ' : ''}${skName(i)}`, x + 6, R.y + 33, w - 42, '#a0402c', 9, 2); ink(`${skKind(i)} · Lv${lv}/${M}`, x + 6, y, '#7c6350', 8); y = Math.max(y + 12, R.y + (up2 ? 56 : 62));
-  if (up2) { ink(k.d, x + 6, y, INK, 8); y += 11; } else y = inkWrap(k.d, x + 6, y, w - 12, INK, 8, 4) + 2;
-  y = inkWrap(no ? `필요: ${no}` : skDesc(i), x + 6, y, w - 12, no ? '#d02818' : '#2c5c98', 8, up2 ? 2 : 4) + 2;
+  let y = inkWrap(`${evolved(i) ? '★ ' : ''}${skName(i)}`, x + 6, R.y + 33, w - 42, '#a0402c', 9, 2); if (up2 || y > R.y + 52 || !/ · /.test(skKind(i))) { if (y > R.y + 52) y = Math.max(y, R.y + 59); ink(`${skKind(i)} · Lv${lv}/${M}`, x + 6, y, '#7c6350', 8); } else { ink(skKind(i), x + 6, y, '#7c6350', 8); ink(`Lv${lv}/${M}`, x + 6, y += 10.5, '#7c6350', 8); } y = Math.max(y + 12, R.y + (up2 ? 56 : 62));
+  if (k.tr) y = inkWrap(trS(k.tr, lv), x + 6, y, w - 12, '#2c5c98', 8, 4) + 2;
+  if (up2) { ink(k.d, x + 6, y, k.tr ? lv < M ? '#7c6350' : '#b06010' : INK, 8); y += 11; } else y = inkWrap(k.d, x + 6, y, w - 12, k.tr ? lv < M ? '#7c6350' : '#b06010' : INK, 8, 4) + 2;
+  if (no || !k.tr) y = inkWrap(no ? `필요: ${no}` : skDesc(i), x + 6, y, w - 12, no ? '#d02818' : '#2c5c98', 8, up2 ? 2 : 4) + 2;
   if (act && y < R.y + ph + 20) inkWrap((evolved(i) ? '★ 진화: ' : 'Lv10이면 ') + evoOf(i)[1], x + 6, y, w - 12, evolved(i) ? '#b06010' : '#7c6350', 8, Math.max(1, 1 + (R.y + 17 + ph - y) / 10.5 | 0));
-  const by = R.y + R.h - bh - 2, h2 = up2 ? 36 : (w - 3) / 2; mbtn('찍기' + key('J'), x, by, h2, () => press('A'), can(i) ? GREENB : DIMB, 14); mbtn('최대', x + h2 + 3, by, h2, () => upMax(st.cur), can(i) ? GREENB : DIMB, 14);
-  if (act && lv) { const x0 = up2 ? x + 78 : x, q = (w - x0 + x) / P.sl.length; for (let n = 1; n <= P.sl.length; n++) mbtn(`칸 ${n}`, x0 + (n - 1) * q, up2 ? by : by + 15, q - 1.5, () => press(String(n)), P.sl[n - 1] === i ? REDB : BROWNB, 14); }
+  const by = R.y + R.h - bh - 2, h2 = up2 ? 36 : (w - 3) / 2; if (!full) { mbtn('찍기' + key('J'), x, by, h2, () => press('A'), can(i) ? GREENB : DIMB, 14); mbtn('최대', x + h2 + 3, by, h2, () => upMax(st.cur), can(i) ? GREENB : DIMB, 14); }  // 다 찍은 기술은 진화 설명이 들어갈 자리를 넓힘
+  if (act && lv) { const x0 = up2 ? x + 78 : x, q = (w - x0 + x) / P.sl.length; for (let n = 1; n <= P.sl.length; n++) mbtn(`칸 ${n}`, x0 + (n - 1) * q, up2 || full ? by : by + 15, q - 1.5, () => press(String(n)), P.sl[n - 1] === i ? REDB : BROWNB, 14); }
 }
 function tabList(S, R) {  // 퀘스트·설정
   const L = rows(), top = st.top = clamp(clamp(st.top || 0, st.cur - LISTN + 1, st.cur), 0, Math.max(0, L.length - LISTN)), set = st.tab === 4;
@@ -170,10 +172,11 @@ function tabList(S, R) {  // 퀘스트·설정
     const i = top + j, y = 46 + j * 12, on = i === st.cur; if (on) rbox(13, y, 214, 11.4, 3, '#ffd070', '#e08a20'); else if (j % 2) rbox(13, y, 214, 11.4, 3, '#00000009');
     const c = r.c ? {'#ffe080':'#a8540c', '#c0a0ff':'#7038b8', '#d8a0ff':'#7038b8', '#ffb060':'#b84a10', '#7f9':'#2c8a34', '#9f9':'#2c8a34', '#ccc':'#7c6350', '#80e0c0':'#1c7a68'}[r.c] || INK : INK;
     ink(r.s, 18, y + 8.8, c, 8); if (r.v) { rbox(156, y + 1, 58, 9.4, 3, '#fffaf0', '#c8ab80'); ink(r.v, 185, y + 8.8, '#a0402c', 8, 'center'); }
-    hot('row' + i, 13, y, 214, 12, () => { pickRow(i)(); if (set) press('A'); });
+    hot('row' + i, 13, y, 214, 12, () => { const again = i === st.cur; pickRow(i)(); if (set || again && r.act) press('A'); });
   });
   if (top > 0) mbtn('▲', 214, 30, 13, () => wheelMenu(-1), GOLDB, 12); if (top < L.length - LISTN) mbtn('▼', 199, 30, 13, () => wheelMenu(1), GOLDB, 12);
   head(R, set ? '도움말' : '자세히'); paper(R.x + 7, R.y + 23, R.w - 14, R.h - 30); const r = L[st.cur] || {s:''}, x = R.x + 13, w = R.w - 26; let y = inkWrap(r.s.trim(), x, R.y + 37, w, '#a0402c', 9, 3) + 3;
-  y = inkWrap(set ? st.bind ? '새 키나 마우스 버튼을 누르세요. Esc는 취소.' : r.v ? '줄을 누르고 새 키를 누르세요.' : r.d || '' : r.d || '', x, y, w, INK, 8, 6) + 5;
+  y = inkWrap(set ? st.bind ? '새 키나 마우스 버튼을 누르세요. Esc는 취소.' : r.d || (r.v ? '줄을 누르고 새 키를 누르세요.' : '') : r.d || '', x, y, w, INK, 8, 6) + 5;
   const q = !set && r.q, got = q && qGot(q, r.S || P); if (q && (r.S || P.qa)) { rbox(x, y - 4, w, 8, 4, '#5d4230'); const f = clamp(got / q.need, 0, 1); if (f > .05) rbox(x + 1, y - 3, (w - 2) * f, 6, 3, vgrad(y - 3, 6, '#ffd060', '#e88018')); ink(f >= 1 ? '보상 받으러 가기' : `${got} / ${q.need}`, x + w / 2, y + 14, f >= 1 ? '#2c8a34' : INK, 8, 'center'); }
+  if (!set && r.act) { const on = guide()?.[0] === q; mbtn(on ? '안내 중' : '길 안내 받기' + key('J'), R.x + 13, R.y + R.h - 24, R.w - 26, () => press('A'), on ? GREENB : GOLDB, 14); }
 }

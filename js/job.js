@@ -50,7 +50,7 @@ function from(q, f) {
 }
 const posed = (o, f) => o.pos ? from(o.pos, f) : f();
 function echo(sk, c) {  // 위상수학자: 적을 사이에 둔 반대편에서 60%로 한 번 더
-  if (!isJob(4, 1) || sk.buff || Math.random() > .3) return;
+  if (!isJob(4, 1) || sk.buff || sk.w || Math.random() > .3) return;
   later(.3, () => { const e = near2(0); if (!e) return; const q = [2 * e.x - P.x, 2 * e.y - P.y], {ax, ay} = st; pix('portal', q[0], q[1] + 4, {s:.6, t:1, lp:1}); float(q[0], q[1] - 26, '위상 이동!', '#c0a0ff', 9);
     st.ax = -ax; st.ay = -ay; from(q, () => sk.f({...c, x:q[0], y:q[1], a:c.a + Math.PI, d:m => c.d(m * .6)})); st.ax = ax; st.ay = ay; });
 }
@@ -218,7 +218,7 @@ function fillExam(m) {
   const t = P.jt, s = EXAM[t], b = st.jx || 0; m.name = `${t + 1}차 전직 시험`; P.bosses.job = 0; st.scd.fill(0); shadeArt(heroKey({...P, jt:1, jb:b}));
   const e = mkMon('shade_', 1, m.boss.x * TS + 8, m.boss.y * TS + 8); En.push(Object.assign(e, {hp:s.hp, mh:s.hp, atk:s.atk, xp:P.lv * 10, n:`${JOBS[P.cls][b].tn[t]}의 그림자`, pats:SHADE[P.cls][t], scol:CCOL[P.cls]}, t > 1 && {frenzy:1}));
 }
-const fixSk = p => { p.sk = Array.from({length:p.jt ? 28 : 12}, (_, i) => p.sk[i] || 0); return p; };
+const fixSk = p => { p.sk = Array.from({length:p.jt ? SKN : 12}, (_, i) => p.sk[i] || 0); return p; };
 function promote(b) {
   P.jb = b; P.jt++; fixSk(P); if (P.jt === 2) P.sl.push([0, 1, 2, 3, 4, 5].find(i => P.sk[i] && !P.sl.includes(i)) ?? 3);
 }
@@ -255,4 +255,4 @@ function drawJob() {
 }
 NPCS.village.push({n:'전직관', ...at(10, 13), s:'mage_m', talk:jobTalk, on:() => !!JOBS[P.cls]});
 // 전직한 만큼 단단해지는 보스: 새 스킬에 맞춰 탑 후반과 신대륙만
-const jobHard = m => m.job ? 1 : P.jt > 1 && (m.tier > 8 || m.tower && !m.nm && P.fl > 36) ? P.jt > 2 ? 2 : 1.6 : 1;
+const jobHard = m => m.job ? 1 : P.jt > 1 && (m.tier > 8 || m.tower && !m.nm && P.fl > 36) ? P.jt > 2 ? 2.5 : 1.9 : P.jt ? 1.1 : 1;

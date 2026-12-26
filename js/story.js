@@ -80,8 +80,8 @@ function talkNpc(who) {
   if (q && P.qa && q.t === 'talk' && q.who === who) return finishQ();
   if (q && P.qa && q.t === 'esc' && q.who === who && !P.qs) { P.qs = 1; save(); return say(who, `그럼 갈까요. ${q.d}`); }
   for (const s of SIDE) if (s.who === who && P.sd[s.id] && P.sd[s.id] !== -1 && qDone(s, P.sd[s.id])) { P.sd[s.id] = -1; s.rw(); sfx('lvl'); say(who, s.done); msg(`의뢰 [${s.n}] 완료! ${s.rs}`); return save(); }
-  const o = SIDE.find(s => s.who === who && sideOpen(s)); if (o) { P.sd[o.id] = {qn:0, qs:0}; tell(`${who}: ${o.ask}|: 의뢰 [${o.n}]을 맡았다. 보상: ${o.rs}`); return save(); }
-  const w = SIDE.find(s => s.who === who && P.sd[s.id] && P.sd[s.id] !== -1); if (w) return say(who, `${w.n}: ${qGot(w, P.sd[w.id])}/${w.need}. 천천히 부탁해요.`);
+  const o = SIDE.find(s => s.who === who && sideOpen(s)); if (o) { P.sd[o.id] = {qn:0, qs:0}; if (P.trk === 'main') P.trk = ''; tell(`${who}: ${o.ask}|: 의뢰 [${o.n}]을 맡았다. 갈 곳: ${placeS(o, P.sd[o.id])}\n보상: ${o.rs}`); return save(); }
+  const w = SIDE.find(s => s.who === who && P.sd[s.id] && P.sd[s.id] !== -1); if (w) return say(who, `${w.n}: ${qGot(w, P.sd[w.id])}/${w.need}. ${placeS(w, P.sd[w.id])} 쪽을 봐 주세요.`);
   if (!q) return say(who, n?.idle || '카이가 아르센 님의 옛 방을 뒤지고 있다 하오. 네 번째 하늘의 책이 나오면 가장 먼저 알려 드리리다. 그동안 탑과 악몽에서 힘을 길러 두시오.');
   say(who, n?.idle || `지금 할 일은 [${q.n}]. ${q.d}${q.need > 1 ? ` (${prog()}/${q.need})` : ''}`);
 }
@@ -121,16 +121,16 @@ function useSpot(q, S, i, p) {
 // 촛불 나르기: 들고 있는 동안 주인공을 따라다니는 불꽃. 맞으면 꺼지고, 이미 켠 등불은 그대로 남음
 const candle = () => mathFx({x:P.x, y:P.y, t:9, max:9, c:'#ffb040', u:f => { f.t = st.cy ? 9 : 0; f.x = P.x; f.y = P.y; }, dr:(f, now) => { const x = P.x + 9, y = P.y, h = 15 + Math.sin(now / 160); line2([[x, y, h - 9], [x, y, h - 2]], '#fff4d8', 4, 1); line2([[x, y, h], [x + Math.sin(now / 90), y, h + 9]], '#ff9030', 7, 1); line2([[x, y, h], [x, y, h + 5]], '#fff0a0', 4, 1); }});
 function snuff() { st.cy = null; FX.push({k:'poof', x:P.x + 9, y:P.y, t:.4, max:.4}); msg('촛불이 꺼졌다! 모닥불에서 다시 불을 옮기자'); }
-// 끝없는 서가: 문을 정해진 순서(m.loop)대로 지나야 동쪽 끝이 열림. 틀리면 같은 서가로 되돌아오고, 한 번 풀면(P.mz) 늘 열려 있음. 이 문을 여기서 처리했으면 true
+// 끝없는 서가: 별의 문을 정해진 순서(m.loop)대로 건드리면 동쪽 문이 열림. 그 자리에 그대로 서 있고, 틀리면 별이 꺼짐. 한 번 풀면(P.mz) 늘 열려 있음. 이 문을 여기서 처리했으면 true
 const DIRN = {N:'북', E:'동', S:'남', W:'서'}, dirOf = (m, l) => l.y === 0 ? 'N' : l.y === m.h - 1 ? 'S' : l.x ? 'E' : 'W';
 function loopGo(l) {
-  const m = MAPS[P.map], d = dirOf(m, l); if (P.mz || d === 'W') { st.mz = ''; return false; }
+  const m = MAPS[P.map], d = dirOf(m, l); if (d === 'W' || P.mz && d === 'E') return false;
+  P.x += {W:6, E:-6}[d] || 0; P.y += {N:6, S:-6}[d] || 0; if (st.mzL === d) return true; st.mzL = d; if (P.mz) return true;  // 문 앞으로 밀어냄. 한 번 닿을 때 한 번만
   let s = (st.mz || '') + d; while (!m.loop.startsWith(s)) s = s.slice(1);
-  st.mz = s; if (s === m.loop) { if (linkShut(l)) return false; P.mz = 1; sfx('lvl'); msg('서가의 끝이 열렸다!'); save(); return false; }
-  const w = m.links.find(k => k.x === 0), [x, y] = d === 'E' ? [1, w.y] : [l.tx, l.ty]; goMap(P.map, x, y);
-  st.banner = s ? {h:'책등의 별이 켜졌다', s:`${s.length} / ${m.loop.length}`, t:1.6, ok:1} : {h:'같은 서가로 돌아왔다', s:'별이 모두 꺼졌다', t:1.6}; sfx(s ? 'item' : 'sel'); return true;
+  if (s === m.loop) { if (linkShut(l)) return false; P.mz = 1; sfx('lvl'); st.banner = {h:'별이 모두 켜졌다', s:'동쪽 문이 열렸다', t:1.8, ok:1}; save(); return true; }
+  st.banner = s.length > (st.mz || '').length ? {h:'책등의 별이 켜졌다', s:`${s.length} / ${m.loop.length}`, t:1.4, ok:1} : {h:'순서가 틀렸다', s:s ? '별이 하나만 남았다' : '별이 모두 꺼졌다', t:1.4}; st.mz = s; sfx(s ? 'item' : 'sel'); return true;
 }
-const loopS = m => '문의 순서: ' + [...m.loop].map((c, i) => i < (st.mz || '').length ? '★' : DIRN[c]).join(' → ');
+const loopS = m => '별의 문 순서: ' + [...m.loop].map((c, i) => i < (st.mz || '').length ? '★' : DIRN[c]).join(' → ');
 function openChest() {
   const m = MAPS[P.map], [x, y] = [nooks(m)[0].x, nooks(m)[0].y], i = m.tier, late = i > 8, g = late ? 5000 * (i - 8) : 150 * (i + 1); P.ch[P.map] = 1; P.gold += g; dropGold({x, y, boss:1}, g); if (late) P.shard += 6;
   if (Math.random() < .5) addBag(dropItem(mapBand(m), 'mid'), {x, y}); sfx('item'); ringFx(x, y, 28, '#ffe070', .5); msg(`보물상자! ${g}골드${late ? ' · 파편 +6' : ''}`); save();
@@ -162,10 +162,10 @@ const zoneAt = (id, x, y) => {
   const m = MAPS[id], Z = m.zn ||= (() => { const z = new Uint8Array(m.w * m.h); let n = 0; for (let i = 0; i < z.length; i++) if (!z[i] && !wallAt(m, i % m.w, i / m.w | 0)) { z[i] = ++n; const q = [i]; for (const k of q) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = k % m.w + a, Y = (k / m.w | 0) + b, j = Y * m.w + X; if (X >= 0 && X < m.w && !z[j] && !wallAt(m, X, Y)) { z[j] = n; q.push(j); } } } return z; })();
   return Z[(y / TS | 0) * m.w + (x / TS | 0)] || 0;
 };
-function route(T, all) {  // 지금 자리에서 T([{m, x, y}]) 중 가장 가까운 곳까지: {m 도착 맵, l 다음에 지날 문}. all이면 이야기로 닫힌 문도 못 지남
+function route(T, all) {  // 지금 자리에서 T([{m, x, y}]) 중 가장 가까운 곳까지: {m 도착 맵, l 다음에 지날 문, p 지날 문 모두}. all이면 이야기로 닫힌 문도 못 지남
   const z0 = zoneAt(P.map, P.x, P.y) || 1, from = new Map([[P.map + '|' + z0, null]]), Q = [[P.map, z0]];
   for (const [id, z] of Q) {
-    if (T.some(t => t.m === id && (t.x == null || zoneAt(id, t.x, t.y) === z))) { let k = id + '|' + z, l = null; while (from.get(k)) [k, l] = from.get(k); return {m:id, l}; }
+    if (T.some(t => t.m === id && (t.x == null || zoneAt(id, t.x, t.y) === z))) { let k = id + '|' + z, l = null; const p = []; while (from.get(k)) { [k, l] = from.get(k); p.unshift(l); } return {m:id, l, p}; }
     for (const l of MAPS[id].links) { const s = linkShut(l), w = zoneAt(l.to, l.tx * TS, l.ty * TS), k = l.to + '|' + w; if (from.has(k) || MAPS[l.to].tower || s === 1 || all && s || zoneAt(id, l.x * TS, l.y * TS) !== z) continue; from.set(k, [id + '|' + z, l]); Q.push([l.to, w]); }
   }
   return null;
@@ -173,36 +173,51 @@ function route(T, all) {  // 지금 자리에서 T([{m, x, y}]) 중 가장 가�
 const hubOf = id => { const t = id.split('_')[0]; return t === 'castle' ? 'lab' : t === 'void' ? 'star' : t; };
 let goalC = null;
 function goal() {  // 다음에 갈 곳: {x, y, s}. 이 맵에서 바로 할 일이면 s만
-  const now = performance.now(), key = P.map + P.q + P.qa + P.qs + P.qn + !!st.cy + (st.mz || ''); if (goalC && goalC.key === key && now - goalC.at < 400) return goalC.v;
-  goalC = {key, at:now, v:goalOf()}; return goalC.v;
+  const now = performance.now(), key = P.map + P.q + P.qa + P.qs + P.qn + !!st.cy + (st.mz || '') + P.trk + P.pri + JSON.stringify(P.sd); if (goalC && goalC.key === key && now - goalC.at < 400) return goalC.v;
+  const G = guide(), side = G && G[1] !== P, v = G && goalOf(...G); goalC = {key, at:now, v:v ? {...v, q:G[0], S:G[1], side} : side && QUESTS[P.q] ? goalOf(QUESTS[P.q], P) : null}; return goalC.v;
 }
-function goalOf() {
-  const q = QUESTS[P.q], m = MAPS[P.map]; if (!q || m.tower) return null; let T;
-  if (!P.qa) { if (P.q) return null; T = [npcOf('촌장')]; }
+// 어느 일을 안내할지: 퀘스트 창이나 지도에서 고른 것(P.trk) > 설정의 우선순위(P.pri 0 = 이야기 먼저, 나머지 = 이 테마에서 맡은 의뢰 먼저) > 이야기
+const sideNow = () => sideOn().filter(q => q.t !== 'tower');
+function guide() {
+  const L = sideNow(), q = L.find(q => q.id === P.trk) || P.trk !== 'main' && P.pri !== 0 && L.find(q => q.th === MAPS[P.map].th);
+  return q ? [q, P.sd[q.id]] : QUESTS[P.q] ? [QUESTS[P.q], P] : null;
+}
+const setTrk = id => { P.trk = id; const G = guide(); msg(G ? `길 안내: ${G[0].n}` : '안내할 일이 없다'); save(); };
+function targets(q, S) {  // 그 일을 하러 갈 곳들 [{m, x, y}]. 다 한 의뢰는 맡긴 사람
+  let T;
+  if (S !== P && qDone(q, S)) T = [npcOf(q.who)];
+  else if (S === P && !P.qa) T = P.q ? [] : [npcOf('촌장')];
   else if (q.t === 'talk') T = [npcOf(q.who)];
-  else if (q.t === 'boss') { const id = Object.keys(MAPS).find(k => !MAPS[k].tower && MAPS[k].boss?.k === q.mon); T = [{m:id}]; }
-  else if (/kill|drop/.test(q.t)) T = Object.keys(MAPS).filter(k => MAPS[k].th === q.th && MAPS[k].mobs?.a.includes(q.mon)).map(m => ({m}));
-  else if (q.t === 'esc') T = [P.qs ? escAt(q) : npcOf(q.who)];
-  else T = q.at.map((_, i) => ({...spotOf(q, i), i})).filter(p => q.t === 'carry' ? st.cy ? p.i && !(P.qs >> p.i & 1) : !p.i : !(P.qs >> p.i & 1));
-  T = T.filter(Boolean); if (!T.length) return null;
+  else if (q.t === 'boss') T = [{m:Object.keys(MAPS).find(k => !MAPS[k].tower && MAPS[k].boss?.k === q.mon)}];
+  else if (/kill|drop/.test(q.t)) { const A = Object.keys(MAPS).filter(k => MAPS[k].th === q.th && MAPS[k].mobs?.a.includes(q.mon)), B = A.filter(k => !/_s$/.test(k)); T = (B.length ? B : A).map(m => ({m})); }
+  else if (q.t === 'esc') T = [S.qs ? escAt(q) : npcOf(q.who)];
+  else T = !q.at ? [] : q.at.map((_, i) => ({...spotOf(q, i), i})).filter(p => q.t === 'carry' ? st.cy ? p.i && !(S.qs >> p.i & 1) : !p.i : !(S.qs >> p.i & 1));
+  return T.filter(Boolean);
+}
+function placeS(q, S) {  // 어디로 가야 하는지 맵 이름으로
+  const T = targets(q, S), N = [...new Set(T.map(t => MAPS[t.m].name))], h = T[0] && hubOf(T[0].m); if (!N.length) return q.t === 'tower' ? '심연의 탑' : '';
+  return (S !== P && qDone(q, S) ? `${q.who}에게 보고 · ` : h !== hubOf(P.map) && MAPS[h] && !N[0].startsWith(MAPS[h].name.replace(/ 입구$/, '')) ? MAPS[h].name.replace(/ 입구$/, '') + ' · ' : '') + N.slice(0, 3).join(', ');
+}
+function goalOf(q, S) {
+  const m = MAPS[P.map], T = m.tower ? [] : targets(q, S); if (!T.length) return null;
   const R = route(T), here = R && !R.l ? T.filter(t => t.m === P.map && (t.x == null || zoneAt(t.m, t.x, t.y) === zoneAt(P.map, P.x, P.y))) : []; if (here.length) { if (/seq|find/.test(q.t) || here[0].x == null) return {s:q.t === 'seq' ? '이 맵에서 순서대로 살펴보자' : q.t === 'find' ? '이 맵에서 하나를 골라 살펴보자' : '이 근처에 있다'}; const p = here.sort((a, b) => hyp(a.x - P.x, a.y - P.y) - hyp(b.x - P.x, b.y - P.y))[0]; return {x:p.x, y:p.y, s:'이 맵 안'}; }
   const h = hubOf(R ? R.m : T[0].m), w = npcs().find(n => n.n === '이동술사');
   if (hubOf(P.map) !== h && P.hubs.includes(h) && MAPS[h].name) { if (w) return {x:w.x, y:w.y, s:`이동술사에게 부탁해 ${MAPS[h].name}(으)로`}; if (!R) return {s:`거점의 이동술사를 통해 ${MAPS[h].name}(으)로`}; }
-  if (!R || !R.l) return null; const l = R.l; if (m.loop && !P.mz && l.x) return {s:loopS(m)}; return {x:l.x * TS + 8, y:l.y * TS + 8, s:`${MAPS[l.to].name} 쪽으로`};
+  if (!R || !R.l) return null; const l = R.l; if (m.loop && !P.mz && l.x) { const d = m.loop[(st.mz || '').length], k = m.links.find(k => dirOf(m, k) === d); return {x:k.x * TS + 8, y:k.y * TS + 8, s:loopS(m)}; } return {x:l.x * TS + 8, y:l.y * TS + 8, s:`${{N:'↑ 북쪽', E:'→ 동쪽', S:'↓ 남쪽', W:'← 서쪽'}[dirOf(m, l)]} 문 · ${MAPS[l.to].name}`};
 }
 function drawGoal(now) {  // 발밑에서 다음 목적지를 가리키는 화살표
   const G = mode === 'play' && !bossOn() && !st.wv && goal(); if (!G || G.x == null) return; const dx = G.x - P.x, dy = G.y - P.y, d = hyp(dx, dy); if (d < 34) return;
   const c = dx / d, s = dy / d, r = 25 + Math.sin(now / 220) * 2.5, p = (a, b) => S2(P.x + c * a - s * b, P.y + 3 + s * a + c * b, 1), L = [p(r + 11, 0), p(r, 7), p(r + 3, 0), p(r, -7)];
-  g.save(); g.globalAlpha = .9; g.beginPath(); L.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 2.5; g.strokeStyle = '#3a2408'; g.stroke(); g.fillStyle = '#ffd83a'; g.fill(); g.restore();
+  g.save(); g.globalAlpha = .9; g.beginPath(); L.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 2.5; g.strokeStyle = '#3a2408'; g.stroke(); g.fillStyle = G.side ? '#6ff0c8' : '#ffd83a'; g.fill(); g.restore();
 }
 const npcMark = n => {  // 머리 위 표시
   const q = QUESTS[P.q]; if (q && (!P.qa && !P.q && n.n === '촌장' || P.qa && (q.t === 'talk' || q.t === 'esc' && !P.qs) && q.who === n.n)) return ['!', '#ffe040', 14];
   const S = SIDE.filter(s => s.who === n.n); if (S.some(s => P.sd[s.id] && P.sd[s.id] !== -1 && qDone(s, P.sd[s.id]))) return ['보상!', '#9f9', 9]; return S.some(sideOpen) ? ['의뢰', '#8fd8ff', 9] : null;
 };
 const storyRows = () => {  // 퀘스트 탭
-  const q = QUESTS[P.q], S = sideOn(), all = SIDE.filter(s => P.sd[s.id] === -1).length, c = CHESTS.filter(k => P.ch[k]).length;
-  return [q ? {s:`${q.n}  ${P.qa ? `${prog()}/${q.need}` : ''}`, d:P.qa ? q.d : '촌장에게 말을 걸어 보자', q} : {s:'이야기는 계속된다...', d:'카이가 아르센이 빌려 간 네 번째 하늘의 책을 찾는 중이다. 그동안 심연의 탑과 악몽에서 힘을 기르자.'}, ...q && P.qa && q.rs ? [{s:`보상: ${q.rs}`, c:'#ffe080', d:q.rs}] : [],
-    ...S.map(s => ({s:`의뢰 ${s.n}  ${qGot(s, P.sd[s.id])}/${s.need}`, c:'#80e0c0', d:`${s.who}: ${s.ask}\n보상: ${s.rs}`, q:s, S:P.sd[s.id]})), {s:`끝낸 의뢰 ${all}/${SIDE.length} · 보물상자 ${c}/${CHESTS.length}`, c:'#ccc', d:'의뢰는 테마 입구의 사람들이 맡긴다. 보물상자는 사냥터마다 하나씩, 길에서 가장 먼 구석에 있다.'}];
+  const q = QUESTS[P.q], S = sideOn(), on = guide()?.[0], mk = x => x === on ? '▸ ' : '', all = SIDE.filter(s => P.sd[s.id] === -1).length, c = CHESTS.filter(k => P.ch[k]).length;
+  return [q ? {s:`${mk(q)}${q.n}  ${P.qa ? `${prog()}/${q.need}` : ''}`, d:P.qa ? q.d : '촌장에게 말을 걸어 보자', q, act:() => setTrk('main')} : {s:'이야기는 계속된다...', d:'카이가 아르센이 빌려 간 네 번째 하늘의 책을 찾는 중이다. 그동안 심연의 탑과 악몽에서 힘을 기르자.'}, ...q && P.qa && q.rs ? [{s:`보상: ${q.rs}`, c:'#ffe080', d:q.rs}] : [],
+    ...S.map(s => ({s:`${mk(s)}의뢰 ${s.n}  ${qGot(s, P.sd[s.id])}/${s.need}`, c:'#80e0c0', d:`갈 곳: ${placeS(s, P.sd[s.id])}\n${s.who}: ${s.ask}\n보상: ${s.rs}`, q:s, S:P.sd[s.id], act:s.t === 'tower' ? null : () => setTrk(s.id)})), {s:`끝낸 의뢰 ${all}/${SIDE.length} · 보물상자 ${c}/${CHESTS.length}`, c:'#ccc', d:'의뢰는 테마 입구의 사람들이 맡긴다. 보물상자는 사냥터마다 하나씩, 길에서 가장 먼 구석에 있다.'}];
 };
 function questFix(p) {  // 예전 저장: 테마마다 퀘스트가 3개뿐이던 시절의 번호를 새 단계로
   p.sd ||= {}; p.ch ||= {}; p.qs |= 0;

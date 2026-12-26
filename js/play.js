@@ -56,8 +56,8 @@ function leapBy(dx, dy, n) {  // 뛰어넘기: 벽과 물을 넘되 내려설 �
 }
 function tickSt(dt) {  // 재사용 대기·지속시간·예약된 동작
   const m = MAPS[P.map];
-  for (const k of ['cd','sw','inv','buff','guard','focus','swift','shT','hitT','ciT','dark','flash','aimT','fade','atk','dust','roll','rollCd','fly','after','edge','prCd','rwCd','awT','jCd','jB']) st[k] = Math.max(0, st[k] - dt);
-  st.scd = st.scd.map(v => Math.max(0, v - dt));
+  for (const k of ['cd','sw','inv','buff','guard','focus','swift','shT','hitT','ciT','dark','flash','aimT','fade','atk','dust','roll','rollCd','fly','after','edge','prCd','rwCd','awT','jCd','jB','kspT','ivT','thT','agT']) st[k] = Math.max(0, st[k] - dt);
+  const cq = trX('gap') && En.some(e => e.open > 0) ? 2 : 1; st.scd = st.scd.map(v => Math.max(0, v - dt * cq));
   if (st.hitT <= 0) st.hits = 0;
   if (st.shT <= 0) st.shield = 0;
   const held = p => halt > 0 && p.who === 'foe';  // 시간 정지: 예고된 적의 공격도 그대로 멈춤
@@ -65,6 +65,9 @@ function tickSt(dt) {  // 재사용 대기·지속시간·예약된 동작
   const due = st.pend.filter(p => p.t <= 0 && !held(p)); st.pend = st.pend.filter(p => !due.includes(p));
   for (const p of due) { owned(p.who, () => posed(p, p.f)); if (MAPS[P.map] !== m || mode !== 'play') return true; }  // 실행 중 쓰러져 맵이 바뀌면 중단
   owned('bot', () => tickBots(dt));
+}
+function passDoor(l) {  // 문을 지남: 걷던 방향으로 화면이 밀리고 어디로 왔는지 보여 줌
+  const d = dirOf(MAPS[P.map], l); goMap(l.to, l.tx, l.ty); st.arr = {d, tm:l.tm, n:MAPS[l.to].name, t:1.8};
 }
 function update(dt) {
   const S = stat(), m = MAPS[P.map];
@@ -83,16 +86,16 @@ function update(dt) {
     if (go(P.x + dx * sp, P.y)) P.x += dx * sp;
     if (go(P.x, P.y + dy * sp)) P.y += dy * sp;
   }
-  const lk = linkAt(P.x, P.y); if (lk && (netLink(lk) || MAPS[P.map].loop && loopGo(lk))) return;
+  const lk = linkAt(P.x, P.y); if (!lk) st.mzL = ''; if (lk && (netLink(lk) || MAPS[P.map].loop && loopGo(lk))) return;
   if (lk && st.roll > 0 && En.some(e => e.boss && e.seen)) { P.x -= st.fx * 6; P.y -= st.fy * 6; }  // 보스전 중 구르다 방 밖으로 나가지 않게
   else if (lk) {
-    const shut = linkShut(lk); if (!shut) return lk.go ? enterFloor(P.fl + 1) : goMap(lk.to, lk.tx, lk.ty);
+    const shut = linkShut(lk); if (!shut) return lk.go ? enterFloor(P.fl + 1) : passDoor(lk);
     P.x -= st.fx * 6; P.y -= st.fy * 6; if (!st.toast) msg(shut > 1 ? `아직 이르다. 먼저 할 일: ${QUESTS[P.q].n}` : `${lk.go ? '이 층의 보스' : lk.gate === 'nm' ? '악몽' : lk.gate === 'job' ? '그림자' : MON[lk.gate].n}을(를) 쓰러뜨려야 지나갈 수 있다!`);  // 막힌 출구: 살짝 밀어냄
   }
   if (st.ult && (st.ult.t -= dt) <= 0) st.ult = null;
-  if (st.banner && (st.banner.t -= dt) <= 0) st.banner = null;
+  if (st.banner && (st.banner.t -= dt) <= 0) st.banner = null; if (st.arr && (st.arr.t -= dt) <= 0) st.arr = null;
   st.leeB = Math.min(.15, st.leeB + dt * .06);
-  P.hp = Math.min(S.mhp, P.hp + dt * ((m.safe ? 8 : .4) + S.mhp * eng('regen') / 100));
+  P.hp = Math.min(S.mhp, P.hp + dt * ((m.safe ? 8 : .4) + S.mhp * (eng('regen') + trV('regen') * (trX('regen') && P.hp < S.mhp * .35 ? 3 : 1)) / 100));
   P.mp = Math.min(S.mmp, P.mp + dt * (m.safe ? 8 + S.mmp * .1 : 1 + S.mmp * .008));
   if (keys.A && !nearNpc() && !nearSpot()) attack();  // 누르고 있으면 연속 공격 (키보드·마우스·폰 모두)
   if (merc) mercAI(dt);
@@ -217,6 +220,7 @@ function press(k) {
   if (mode === 'talk') { if (k === 'A' && st.talk.more) { st.talk.p += 3; st.talk.more = 0; sfx('sel'); } else if (k === 'A' || k === 'M') talkNext(k === 'M'); return; }
   if (mode === 'clear') { if (k === 'A') mode = 'play'; return; }
   if (mode === 'menu') return menuKey(k);
+  if (mode === 'map') return mapKey(k);
   if (mode === 'job') return jobKey(k);
   if (mode === 'net') return netKey(k);
   if (mode === 'warp') {
@@ -231,7 +235,8 @@ function press(k) {
   else if (k === 'E') roll();
   else if (k === 'M' && net && net.on && nBoss().length) msg('같이 싸우는 동안에는 메뉴를 열 수 없다');
   else if (k === 'M') { mode = 'menu'; st.cur = 0; st.eng = null; }
-  else if (k === 'N') st.mini = !st.mini;
+  else if (k === 'N' && net && net.on && nBoss().length) st.mini = !st.mini;
+  else if (k === 'N') openMap();
 }
 
 // ---------- 메뉴 ----------
@@ -246,7 +251,7 @@ function rows() {
     .concat(junk().length ? {s:`레어 이하 모두 팔기 (${junk().length}개)`, c:'#ffe080', d:'지금 낀 것보다 좋은 레어 이하는 남긴다', go:1, act:sellJunk} : [])
     .concat(P.bag.map((it, i) => ({s:`  ${nm(it)}`, c:icol(it), it, e:!canWear(it) ? `Lv${wearLv(it)}` : better(it) ? '▲ 더 좋음' : '', act:() => equip(i), q:() => sell(i)})));
   if (t === 2) return mySkills().map((k, i) => ({act:() => upSkill(i), n:x => setSlot(i, x)}));  // 그림은 tabSkill
-  if (t === 4) return [{s:'저장하고 타이틀로 (캐릭터 바꾸기)', c:'#ffe080', act:toTitle}, netRow()].concat(TOUCH ? [] : ACTS.map(([k, n]) => ({s:n, v:st.bind === k ? '키 입력…' : keyName(k), act:() => { st.bind = k; }})), TOUCH ? [] : [{s:'키 설정 처음으로', act:() => { resetBinds(); store('xion-keys', null); msg('처음 키로 되돌렸다'); }}]);
+  if (t === 4) return [{s:'저장하고 타이틀로 (캐릭터 바꾸기)', c:'#ffe080', act:toTitle}, netRow(), {s:'길 안내 우선순위', v:P.pri === 0 ? '이야기 먼저' : '의뢰 먼저', d:'화살표가 가리킬 일. 의뢰 먼저: 그 테마에서 맡은 의뢰부터 안내하고, 없으면 이야기를 안내한다. 하나만 고르려면 퀘스트 창이나 지도에서 누르자.', act:() => { P.pri = P.pri === 0 ? 1 : 0; P.trk = ''; msg(`길 안내: ${P.pri ? '의뢰' : '이야기'} 먼저`); save(); }}].concat(TOUCH ? [] : ACTS.map(([k, n]) => ({s:n, v:st.bind === k ? '키 입력…' : keyName(k), act:() => { st.bind = k; }})), TOUCH ? [] : [{s:'키 설정 처음으로', act:() => { resetBinds(); store('xion-keys', null); msg('처음 키로 되돌렸다'); }}]);
   const J = JOBS[P.cls] ? [{s:P.jt > 2 ? `전직 완료: ${jobN(P)}` : `${P.jt + 1}차 전직  Lv${JLV[P.jt]}${jobReady() ? ' · 시험 가능!' : ''}`, c:'#c0a0ff', d:P.jt ? JOBS[P.cls][P.jb].d : '르네 마을의 전직관에게 시험을 본다'}] : [];
   return [...J, ...storyRows(), ...P.bossDead ? [{s:`심연의 탑  최고 ${P.tw}층`, c:'#d8a0ff', d:'이야기와 별개의 도전. 이동술사에게 말을 걸면 오를 수 있다'}, {s:`심연의 파편  ${P.shard}개`, c:'#d8a0ff', d:'장비를 +11부터 강화하는 재료. 에픽 이상을 분해해도 나온다'}] : [], ...huntRows()];
 }

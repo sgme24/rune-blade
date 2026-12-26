@@ -10,7 +10,7 @@ let slot = (() => { try { return clamp(localStorage.getItem('xion-slot') | 0, 0,
 const save = () => { SAVES[slot] = P; store(SLOTK[slot], JSON.stringify(guest() ? {...P, map:P.home, x:0, y:0} : P)); store('xion-slot', slot); };
 const titleSt = () => SAVES.some(d => d) ? {tc:slot, hc:0} : {pick:1, tc:0, hc:0};  // pick: 새 캐릭터의 직업 고르기
 st = titleSt();
-const newSt = () => ({fx:0, fy:1, walk:0, cd:0, ci:0, ciT:0, sw:0, inv:0, scd:Array(28).fill(0), awT:0, down:0, leeB:.15, jCd:0, jB:0, buff:0, guard:0, focus:0, swift:0, shield:0, shT:0, hits:0, hitT:0, dark:0, flash:0, ult:null, cam:0, ax:0, ay:1, aimT:0, drag:null, fade:0, atk:0, roll:0, rollCd:0, fly:0, bots:[], rx:0, ry:0, after:0, edge:0, prCd:0, r0:[0, 0], rwCd:0, hist:[], histT:0, dust:0, punch:0, kick:[0, 0],
+const newSt = () => ({fx:0, fy:1, walk:0, cd:0, ci:0, ciT:0, sw:0, inv:0, scd:Array(SKN).fill(0), awT:0, kspT:0, ivT:0, thT:0, agT:0, down:0, leeB:.15, jCd:0, jB:0, buff:0, guard:0, focus:0, swift:0, shield:0, shT:0, hits:0, hitT:0, dark:0, flash:0, ult:null, cam:0, ax:0, ay:1, aimT:0, drag:null, fade:0, atk:0, roll:0, rollCd:0, fly:0, bots:[], rx:0, ry:0, after:0, edge:0, prCd:0, r0:[0, 0], rwCd:0, hist:[], histT:0, dust:0, punch:0, kick:[0, 0],
   pend:[], tq:[], esc:null, wv:null, clr:0, toast:null, banner:null, talk:null, mini:0, tab:0, cur:0, spawn:0});
 
 const tileAt = (x, y) => (MAPS[P.map].m[y / TS | 0] || '')[x / TS | 0];
@@ -30,12 +30,12 @@ function stat() {
   let atk = Math.round(2 + (mag ? P.spi * 2 + P.str * .8 : P.str * 2) + (tank ? P.def * .6 : 0) + sum('atk'));
   if (st.buff > 0) atk = Math.round(atk * (P.cls === 4 ? Math.exp(.06 * Math.min(10, st.expo - st.buff)) : 1.3));  // 오일러는 e^0.06t로 점점 세짐
   atk = Math.round(atk * (1 + (pas('atk') + eng('atk')) / 100));
-  const def = Math.round((P.def + sum('def')) * (1 + pas('def') / 100));
+  const def = Math.round((P.def + sum('def')) * (1 + pas('def') / 100)); atk += Math.round(def * trV('guts') / 100);
   let mhp = 30 + P.lv * 6 + P.def * 3 + sum('hp');
   if (P.lv >= 5) mhp = Math.round(mhp * 1.2);  // 예전 공통 지속 스킬 몫을 기본 성장으로
-  mhp = Math.round(mhp * (1 + (pas('hp') + eng('hp')) / 100) * (P.cls === 6 ? .85 : 1));  // 천재공학자는 몸이 약한 대신 로봇이 막아 줌
-  const crit = .12 + (mag ? P.str * .004 : 0) + (pas('crit') + eng('crit')) / 100 + (st.focus > 0 ? .4 : 0), over = Math.max(0, crit - 1);  // 100%를 넘은 치명타 확률은 1%당 치명타 피해 1%로
-  return {atk, pow:atk + P.spi * (mag ? .25 : 1), cdr:mag ? 1 : 1 / (1 + P.spi * .008), critD:1.8 + (mag ? P.str * .005 : 0) + (pas('critD') + eng('critD')) / 100 + over, def, mhp, mmp:Math.round((40 + P.spi * 2 + P.lv * 3) * (1 + pas('mp') / 100)), spd:55 + pas('spd') + eng('spd') + sum('spd') + (P.cls === 1 ? 15 : 0) + (st.swift > 0 ? 15 : 0), crit:crit - over, over};
+  mhp = Math.round(mhp * (1 + (pas('hp') + eng('hp') + (trX('guts') ? 8 : 0)) / 100) * (P.cls === 6 ? .85 : 1));  // 천재공학자는 몸이 약한 대신 로봇이 막아 줌
+  const crit = .12 + (mag ? P.str * .004 : 0) + (pas('crit') + eng('crit')) / 100 + (st.focus > 0 ? .4 : 0) + (trX('crush') ? .06 : 0), over = Math.max(0, crit - 1);  // 100%를 넘은 치명타 확률은 1%당 치명타 피해 1%로
+  return {atk, pow:atk + P.spi * (mag ? .25 : 1), cdr:mag ? 1 : 1 / (1 + P.spi * .008), critD:1.8 + (mag ? P.str * .005 : 0) + (pas('critD') + eng('critD') + trV('crush')) / 100 + over, def, mhp, mmp:Math.round((40 + P.spi * 2 + P.lv * 3) * (1 + pas('mp') / 100)), spd:55 + pas('spd') + eng('spd') + sum('spd') + (P.cls === 1 ? 15 : 0) + (st.swift > 0 ? 15 : 0) + (st.kspT > 0 ? trV('kspd') : 0), crit:crit - over, over};
 }
 
 const statD = k => {

@@ -78,7 +78,7 @@ if (typeof matchMedia === 'function') (() => {
 
   // 스킬 버튼에 장착한 스킬 이름과 남은 대기시간 표시
   setInterval(() => {
-    box.classList.toggle('inmenu', mode === 'menu'); rb.classList.toggle('dim', mode === 'play' && st.rollCd > 0);
+    box.classList.toggle('inmenu', mode === 'menu' || mode === 'map'); rb.classList.toggle('dim', mode === 'play' && st.rollCd > 0);
     sk.forEach((b, i) => {
       b.style.display = i > 2 && !(P && P.sl && P.sl.length > i && mode !== 'title') ? 'none' : ''; const [cv, tx] = b.children, id = P && P.sl && mode !== 'title' ? P.sl[i] : -1, k = id >= 0 ? mySkills()[id] : null, cd = k && mode === 'play' ? st.scd[id] : 0, n = k ? icoOf(id) : -1, s = cd > 0 ? String(Math.ceil(cd)) : '';
       if (b.n !== n) { b.n = n; const c = cv.getContext('2d'); c.clearRect(0, 0, 96, 96); if (k) c.drawImage(skArt(n, skTier(n)), 0, 0); }

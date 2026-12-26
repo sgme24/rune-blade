@@ -1,15 +1,15 @@
 'use strict';
 // ---------- 데이터 ----------
 const CLS = [
-  {n:'전사',   main:'str', str:5, def:4, spi:1, mode:'melee',  col:'#c33', d:'근접 · 단단한 방어력'},
-  {n:'도적',   main:'str', str:4, def:2, spi:2, mode:'melee',  col:'#556', d:'근접 · 빠른 이동속도'},
+  {n:'전사',   main:'str', str:5, def:4, spi:1, mode:'melee',  col:'#c33', d:'근접 · 단단한 방어력, 처치하면 HP 회복'},
+  {n:'도적',   main:'str', str:4, def:2, spi:2, mode:'melee',  col:'#556', d:'근접 · 빠른 이동속도, 처치하면 HP 회복'},
   {n:'마법사', main:'spi', str:2, def:2, spi:6, mode:'ranged', col:'#63c', d:'원거리 · 강력한 스킬'},
   {n:'궁수',   main:'str', str:4, def:3, spi:3, mode:'ranged', col:'#3a5', d:'원거리 · 가장 긴 사거리'},
   {n:'오일러', main:'spi', str:2, def:2, spi:6, mode:'ranged', col:'#2ba', d:'원거리 · 공식대로 나가는 스킬'},
   {n:'아인슈타인', main:'spi', str:2, def:2, spi:6, mode:'ranged', col:'#e90', d:'원거리 · 시공간을 휘는 스킬'},
   {n:'천재공학자', main:'spi', str:2, def:1, spi:7, mode:'ranged', col:'#d72', d:'원거리 · 로봇을 거느림, 약한 몸'},
   {n:'화학자', main:'spi', str:2, def:2, spi:6, mode:'ranged', col:'#7b3', d:'원거리 · 시약을 섞어 반응 폭발'},
-  {n:'흑점', main:'str', str:5, def:3, spi:2, mode:'melee', col:'#e73', d:'근접 · 죽은 별이 대신 때림'},
+  {n:'흑점', main:'str', str:5, def:3, spi:2, mode:'melee', col:'#e73', d:'근접 · 죽은 별이 대신 때림, 처치하면 HP 회복'},
 ];
 const near1 = c => CLS[c].mode === 'melee';  // 붙어서 싸우는 직업
 const HAIR = ['남', '여'];  // 캐릭터 모습 (예전 세이브의 머리색 값은 '남'으로 취급)
