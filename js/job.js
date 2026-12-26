@@ -3,7 +3,7 @@
 // P.jt = 마친 전직 (0~3차), P.jb = 갈래 (0·1). 차수마다의 스킬 목록은 skills.js의 SKT.
 // 전직 스킬은 P.sk 12~27번: 12~14·21~23 2차, 15~17·24~27 3차, 18~20 1차. 21번부터와 다른 여섯 직업은 jobs2.js
 const JLV = [34, 70, 100], isJob = (c, b) => P.jt > 0 && P.cls === c && P.jb === b;
-const FIRST = {jt:1, lv:0, mp:14, cd:8, req:[]}, LEARN = {jt:2, lv:0, mp:18, cd:10, req:[]}, ULT = {jt:3, lv:0, mp:40, cd:45, req:[]}, PV = (n, pk, v, jt = 2) => ({n, pk, v, jt, lv:0, req:[], d:'패시브 (항상 적용)'});
+const FIRST = {jt:1, lv:0, mp:14, cd:8}, LEARN = {jt:2, lv:0, mp:18, cd:10}, ULT = {jt:3, lv:0, mp:40, cd:45}, PV = (n, pk, v, jt = 2) => ({n, pk, v, jt, lv:0, d:'패시브 (항상 적용)'});
 const JOBS = {
   4: [
     {tn:['해석학자', '급수의 대가', '제타의 현자'], d:'한 적을 계속 때릴수록 피해가 커짐 (최대 +30%)', sk:[
@@ -225,7 +225,7 @@ function promote(b) {
 function passExam() {
   const b = st.jx || 0; promote(b); const J = JOBS[P.cls][b]; P.bosses.job = 1; st.flash = .5; for (const r of [100, 70, 40]) ringFx(P.x, P.y, r, CCOL[P.cls], .9); pix('column', P.x, P.y + 3, {s:1, t:1.6, c:CCOL[P.cls], at:P}); burst(P.x, P.y, '#ffe070', 30, 110, -50); sfx('lvl');
   st.banner = {s:`${P.jt}차 전직! ${jobN(P)}`, t:2.4, ok:1}; rest();
-  later(2.6, () => { goHome('village'); say('전직관', `축하하오, ${jobN(P)}여! ` + [`새 힘을 얻었소: ${J.d}. 스킬트리 위에는 새 가지가 자랐소. 첫 스킬은 [${J.sk[6].n}]!`, `스킬 칸이 네 개로 늘었소. 새 스킬은 [${J.sk[0].n}]!`, `새 궁극기 [${J.sk[3].n}]! 더 가르칠 것이 없구려.`][P.jt - 1]); });
+  later(2.6, () => { goHome('village'); say('전직관', `축하하오, ${jobN(P)}여! ` + [`새 힘을 얻었소: ${J.d}. 스킬 창에 1차 스킬이 열렸소. 첫 스킬은 [${J.sk[6].n}]!`, `스킬 칸이 네 개로 늘었소. 새 스킬은 [${J.sk[0].n}]!`, `새 궁극기 [${J.sk[3].n}]! 더 가르칠 것이 없구려.`][P.jt - 1]); });
 }
 const swapCost = () => P.lv * 200;
 function swapJob() {  // 다른 갈래로: 전직 스킬에 쓴 포인트는 모두 돌려받음

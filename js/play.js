@@ -252,22 +252,14 @@ function rows() {
   if (t === 1) return SLOTS.map(s => ({slot:s, q:() => { st.eng = s; st.cur = 0; }, e:P.eng[s] ? '◆ ' + ENG[s][P.eng[s][0]][0] + ' ' + engS(ENG[s][P.eng[s][0]], P.eng[s][1]) : '', s:P.eq[s] ? nm(P.eq[s]) : `${SLOTN[s]}: -`, c:P.eq[s] && icol(P.eq[s]), it:P.eq[s], act:() => unequip(s), k:() => enhance(s)}))
     .concat(junk().length ? {s:`레어 이하 모두 팔기 (${junk().length}개)`, c:'#ffe080', d:'지금 낀 것보다 좋은 레어 이하는 남긴다', go:1, act:sellJunk} : [])
     .concat(P.bag.map((it, i) => ({s:`  ${nm(it)}`, c:icol(it), it, e:!canWear(it) ? `Lv${wearLv(it)}` : better(it) ? '▲ 더 좋음' : '', act:() => equip(i), q:() => sell(i)})));
-  if (t === 2) return mySkills().map((k, i) => ({act:() => upSkill(i), n:x => setSlot(i, x)}));  // 그림은 drawTree
+  if (t === 2) return mySkills().map((k, i) => ({act:() => upSkill(i), n:x => setSlot(i, x)}));  // 그림은 tabSkill
   if (t === 4) return [{s:'저장하고 타이틀로 (캐릭터 바꾸기)', c:'#ffe080', act:toTitle}, netRow()].concat(TOUCH ? [] : ACTS.map(([k, n]) => ({s:n, v:st.bind === k ? '키 입력…' : keyName(k), act:() => { st.bind = k; }})), TOUCH ? [] : [{s:'키 설정 처음으로', act:() => { resetBinds(); store('xion-keys', null); msg('처음 키로 되돌렸다'); }}]);
   const J = JOBS[P.cls] ? [{s:P.jt > 2 ? `전직 완료: ${jobN(P)}` : `${P.jt + 1}차 전직  Lv${JLV[P.jt]}${jobReady() ? ' · 시험 가능!' : ''}`, c:'#c0a0ff', d:P.jt ? JOBS[P.cls][P.jb].d : '르네 마을의 전직관에게 시험을 본다'}] : [];
   const q = QUESTS[P.q]; if (!q) return [...J, {s:'모든 퀘스트 완료!'}, {s:`심연의 탑  최고 ${P.tw}층`, c:'#d8a0ff', d:'이동술사에게 말을 걸면 오를 수 있다'}, {s:`심연의 파편  ${P.shard}개`, c:'#d8a0ff', d:'장비를 +11부터 강화하는 재료. 에픽 이상을 분해해도 나온다'}, ...huntRows()];
   return [...J, P.qa ? {s:`${q.n}  ${prog()}/${q.need}`, d:q.d} : {s:`촌장·장로·안내인에게 말을 걸어보자`}, ...q.rs ? q.rs.split(', ').map((s, i) => ({s:`${i ? '      ' : '보상: '}${s}`, c:'#ffe080'})) : [], {s:prog() >= q.need && P.qa ? '완료! 촌장·장로·안내인에게 보고하자' : '', c:'#9f9'}, ...huntRows()];
 }
-// 스킬트리 칸의 가운데 위치 (216x236 나무 그림 안)와, 방향마다 커서가 옮겨 갈 가장 가까운 칸
-const TPOS = (() => {  // 차수마다 높이 104짜리 한 층. 아래 세 칸 [왼·가운데·오른쪽], 위 네 칸
-  const X = [[50, 60], [108, 64], [166, 60], [22, 34], [79, 31], [137, 31], [194, 34]], F = [[1, 0, 2, 7, 3, 6, 8], [4, 18, 5, 19, 9, 10, 20], [21, 12, 11, 13, 22, 23, 14], [24, 15, 27, 16, 25, 26, 17]], o = [];
-  F.forEach((l, t) => l.forEach((i, k) => { o[i] = [X[k][0], X[k][1] - t * 104]; })); return o;
-})();
-const treeUp = () => 312, tierY = t => (3 - t) * 104, tierGo = t => { const i = [0, 18, 12, 15][t]; st.toast = null; sfx('sel'); if (i < P.sk.length) st.cur = i; else if (t < 3) st.cur = [0, 4, 11][t]; else msg('전직하면 열린다'); };
-const treeNav = (k, i) => { const [X, Y] = {U:[0, -1], D:[0, 1], L:[-1, 0], R:[1, 0]}[k], [x, y] = TPOS[i]; return TPOS.slice(0, P.sk.length).reduce((b, [u, v], j) => {
-  const f = (u - x) * X + (v - y) * Y, s = Math.abs((u - x) * Y) + Math.abs((v - y) * X), c = f + s * 2; return j !== i && f > 4 && s < f * 1.6 && c < b[1] ? [j, c] : b; }, [-1, 1e9])[0]; };
-function wheelMenu(d) {  // 목록이나 나무를 굴림
-  if (st.tab === 2) { st.tyT = clamp((Math.round(st.tyT / 104) + d) * 104, 0, 312); return; }
+function wheelMenu(d) {  // 목록을 굴림
+  if (st.tab === 2) { const n = skNav(d > 0 ? 'D' : 'U', st.cur); if (n >= 0) st.cur = n; return; }
   if (st.tab < 3) return;
   st.top = clamp((st.top || 0) + d, 0, Math.max(0, rows().length - LISTN)); st.cur = clamp(st.cur, st.top, st.top + LISTN - 1);
 }
@@ -275,7 +267,7 @@ function menuKey(k) {
   if (st.cur !== 3 && st.cur !== 4 || k !== 'A') st.rsOk = 0;  // 초기화 확인은 바로 이어서 눌렀을 때만
   sfx('sel'); st.toast = st.bind = null;
   if (k === 'M') { mode = 'play'; save(); return; }
-  if (st.tab === 2 && 'UDLR'.includes(k)) { const n = treeNav(k, st.cur); if (n >= 0) { st.cur = n; return; } if (k === 'U' || k === 'D') return; }  // 트리 끝에서 좌우로 더 가면 탭 이동
+  if (st.tab === 2 && 'UDLR'.includes(k)) { const n = skNav(k, st.cur); if (n >= 0) { st.cur = n; return; } if (k === 'U' || k === 'D') return; }  // 좌우는 차수. 끝에서 더 가면 탭 이동
   if (st.tab === 1 && !st.eng && 'UDLR'.includes(k)) { const n = gearNav(k); if (n >= 0) { st.cur = n; return; } if (k === 'U' || k === 'D') return; }
   if (k === 'L' || k === 'R') { st.tab = (st.tab + (k === 'R' ? 1 : TABS.length - 1)) % TABS.length; st.cur = 0; st.eng = null; return; }
   const R = rows();

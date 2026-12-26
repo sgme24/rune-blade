@@ -31,25 +31,14 @@ if (typeof matchMedia === 'function') (() => {
   });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) atk.addEventListener(t, () => { st.drag = null; });
   const uiAt = e => { const r = g.canvas.getBoundingClientRect(); return [(e.clientX - r.left) * VW / r.width, (e.clientY - r.top) * VH / r.height]; };
-  g.canvas.addEventListener('pointerdown', e => {  // 버튼·줄 누르기 > 스킬 나무 > 공격
+  g.canvas.addEventListener('pointerdown', e => {  // 버튼·줄 누르기 > 공격
     if (e.button) return;
-    const [X, Y] = uiAt(e), h = hotAt(X, Y), x = (X - MT.x) / MT.k, y = (Y - MT.y) / MT.k;
+    const [X, Y] = uiAt(e), h = hotAt(X, Y);
     if (h) return h.f();
-    if (mode === 'menu') { st.bind = null; if (st.tab === 2 && x > 12 && x < 228 && y > TY && y < TY + TV) { tap = {x, y, y0:st.tyT, far:0}; g.canvas.setPointerCapture(e.pointerId); } return; }
+    if (mode === 'menu') { st.bind = null; return; }
     if (e.pointerType === 'mouse' && mode === 'play') { point(e); g.canvas.setPointerCapture(e.pointerId); down('A'); }
   });
   g.canvas.addEventListener('wheel', e => { e.preventDefault(); if (mode === 'menu') wheelMenu(Math.sign(e.deltaY)); else if (mode !== 'play' && mode !== 'talk') press(e.deltaY > 0 ? 'D' : 'U'); }, {passive:false});
-  let tap = null;  // 나무는 끌어서 오르내리고, 안 끌고 떼면 그 칸을 누른 것
-  g.canvas.addEventListener('pointermove', e => {
-    if (!tap) return; const r = g.canvas.getBoundingClientRect(), dy = ((e.clientY - r.top) * VH / r.height - MT.y) / MT.k - tap.y;
-    if (Math.abs(dy) > 5) tap.far = 1; if (tap.far) st.tyT = st.ty = clamp(tap.y0 - dy, 0, TH + 312 - TV);
-  });
-  g.canvas.addEventListener('pointercancel', () => { tap = null; });
-  g.canvas.addEventListener('pointerup', () => {
-    const t = tap; tap = null; if (!t || t.far || mode !== 'menu' || st.tab !== 2) return;
-    const i = TPOS.slice(0, P.sk.length).findIndex(([a, b]) => Math.abs(t.x - 12 - a) < 17 && Math.abs(t.y - TY + st.ty - treeUp() - b) < 19);
-    if (i >= 0) { if (i === st.cur) press('A'); else { st.cur = i; st.toast = null; sfx('sel'); } }
-  });
   // 조준경 커서: 검은 테두리를 두른 노란 십자 (32px 넘으면 화면 가장자리에서 기본 커서로 바뀜)
   const CROSS = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const q = c.getContext('2d'); for (const [col, o] of [['#000', 2], ['#ffe040', 0]]) { q.fillStyle = col; for (const [x, y, w, h] of [[15, 3, 3, 9], [15, 21, 3, 9], [3, 15, 9, 3], [21, 15, 9, 3], [15, 15, 3, 3]]) q.fillRect(x - o, y - o, w + o * 2, h + o * 2); } return `url(${c.toDataURL()}) 16 16, crosshair`; })();
   // PC 마우스: 포인터 쪽으로 조준, 왼쪽 버튼을 누르고 있으면 연속 공격

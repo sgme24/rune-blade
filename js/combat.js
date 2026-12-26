@@ -8,7 +8,7 @@ function gainXp(n) {
     P.xp -= need(); P.lv++; P.pts += 2; P.lv > SPLV ? P.pts++ : P.sp++;
     const S = stat(); P.hp = S.mhp; P.mp = S.mmp;
     float(P.x, P.y - 26, 'LEVEL UP!', '#0ff');
-    const ni = mySkills().findIndex(k => k.lv === P.lv), nk = mySkills()[ni]; if (nk && !skLock(ni)) msg(`스킬트리에 ${nk.n} 개방! (메뉴 → 스킬)`); if (JLV.includes(P.lv)) jobHint(); sfx('lvl'); FX.push({k:'ring', x:P.x, y:P.y, r:40, c:'#40ffff', t:.6, max:.6}, {k:'pillar', x:P.x, y:P.y, c:'#ffe070', t:.7, max:.7}); burst(P.x, P.y, '#ffe070', 16, 60, -40);
+    const ni = mySkills().findIndex(k => k.lv === P.lv), nk = mySkills()[ni]; if (nk && !skLock(ni)) msg(`새 스킬 ${nk.n}! (메뉴 → 스킬)`); if (JLV.includes(P.lv)) jobHint(); sfx('lvl'); FX.push({k:'ring', x:P.x, y:P.y, r:40, c:'#40ffff', t:.6, max:.6}, {k:'pillar', x:P.x, y:P.y, c:'#ffe070', t:.7, max:.7}); burst(P.x, P.y, '#ffe070', 16, 60, -40);
   }
 }
 const SWC = ['#dce6f2', '#96e058', '#b868ff', '#5a9cff', '#ffe050', '#8f98ff', '#ffac20', '#ff6838', '#50f0ff', '#ff60d0', '#ffe070', '#40f0d0', '#b890ff'];  // 칼 그림의 날 색 (낡은 검 + 세트 순서)

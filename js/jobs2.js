@@ -172,9 +172,9 @@ const awD = o => Object.entries(o).map(([k, v]) => `${PN[k]} ${v > 0 ? '+' : ''}
 Object.assign(J2, SUNJ);
 let JIC = 70;  // 아이콘 번호 (tools/atlas.py의 순서와 같음)
 const jact = (base, [n, m, d, en, ed, f, eq], ic) => ({...base, ic, n, m, d, evo:[en, ed], f:c => J2[f](c), ...(eq && {eq})});
-const jaw = ([n, aw, col, more = ''], ic) => ({jt:3, lv:0, mp:20, cd:60, req:[], ic, n, buff:15, aw, d:awD(aw) + more, evo:[`궁극 ${n}`, '효과가 1.5배로 커짐'], f:c => { st.awT = 15 * c.t; st.flash = .2; pix('column', P.x, P.y + 3, {s:.9, t:1.4, c:col, at:P}); pix('mana', P.x, P.y + 6, {s:.9, t:1, c:col}); for (const r of [70, 46, 24]) ringFx(P.x, P.y, r, col, .7);
+const jaw = ([n, aw, col, more = ''], ic) => ({jt:3, lv:0, mp:20, cd:60, ic, n, buff:15, aw, d:awD(aw) + more, evo:[`궁극 ${n}`, '효과가 1.5배로 커짐'], f:c => { st.awT = 15 * c.t; st.flash = .2; pix('column', P.x, P.y + 3, {s:.9, t:1.4, c:col, at:P}); pix('mana', P.x, P.y + 6, {s:.9, t:1, c:col}); for (const r of [70, 46, 24]) ringFx(P.x, P.y, r, col, .7);
   for (const f of FX) if (f.awk && !f.pos) f.t = 0; mathFx({awk:1, x:P.x, y:P.y, t:15 * c.t, c:col, u:f => { follow(f); if (!(st.awT > 0)) f.t = 0; }, dr:(f, now) => { const a = Math.min(1, f.t * 2) * .75; for (let i = 0; i < 3; i++) { const q = now / 420 + i * TAU / 3, h = (now / 26 + i * 14) % 40; line2(up(arc2(f.x, f.y, 15, q, q + 1.3, 8), h), col, 3, a * (1 - h / 42)); } }}); }});
-const jsb = (l, i, jt) => ({n:l[i].n + ' 강화', sb:i, v:4, jt, lv:0, req:[i], d:'패시브 (항상 적용)'});
+const jsb = (l, i, jt) => ({n:l[i].n + ' 강화', sb:i, v:4, jt, lv:0, d:'패시브 (항상 적용)'});
 const jps = (s, jt) => s.split(' ').map(x => { const [n, pk, v] = x.split(':'); return PV(n.replace(/_/g, ' '), pk, +v, jt); });
 function jrest(cls, b, a3, aw, ic, ic2) {  // 21~27번: 2차 두 번째 기술, 강화 넷, 각성
   const l = [...SKILLS[cls], ...b.sk], S = b.sk; S.push(jact(LEARN, a3, ic)); l.push(S[9]);

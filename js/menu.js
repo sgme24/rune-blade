@@ -2,7 +2,6 @@
 // ---------- 메뉴 창 ----------
 // 나무 틀 + 양피지. 왼쪽 큰 판(232×160)과 오른쪽 설명 판(124)을 화면에 꽉 차게 키움. 폰 세로는 설명 판이 아래로 내려감. 목록의 내용은 play.js의 rows()
 const WOOD = {tab:['#96604e', '#5e3930'], on:['#ffbe62', '#e2701a'], out:['#7b6150', '#4c3a2e'], line:'#2a1c16', edge:'#b0917680', in:'#33251d'}, INK = '#4b3226', PAPER = ['#fbf2de', '#ead8b6'];
-let MT = {x:0, y:0, k:1};  // 메뉴 창의 자리와 배율 (touch.js가 스킬 나무를 끌 때 씀)
 const LISTN = 11;  // 퀘스트·설정 목록에 한 번에 보이는 줄
 function ink(s, x, y, c = INK, sz = 8, al = 'left') { g.font = fontFor(sz); g.textAlign = al; g.fillStyle = c; g.fillText(s, x, y); }
 function board(x, y, w, h) { rbox(x + .5, y + .5, w - 1, h - 1, 6, vgrad(y, h, ...WOOD.out), WOOD.line, 1.4); rbox(x + 2, y + 2, w - 4, h - 4, 4.5, null, WOOD.edge, .8); }
@@ -53,13 +52,13 @@ function gearCell(x, y, s, it, on, now, hint) {
 // ---------- 창 ----------
 function drawMenu(S) {
   const now = performance.now(), up = TOUCH === 1, W = up ? 240 : 368, H = up ? 318 : 206, k = Math.min(VW / W, VH / H), X = (VW - W * k) / 2, Y = up ? 0 : (VH - H * k) / 2;
-  g.fillStyle = '#0c0806b8'; g.fillRect(0, 0, VW, VH); MT = {x:X, y:Y, k}; frame(X, Y, k);
+  g.fillStyle = '#0c0806b8'; g.fillRect(0, 0, VW, VH); frame(X, Y, k);
   const tw = (W - 26) / 5;
   TABS.forEach((t, i) => { const on = i === st.tab, x = 4 + i * tw; g.beginPath(); g.roundRect(x, on ? 3 : 5, tw - 2, on ? 20 : 17, [5, 5, 0, 0]); g.fillStyle = vgrad(3, 19, ...(on ? WOOD.on : WOOD.tab)); g.fill(); g.strokeStyle = WOOD.line; g.lineWidth = 1.2; g.stroke(); g.lineWidth = 1; tx(t, x + tw / 2 - 1, 17, on ? '#fff' : '#ecd0bc', 10, 'center'); hot(t, x, 2, tw - 1, 20, () => { st.tab = i; st.cur = st.top = 0; st.eng = null; st.toast = st.bind = null; sfx('sel'); }); });
   mbtn('X', W - 20, 5, 16, () => press('M'), REDB, 15);
   const R = {x:up ? 4 : 240, y:up ? 188 : 24, w:up ? 232 : 124, h:up ? 108 : 160}, by = up ? 299 : 187;
   board(4, 24, 232, 160); board(R.x, R.y, R.w, R.h);
-  [tabStat, tabGear, drawTree, tabList, tabList][st.tab](S, R, now);
+  [tabStat, tabGear, tabSkill, tabList, tabList][st.tab](S, R, now);
   rbox(4, by, W - 8, 15, 7.5, '#1c1410f0', '#8d6d50');
   let x = 12; const coin = (c1, c2, v, f) => { f(x, by + 7.5, c1, c2); tx(v, x + 8, by + 10.8, '#fff2c8', 8); x += 16 + g.measureText(v).width; };
   coin('#ffe070', '#c88010', P.gold.toLocaleString(), (x, y, a, b) => { circ(x, y, 4.6); g.fillStyle = b; g.fill(); circ(x, y, 3.4); g.fillStyle = a; g.fill(); });
@@ -126,6 +125,43 @@ function tabEng(R, L) {  // 각인 고르기
   L.slice(0, 3).forEach((r, i) => { const y = R.y + 27 + i * n, on = st.cur === i; rbox(x + 3, y, w - 6, n - 2, 3, on ? '#ffd890' : '#fff8', on ? '#e08a20' : '#c8ab80'); ink(up ? r.s : r.s.replace(/ \(Lv.*/, ''), x + 7, y + (up ? 10.5 : 10), r.s[0] === '◆' ? '#b02878' : INK, 8); if (!up) ink(r.d.split(' · ').at(-1), x + 17, y + 19, '#7c6350', 7); else ink(r.d.split(' · ').at(-1), x + w - 8, y + 10.5, '#7c6350', 8, 'right'); hot('row' + i, x, y, w, n, pickRow(i)); });
   const r = L[st.cur]; if (r && st.cur < 3) inkWrap(r.d.split(' · ')[0], x + 6, R.y + 27 + n * 3 + 9, w - 12, INK, 8, 2);
   const y = R.y + R.h - 19, h2 = (w - 3) / 2; mbtn(r.eng ? `새기기 (${r.eng}개)` : '최대', x, y, h2 + 10, () => st.cur < 3 && press('A'), r.eng && P.rune >= r.eng ? '#9a3a78' : DIMB, 14); const f = () => { st.cur = 3; press('A'); }; mbtn('뒤로', x + h2 + 13, y, h2 - 10, f, st.cur === 3 ? GOLDB : BROWNB, 14); hot('row3', x + h2 + 13, y, h2 - 10, 14, f);
+}
+// 스킬: 전직 차수마다 한 쪽. 액티브, 강화, 패시브 순서
+const tierL = t => { const K = mySkills(), o = i => isAct(i) ? 0 : K[i].sb != null ? 1 : 2; return K.map((_, i) => i).filter(i => SKT[i] === t).sort((a, b) => o(a) - o(b) || a - b); };
+const tierGo = t => { const l = tierL(t); st.toast = null; sfx('sel'); if (l.length) st.cur = l[0]; else msg('전직하면 열린다'); };
+const skNav = (k, i) => { const t = SKT[i], l = tierL(t), n = l.indexOf(i); if (k === 'U' || k === 'D') return l[n + (k === 'D' ? 1 : -1)] ?? -1; const m = tierL(t + (k === 'R' ? 1 : -1)); return m[Math.min(n, m.length - 1)] ?? -1; };
+const skKind = i => isUlt(i) ? '궁극기' : isAct(i) ? '액티브' : mySkills()[i].sb != null ? '강화' : '패시브';
+function skIcon(i, x, y, s) {  // 액티브는 네모, 지속은 둥근 그림
+  const k = mySkills()[i], act = isAct(i), sb = act || k.rb ? null : k.sb; g.save(); g.beginPath(); act ? g.roundRect(x, y, s, s, s / 5) : g.arc(x + s / 2, y + s / 2, s / 2, 0, 7); g.fillStyle = '#0a1222'; g.fill(); g.clip();
+  if (act || sb != null) { g.translate(x, y); g.scale(s / 24, s / 24); icon(icoOf(act ? i : sb), 0, 0); } else { const n = SKILLS.length * 6 + Object.keys(PASK).indexOf(k.pk); g.drawImage(ART, AT.icon[0] + n * 24 + 4, AT.icon[1] + 4, 16, 16, x, y, s, s); }
+  g.restore(); if (sb != null) tx('▲', x + s - 1, y + 6, '#ffe060', 7, 'center');
+}
+function tabSkill(S, R) {
+  const now = performance.now(), t = SKT[st.cur], L = tierL(t), can = i => P.sp > 0 && P.sk[i] < skMax(i) && !skLock(i);
+  TIERN.forEach((n, j) => mbtn(n, 10 + j * 36, 28, 34, () => tierGo(j), j === t ? GOLDB : j > P.jt ? DIMB : BROWNB, 14)); tx(`남은 SP ${P.sp}`, 230, 38.5, P.sp ? '#ffe066' : '#d8c4b0', 9, 'right');
+  paper(10, 45, 220, 135);
+  L.forEach((i, j) => {
+    const y = 46.5 + j * 18.9, lv = P.sk[i], M = skMax(i), no = skLock(i), s = P.sl.indexOf(i), ok = can(i);
+    if (i === st.cur) rbox(13, y, 214, 18, 3.5, '#ffd070', '#e08a20'); else if (j % 2) rbox(13, y, 214, 18, 3.5, '#0000000b');
+    hot('sk' + i, 13, y, 214, 18.9, pickRow(i));
+    g.globalAlpha = lv ? 1 : no ? .4 : .75; skIcon(i, 16, y + 1.5, 15); g.globalAlpha = 1;
+    if (s >= 0 && lv) { circ(31, y + 3.8, 4.2); g.fillStyle = '#d03838'; g.fill(); ink(s + 1, 31, y + 6.4, '#fff', 7, 'center'); }
+    ink((evolved(i) ? '★ ' : '') + skName(i), 38, y + 8.4, no && !lv ? '#8a7866' : evolved(i) ? '#b05a00' : INK, 8); ink(no && !lv ? no : skKind(i), 38, y + 16, no && !lv ? '#b0604c' : '#7c6350', 7);
+    const f = Math.min(1, lv / M); rbox(140, y + 11, 62, 4, 2, '#b89c78'); if (f) rbox(140, y + 11, Math.max(4, 62 * f), 4, 2, vgrad(y + 11, 4, ...(f < 1 ? ['#ffc040', '#e07010'] : ['#ffe870', '#d09000']))); ink(f < 1 ? `Lv ${lv}/${M}` : 'MAX', 202, y + 8.4, f < 1 ? INK : '#b05a00', 8, 'right');
+    if (lv < M) mbtn('+', 208, y + 1.5, 16, () => { st.cur = i; st.rsOk = 0; upSkill(i); }, ok ? GREENB : '#a8967e', 15);
+    if (st.skT && st.skT.i === i) { const p = (now - st.skT.t) / 600; if (p < 1) { glow(23.5, y + 9, 30 * p + 10, '#ffe080', 1 - p); rays(23.5, y + 9, 26 * p + 8, '#fff0b0', 1 - p, 12, p); } }
+  });
+  if (!P.jt && t) ink('나머지 스킬은 전직 갈래를 고르면 나온다', 120, 46.5 + L.length * 18.9 + 14, '#7c6350', 8, 'center');
+  const i = st.cur, k = mySkills()[i], no = skLock(i);
+  const up2 = R.w > 200, act = isAct(i), lv = P.sk[i], M = skMax(i), x = R.x + 7, w = R.w - 14, bh = act && lv && !up2 ? 32 : 17, ph = R.h - 26 - bh;
+  tx('스킬 정보', R.x + 9, R.y + 15, '#fff4e0', 9); paper(x, R.y + 21, w, ph);
+  skIcon(i, x + w - 31, R.y + 27, 24);
+  let y = inkWrap(`${evolved(i) ? '★ ' : ''}${skName(i)}`, x + 6, R.y + 33, w - 42, '#a0402c', 9, 2); ink(`${skKind(i)} · Lv${lv}/${M}`, x + 6, y, '#7c6350', 8); y = Math.max(y + 12, R.y + (up2 ? 56 : 62));
+  if (up2) { ink(k.d, x + 6, y, INK, 8); y += 11; } else y = inkWrap(k.d, x + 6, y, w - 12, INK, 8, 4) + 2;
+  y = inkWrap(no ? `필요: ${no}` : skDesc(i), x + 6, y, w - 12, no ? '#d02818' : '#2c5c98', 8, up2 ? 2 : 4) + 2;
+  if (act && y < R.y + ph + 20) inkWrap((evolved(i) ? '★ 진화: ' : 'Lv10이면 ') + evoOf(i)[1], x + 6, y, w - 12, evolved(i) ? '#b06010' : '#7c6350', 8, Math.max(1, 1 + (R.y + 17 + ph - y) / 10.5 | 0));
+  const by = R.y + R.h - bh - 2, h2 = up2 ? 36 : (w - 3) / 2; mbtn('찍기' + key('J'), x, by, h2, () => press('A'), can(i) ? GREENB : DIMB, 14); mbtn('최대', x + h2 + 3, by, h2, () => upMax(st.cur), can(i) ? GREENB : DIMB, 14);
+  if (act && lv) { const x0 = up2 ? x + 78 : x, q = (w - x0 + x) / P.sl.length; for (let n = 1; n <= P.sl.length; n++) mbtn(`칸 ${n}`, x0 + (n - 1) * q, up2 ? by : by + 15, q - 1.5, () => press(String(n)), P.sl[n - 1] === i ? REDB : BROWNB, 14); }
 }
 function tabList(S, R) {  // 퀘스트·설정
   const L = rows(), top = st.top = clamp(clamp(st.top || 0, st.cur - LISTN + 1, st.cur), 0, Math.max(0, L.length - LISTN)), set = st.tab === 4;

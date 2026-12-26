@@ -1,8 +1,7 @@
 'use strict';
 // ---------- 직업별 스킬 ----------
-// 스킬트리: 레벨과 선행 스킬(Lv3)을 채우고 스킬 포인트(레벨업마다 1)를 찍어 배우고 Lv10까지 강화. 첫 스킬만 처음부터 Lv1.
+// 전직 차수와 레벨만 되면 스킬 포인트(레벨업마다 1)로 아무거나 배우고 Lv10까지 강화. 강화 패시브만 그 스킬을 배운 뒤에. 첫 스킬만 처음부터 Lv1.
 const SKMAX = 10, SKLV = [1, 6, 12, 18, 34, 34, 3, 15, 9, 34, 34, 70], SKMP = [6, 8, 10, 12, 16, 30], SKCD = [4, 6, 18, 8, 12, 40];
-const SKREQ = [[], [], [], [1], [], [], [], [], [], [], [], []], REQLV = 3;
 // 스킬마다 어느 차수의 것인지 (0 기본, 1~3차). 차수마다 7개. 12번부터는 갈래마다 다른 전직 스킬 (job.js·jobs2.js)
 const SKT = [0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 2, 2, 2, 2, 3, 3, 3, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3], TIERN = ['기본', '1차', '2차', '3차'];
 // 스킬 포인트는 Lv110까지만 +1. 모두 찍으려면 220점이 들어서 끝까지 키워도 3분의 2쯤만 찍음 → 사람마다 다른 조합
@@ -151,7 +150,7 @@ function meteor(x, y, r, d) { FX.push({k:'meteor', x, y, r, t:.45, max:.45}); la
 const mySkills = () => P.jt ? JOBS[P.cls][P.jb].all : SKILLS[P.cls], icoOf = i => mySkills()[i].ic > 0 ? mySkills()[i].ic : P.cls * 6 + i, mpCost = (i, r = P.sk[i] || 1) => Math.round(mySkills()[i].mp * (1 + .2 * (r - 1)) * (1 + eng('mpc') / 100));  // 스킬 레벨만큼 세지고 MP도 더 듦 (Lv10이면 2.8배)
 function useSkill(slot) {
   const i = P.sl[slot], sk = mySkills()[i], S = stat();
-  if (!P.sk[i]) return msg(`${sk.n}: 메뉴 → 스킬트리에서 먼저 배우자`);
+  if (!P.sk[i]) return msg(`${sk.n}: 메뉴 → 스킬에서 먼저 배우자`);
   if (st.scd[i] > 0 || st.roll > 0 || st.down > 0) return;
   if (P.mp < mpCost(i)) { st.noMp = performance.now(); return msg('MP가 부족하다! 평타를 맞히면 회복된다'); }
   const col = P.cls === 8 ? myHot() : CCOL[P.cls]; FX.push({k:'circle', x:P.x, y:P.y, r:isUlt(i) ? 60 : 26, c:col, t:isUlt(i) ? 1.4 : .6, max:isUlt(i) ? 1.4 : .6}); burst(P.x, P.y, col, isUlt(i) ? 24 : 8, 60, -50);
@@ -164,7 +163,7 @@ function useSkill(slot) {
   else if (!evo && !isUlt(i) && i > 1) float(P.x, P.y - 24, sk.n, '#ffe066', 9);
   netAct('s', i); owned(i === WIDEI && 'wide', () => sk.f(c)); if (evo && i < 6) EVO[P.cls][i][2](c); echo(sk, c); if (!sk.buff && !sk.sh) jobCast(c);
 }
-const skLock = i => P.sk[i] ? '' : [SKT[i] > P.jt && `${SKT[i]}차 전직`, P.lv < mySkills()[i].lv && `캐릭터 Lv${SKLV[i]}`, ...(mySkills()[i].req || SKREQ[i]).map(r => P.sk[r] < REQLV && `${mySkills()[r].n} Lv${REQLV}`)].filter(x => x).join(', ');
+const skLock = i => P.sk[i] ? '' : [SKT[i] > P.jt && `${SKT[i]}차 전직`, P.lv < mySkills()[i].lv && `캐릭터 Lv${SKLV[i]}`, mySkills()[i].sb != null && !P.sk[mySkills()[i].sb] && `${mySkills()[mySkills()[i].sb].n} 배우기`].filter(x => x).join(', ');
 function upSkill(i) {
   const k = mySkills()[i];
   const no = skLock(i); if (no) return msg(`필요: ${no}`);
