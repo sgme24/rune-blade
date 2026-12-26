@@ -156,7 +156,7 @@ function useSkill(slot) {
   if (P.mp < mpCost(i)) { st.noMp = performance.now(); return msg('MP가 부족하다! 평타를 맞히면 회복된다'); }
   const col = P.cls === 8 ? myHot() : CCOL[P.cls]; FX.push({k:'circle', x:P.x, y:P.y, r:isUlt(i) ? 60 : 26, c:col, t:isUlt(i) ? 1.4 : .6, max:isUlt(i) ? 1.4 : .6}); burst(P.x, P.y, col, isUlt(i) ? 24 : 8, 60, -50);
   if (isUlt(i)) { st.dark = 2; st.flash = .3; st.ult = {n:skName(i), t:.9}; }  // 궁극기 연출
-  P.mp -= mpCost(i); st.skAt = performance.now(); st.scd[i] = sk.cd * (S.six === 5 ? .7 : 1) * S.cdr * (1 + (pas('cd') + eng('cd')) / 100); sfx('skill');
+  P.mp -= mpCost(i); st.skAt = performance.now(); st.scd[i] = sk.cd * S.cdr * (1 + (pas('cd') + eng('cd')) / 100); sfx('skill');
   const t = skMul(P.sk[i]), pow = S.pow * t * boostOf(i) * (1 + (pas('skd') + eng('skd')) / 100);
   const evo = evolved(i), c = {t, evo, x:P.x, y:P.y, a:aim(near1(P.cls) ? 70 : range()), d:m => Math.max(1, Math.round(pow * m * bal(i) * (.9 + Math.random() * .2)))};
   if (evo) { FX.push({k:'circle', x:P.x, y:P.y, r:isUlt(i) ? 84 : 42, c:'#ffe070', t:.8, max:.8}); ringFx(P.x, P.y, 48, '#fff0a0', .5); burst(P.x, P.y, '#ffe070', 14, 90, -60); float(P.x, P.y - (sk.eq ? 44 : 32), skName(i) + '!', '#ffe070', 12); }  // 진화한 기술은 금빛

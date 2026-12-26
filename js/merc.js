@@ -7,7 +7,7 @@ const mercOk = k => { const d = SAVES[k]; return k !== slot && !!d && d.v === 3 
 const mercN = k => `${jobN(SAVES[k])} Lv${SAVES[k].lv}`;
 function callMerc() {
   if (P.merc == null || !mercOk(P.merc)) return null;
-  const d = SAVES[P.merc]; return {P:{...fixSk({...d}), x:P.x, y:P.y, map:P.map, mp:1e9}, st:newSt(), n:mercN(P.merc), lean:0, wait:1, stuck:0};
+  const d = SAVES[P.merc]; return {P:{...fixSk(gearFix({...d})), x:P.x, y:P.y, map:P.map, mp:1e9}, st:newSt(), n:mercN(P.merc), lean:0, wait:1, stuck:0};
 }
 function asMerc(f, M = merc) {  // ally: 지금 차례인 용병·친구
   if (!M || ally) return f();

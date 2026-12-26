@@ -31,12 +31,13 @@ function talkQ(who) {  // 퀘스트는 어느 거점에서나 받고 보고할 �
 const npcs = () => (NPCS[P.map] || []).filter(n => !n.on || n.on());  // on: 조건이 맞을 때만 있는 사람
 const nearNpc = () => npcs().find(n => hyp(n.x - P.x, n.y - P.y) < 20);
 function equip(i) {
+  if (!canWear(P.bag[i])) return msg(`Lv${wearLv(P.bag[i])}부터 낄 수 있다`);
   const it = P.bag.splice(i, 1)[0], old = P.eq[it.slot];
   P.eq[it.slot] = it; if (old) P.bag.push(old);
 }
 function unequip(s) {
   if (!P.eq[s]) return;
-  if (P.bag.length >= 16) return msg('가방이 가득 찼다!');
+  if (P.bag.length >= BAGMAX) return msg('가방이 가득 찼다!');
   P.bag.push(P.eq[s]); P.eq[s] = null;
 }
 // ---------- 업데이트 ----------
@@ -99,7 +100,7 @@ function update(dt) {
   if (st.ult && (st.ult.t -= dt) <= 0) st.ult = null;
   if (st.banner && (st.banner.t -= dt) <= 0) st.banner = null;
   st.leeB = Math.min(.15, st.leeB + dt * .06);
-  P.hp = Math.min(S.mhp, P.hp + dt * ((m.safe ? 8 : S.six === 0 ? S.mhp * .012 : .4) + S.mhp * eng('regen') / 100));
+  P.hp = Math.min(S.mhp, P.hp + dt * ((m.safe ? 8 : .4) + S.mhp * eng('regen') / 100));
   P.mp = Math.min(S.mmp, P.mp + dt * (m.safe ? 8 + S.mmp * .1 : 1 + S.mmp * .008));
   if (keys.A && !nearNpc()) attack();  // 누르고 있으면 연속 공격 (키보드·마우스·폰 모두)
   if (merc) mercAI(dt);
@@ -184,9 +185,10 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
 function loadGame(i) {
   slot = i; P = SAVES[i]; st = newSt(); mode = 'play'; oneWeapon();
   if (P.v !== 3) {  // 예전 등급제 장비 → 레벨대에 맞는 테마 세트로 변환
-    const T = clamp((P.lv - 1) / 6 | 0, 0, 6), cv = it => it && mkItem(it.slot, Math.max(-1, T - 2 + (it.gr || 0)));
+    const T = clamp((P.lv - 1) / 6 | 0, 0, 6), cv = it => it && {slot:it.slot, t:Math.max(-1, T - 2 + (it.gr || 0))};
     for (const s of SLOTS) P.eq[s] = cv(P.eq[s]); P.bag = P.bag.map(cv); P.gold = 0;
   }
+  gearFix(P); if (P.gf) { delete P.gf; later(0, () => msg('장비가 바뀌었다! 강화는 이제 부위에 붙는다')); }
   if (!P.qr) { P.qr = 1; const n = Math.min(P.q, 24), s = (n / 3 | 0) * 2; if (n) { P.sp = (P.sp || 0) + n; P.pts += s; later(.1, () => msg(`퀘스트 보상이 늘었다! 지난 몫: 스킬P +${n}, 스탯P +${s}`)); } }
   if (P.rs == null) { P.rs = 0; if (P.lv > 1) later(0, () => msg('스탯 효과가 바뀌었다! 메뉴 → 스탯에서 1회 무료 초기화')); }
   P.eng ||= {}; if (P.rune == null && (P.rune = runeOwed())) later(0, () => msg(`각인이 생겼다! 지난 몫 각인석 ${P.rune}개 · 메뉴 → 장비`));
@@ -244,14 +246,15 @@ const TABS = ['스탯', '장비', '스킬', '퀘스트', '설정'];
 function rows() {
   const t = st.tab;
   if (t === 0) return [['str','공격력'], ['def','방어력'], ['spi','정신력']].map(([k, n]) => ({s:`${n}  ${P[k]}${CLS[P.cls].main === k ? ' ★' : ''}`, d:statD(k), plus:P.pts > 0, act:() => { if (P.pts > 0) { P[k]++; P.pts--; } }}))
-    .concat({s:`스탯 초기화 (${resetCost() ? resetCost() + '골드' : '1회 무료'})`, c:'#ffe080', d:'찍은 포인트를 모두 돌려받는다', go:1, act:resetStats}, {s:`스킬 초기화 (${P.lv * 20}골드)`, c:'#ffe080', d:'찍은 스킬 포인트를 모두 돌려받는다', go:1, act:resetSkills}, SETS.map((o, i) => ({s:`[세트] ${o.n} ${stat().cnt[i]}/6`, c:stat().cnt[i] >= 3 ? o.c : '#777', d:`3개: ${o.d3} · 6개: ${o.d6}`})));
+    .concat({s:`스탯 초기화 (${resetCost() ? resetCost() + '골드' : '1회 무료'})`, c:'#ffe080', d:'찍은 포인트를 모두 돌려받는다', go:1, act:resetStats}, {s:`스킬 초기화 (${P.lv * 20}골드)`, c:'#ffe080', d:'찍은 스킬 포인트를 모두 돌려받는다', go:1, act:resetSkills});
   if (t === 1 && st.eng) return engRows(st.eng);
-  if (t === 1) return SLOTS.map(s => ({slot:s, q:() => { st.eng = s; st.cur = 0; }, e:P.eng[s] ? '◆ ' + ENG[s][P.eng[s][0]][0] + ' ' + engS(ENG[s][P.eng[s][0]], P.eng[s][1]) : '', s:`${SLOTN[s]}: ${P.eq[s] ? nm(P.eq[s]) : '-'}`, c:P.eq[s] && icol(P.eq[s]), it:P.eq[s], act:() => unequip(s), k:() => P.eq[s] && enhance(P.eq[s])}))
-    .concat(P.bag.map((it, i) => ({s:`  ${nm(it)} (${SLOTN[it.slot]})`, c:icol(it), it, act:() => equip(i), k:() => enhance(it), q:() => sell(i)})));
+  if (t === 1) return SLOTS.map(s => ({slot:s, q:() => { st.eng = s; st.cur = 0; }, e:P.eng[s] ? '◆ ' + ENG[s][P.eng[s][0]][0] + ' ' + engS(ENG[s][P.eng[s][0]], P.eng[s][1]) : '', s:P.eq[s] ? nm(P.eq[s]) : `${SLOTN[s]}: -`, c:P.eq[s] && icol(P.eq[s]), it:P.eq[s], act:() => unequip(s), k:() => enhance(s)}))
+    .concat(junk().length ? {s:`레어 이하 모두 팔기 (${junk().length}개)`, c:'#ffe080', d:'지금 낀 것보다 좋은 레어 이하는 남긴다', go:1, act:sellJunk} : [])
+    .concat(P.bag.map((it, i) => ({s:`  ${nm(it)}`, c:icol(it), it, e:!canWear(it) ? `Lv${wearLv(it)}` : better(it) ? '▲ 더 좋음' : '', act:() => equip(i), q:() => sell(i)})));
   if (t === 2) return mySkills().map((k, i) => ({act:() => upSkill(i), n:x => setSlot(i, x)}));  // 그림은 drawTree
   if (t === 4) return [{s:'저장하고 타이틀로 (캐릭터 바꾸기)', c:'#ffe080', act:toTitle}, netRow()].concat(TOUCH ? [] : ACTS.map(([k, n]) => ({s:n, v:st.bind === k ? '키 입력…' : keyName(k), act:() => { st.bind = k; }})), TOUCH ? [] : [{s:'키 설정 처음으로', act:() => { resetBinds(); store('xion-keys', null); msg('처음 키로 되돌렸다'); }}]);
   const J = JOBS[P.cls] ? [{s:P.jt > 2 ? `전직 완료: ${jobN(P)}` : `${P.jt + 1}차 전직  Lv${JLV[P.jt]}${jobReady() ? ' · 시험 가능!' : ''}`, c:'#c0a0ff', d:P.jt ? JOBS[P.cls][P.jb].d : '르네 마을의 전직관에게 시험을 본다'}] : [];
-  const q = QUESTS[P.q]; if (!q) return [...J, {s:'모든 퀘스트 완료!'}, {s:`심연의 탑  최고 ${P.tw}층`, c:'#d8a0ff', d:'이동술사에게 말을 걸면 오를 수 있다'}, {s:`심연의 파편  ${P.shard}개`, c:'#d8a0ff', d:'장비를 +11부터 끝없이 강화하는 재료'}, ...huntRows()];
+  const q = QUESTS[P.q]; if (!q) return [...J, {s:'모든 퀘스트 완료!'}, {s:`심연의 탑  최고 ${P.tw}층`, c:'#d8a0ff', d:'이동술사에게 말을 걸면 오를 수 있다'}, {s:`심연의 파편  ${P.shard}개`, c:'#d8a0ff', d:'장비를 +11부터 강화하는 재료. 에픽 이상을 분해해도 나온다'}, ...huntRows()];
   return [...J, P.qa ? {s:`${q.n}  ${prog()}/${q.need}`, d:q.d} : {s:`촌장·장로·안내인에게 말을 걸어보자`}, ...q.rs ? q.rs.split(', ').map((s, i) => ({s:`${i ? '      ' : '보상: '}${s}`, c:'#ffe080'})) : [], {s:prog() >= q.need && P.qa ? '완료! 촌장·장로·안내인에게 보고하자' : '', c:'#9f9'}, ...huntRows()];
 }
 // 스킬트리 칸의 가운데 위치 (216x236 나무 그림 안)와, 방향마다 커서가 옮겨 갈 가장 가까운 칸

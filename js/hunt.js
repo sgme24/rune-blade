@@ -22,7 +22,7 @@ function huntBoss(m) {
 function startHunt(m) {
   const i = +m.hb.slice(1), b = MON[m.hb]; st.hb = {k:m.hb, n:0, t:huntT(i)};
   if (b.rule !== 'hunt') huntBoss(m);
-  later(gearLack() >= .5 ? 2.7 : .7, () => msg(`현상수배! ${b.n} · ${HRULE[b.rule]}`));
+  later(.7, () => msg(`현상수배! ${b.n} · ${HRULE[b.rule]}`));
 }
 const guarded = e => e.hb === 'guard' && En.some(o => o.grd && o.hp > 0);
 function huntKill() {  // 졸개를 충분히 잡으면 나머지는 달아나고 우두머리가 나옴
@@ -59,7 +59,7 @@ function fillNight(m) {
 function clearNight() {
   const k = MAPS[P.map].nm, l = P.nl, s = nmS(k, l), first = (P.nm?.[k] || 0) < l, q = first ? 1 : .5, sh = Math.round(s.shard * q), gd = s.gold * q;
   P.bosses.nm = 1; P.nm = {...P.nm, [k]:Math.max(P.nm?.[k] || 0, l)}; P.gold += gd; P.shard += sh; const rn = first || l === 3 ? 1 : 0; P.rune += rn; if (first && l === 3) P.pts++;
-  rest(); msg(`악몽 ${'★'.repeat(l)} 돌파! 파편 +${sh} · ${gd}골드${rn ? ' · 각인석 +1' : ''}${first && l === 3 ? ' · 스탯P+1' : ''}`);
+  const it = dropItem(nightBand(k, l), 'nm' + l); addBag(it); rest(); msg(`악몽 ${'★'.repeat(l)} 돌파! ${nm(it)} · 파편 +${sh}${rn ? ' · 각인석 +1' : ''}${first && l === 3 ? ' · 스탯P+1' : ''}`);
 }
 const nmStar = k => { const n = P.nm?.[k] || 0; return '★'.repeat(n) + '☆'.repeat(3 - n); };
 const nmList = () => NBOSS.filter(k => P.bosses[k]).map(k => ({s:`${nmStar(k)} ${MON[k].n}`, c:P.nm?.[k] > 2 ? '#ffe070' : '#ff9ac0', f:() => enterNight(k)}));

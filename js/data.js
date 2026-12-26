@@ -15,19 +15,11 @@ const near1 = c => CLS[c].mode === 'melee';  // 붙어서 싸우는 직업
 const HAIR = ['남', '여'];  // 캐릭터 모습 (예전 세이브의 머리색 값은 '남'으로 취급)
 const SLOTS = ['weapon', 'helm', 'armor', 'boots', 'neck', 'ring'];
 const SLOTN = {weapon:'무기', helm:'투구', armor:'갑옷', boots:'신발', neck:'목걸이', ring:'반지'};
-// 테마별 장비 한 세트씩 (t = 테마 번호, 시작 장비는 -1). s3/s6 = 3개/6개 효과, 6개 효과는 stat().six로 판정
+// 레벨 구간마다 장비 한 벌 (0, 10, ... 110레벨). 등급과 능력치는 gear.js
 const SETS = [
-  {n:'숲지기', c:'#7fd858', s3:{hp:20},  d3:'HP +20',    d6:'HP가 계속 회복'},
-  {n:'독거미', c:'#c088f0', s3:{atk:6},  d3:'공격력 +6',  d6:'타격 시 중독'},
-  {n:'서리',   c:'#90dcff', s3:{def:8},  d3:'방어력 +8',  d6:'타격 시 둔화'},
-  {n:'폭풍',   c:'#ffd84a', s3:{spd:10}, d3:'속도 +10',   d6:'치명타 +13%'},
-  {n:'망령',   c:'#d0c0ff', s3:{hp:60},  d3:'HP +60',     d6:'피해의 3% 흡혈'},
-  {n:'고대',   c:'#58e0c8', s3:{def:16}, d3:'방어력 +16', d6:'스킬 대기 -30%'},
-  {n:'화룡',   c:'#ff8050', s3:{atk:25}, d3:'공격력 +25', d6:'타격 시 화상'},
-  {n:'공명',   c:'#50f0ff', s3:{spd:12, atk:12}, d3:'속도 +12 · 공격 +12', d6:'25% 확률로 감전 추가 피해'},
-  {n:'심연',   c:'#ff60d0', s3:{atk:30, hp:120}, d3:'공격 +30 · HP +120', d6:'25% 확률로 촉수 추가 피해, MP 회복'},  // 심연의 탑에서만
+  {n:'숲지기', c:'#7fd858'}, {n:'독거미', c:'#c088f0'}, {n:'서리', c:'#90dcff'}, {n:'폭풍', c:'#ffd84a'}, {n:'망령', c:'#d0c0ff'}, {n:'고대', c:'#58e0c8'},
+  {n:'화룡', c:'#ff8050'}, {n:'공명', c:'#50f0ff'}, {n:'심연', c:'#ff60d0'}, {n:'천공', c:'#ffe070'}, {n:'해왕', c:'#40f0d0'}, {n:'성운', c:'#b890ff'},
 ];
-const icol = it => it.t < 0 ? '#cccccc' : SETS[it.t].c;
 // 연타하면 1→4타로 이어지는 기본 공격 (고정)
 const MOT = {
   melee: [
@@ -113,12 +105,12 @@ THEMES.forEach((t, i) => {  // 예상 공격력에 맞춘 보스 체력 (중간�
 Object.assign(MON.demon, {hp:230 * 340 * 2.8, atk:195});
 
 const QUESTS = THEMES.flatMap((t, i) => {
-  const x = 30 + i * 90, gift = k => ({
-    rs:`${SETS[i].n} 장비${k > 2 ? '+3' : ''}, ${120 * (i + 1) * k}골드, 스킬P+1${k > 2 ? ' 스탯P+2' : ''}`,
-    rw:() => { const it = mkItem(needSlot(i), i); if (k > 2) { it.up = 3; P.pts += 2; } P.sp++; addBag(it); P.gold += 120 * (i + 1) * k; gainXp(x * k); }});
+  const x = 30 + i * 90, band = (6 + i * 6) / 10 | 0, gift = (k, g) => ({
+    rs:`Lv${band * 10} ${g > 1 ? '에픽' : '레어'} 장비, ${120 * (i + 1) * k}골드, 스킬P+1${k > 2 ? ' 스탯P+2' : ''}`,
+    rw:() => { if (k > 2) P.pts += 2; P.sp++; addBag(mkItem(needSlot(), band, g)); P.gold += 120 * (i + 1) * k; gainXp(x * k); }});
   return [
-    {n:`${MON[t.mob[0]].n} 사냥`, mon:t.mob[0], need:6, d:`${t.name}의 ${MON[t.mob[0]].n} 6마리를 처치하라.`, ...gift(2)},
-    {n:MON[t.mid].n,  mon:t.mid,  need:1, d:`${t.name} 동쪽 끝 '${t.mn}'의 ${MON[t.mid].n} 토벌.`, ...gift(2)},
-    {n:MON[t.boss].n, mon:t.boss, need:1, d:`'${t.bn}'에 사는 ${t.name}의 지배자 ${MON[t.boss].n} 토벌.`, ...gift(3)},
+    {n:`${MON[t.mob[0]].n} 사냥`, mon:t.mob[0], need:6, d:`${t.name}의 ${MON[t.mob[0]].n} 6마리를 처치하라.`, ...gift(2, 1)},
+    {n:MON[t.mid].n,  mon:t.mid,  need:1, d:`${t.name} 동쪽 끝 '${t.mn}'의 ${MON[t.mid].n} 토벌.`, ...gift(2, 2)},
+    {n:MON[t.boss].n, mon:t.boss, need:1, d:`'${t.bn}'에 사는 ${t.name}의 지배자 ${MON[t.boss].n} 토벌.`, ...gift(3, 2)},
   ];
 }).concat({n:'마왕 토벌', mon:'demon', need:1, d:'여덟 땅 너머 마왕성의 마왕을 쓰러뜨려라.', rw:() => { mode = 'clear'; }});

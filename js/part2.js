@@ -1,11 +1,6 @@
 'use strict';
 // ---------- 2부: 새 대륙 아스테라 ----------
 // 심연의 탑 50층을 깨면 열림. 세 테마(천공섬 → 산호 심해 → 별의 묘지)와 마지막 보스. 맵 짜임새는 1부와 같음 (maps.js의 buildTheme·linkTheme)
-SETS.push(
-  {n:'천공', c:'#ffe070', s3:{atk:45, spd:12}, d3:'공격 +45 · 속도 +12', d6:'25% 확률로 빛기둥 추가 피해'},
-  {n:'해왕', c:'#40f0d0', s3:{hp:300, def:30}, d3:'HP +300 · 방어 +30', d6:'받는 피해 -25%, 피해의 2% 흡혈'},
-  {n:'성운', c:'#b890ff', s3:{atk:70, hp:200}, d3:'공격 +70 · HP +200', d6:'30% 확률로 별 폭발 추가 피해'},
-);
 const foe2 = (n, c, i, h, a, sp, o) => ({n, c, hp:Math.round((210 + i * 75) * h), atk:Math.round((165 + i * 55) * a), xp:20 + i * 10, sp, ...o});  // 레벨 배율(mkMon) 전의 값
 Object.assign(MON, {
   griff: foe2('구름 그리핀', '#d8c090', 0, 1, 1, 34), shrike:foe2('번개깃 까치', '#90a8d0', 0, .75, .9, 42, {fly:1}), angel:foe2('타락한 천공병', '#f0e8e0', 0, 1.5, 1.2, 26, {fly:1}),
@@ -25,7 +20,7 @@ const THEMES2 = [
   {id:'sea',  name:'산호 심해',  mob:['jelly', 'shark', 'mer'],    sub:['산호 회랑', '해류 갈림길', '근위병 초소'],     mn:'갑주룡의 해구',   bn:'크라켄의 심연',  boss:'kraken', intro:'떨어진 별들이 가라앉은 바다입니다. 신기하게도 숨은 쉴 수 있습니다. 크라켄이 별을 품고 놓아주지 않습니다.'},
   {id:'star', name:'별의 묘지',  mob:['nebula', 'wstar', 'shade'], sub:['꺼진 별길', '성좌 갈림길', '망령의 관측소'],   mn:'별무리 투기장',   bn:'성운룡의 알집',  boss:'nebdr', intro:'삼켜진 별들이 버려지는 곳입니다. 이 끝에 별을 삼킨 자가 있습니다. 부디 조심하십시오.'},
 ];
-const BOSS2 = {n0:[480, 420], aurel:[700, 450], n1:[640, 480], kraken:[980, 510], n2:[780, 610], nebdr:[1150, 650], void:[2100, 700]};  // [체력(천), 공격력]
+const BOSS2 = {n0:[480, 420], aurel:[820, 490], n1:[640, 480], kraken:[1050, 550], n2:[780, 610], nebdr:[1380, 690], void:[2300, 740]};  // [체력(천), 공격력]
 for (const k in BOSS2) Object.assign(MON[k], {hp:BOSS2[k][0] * 1000, atk:BOSS2[k][1], xp:BOSS2[k][0] * 7});
 THEMES2.forEach((t, i) => { t.mid = 'n' + i; t.L = [96 + i * 5, 101 + i * 5]; buildTheme(t, 9 + i); MAPS[t.id].intro = t.intro; });
 MAPS.void = {...arena('star', '별을 삼킨 자리', 7777, 46, 34, 14, 'void', 'n'), tier:11};
@@ -36,8 +31,8 @@ THEMES2.forEach(campNpc);
 
 QUESTS.push({n:'탑의 끝', mon:'ab9', need:1, d:'심연의 탑 50층에 있는 탑의 주인을 쓰러뜨려라. 그 너머에 새 대륙이 있다.', rs:'20000골드, 스킬P+1 스탯P+3', rw:() => { P.gold += 2e4; P.sp++; P.pts += 3; }},
   ...THEMES2.flatMap((t, i) => {
-    const gift = k => ({rs:`${SETS[9 + i].n} 장비, ${4000 * (i + 1) * k}골드, 파편 ${4 * k}, 스킬P+1${k > 2 ? ' 스탯P+3' : ''}`,
-      rw:() => { P.gold += 4000 * (i + 1) * k; P.shard += 4 * k; P.sp++; if (k > 2) P.pts += 3; addBag(dropItem(9 + i)); }});
+    const gift = k => ({rs:`Lv${themeBand(9 + i) * 10} ${GRADE[k > 1 ? 3 : 2].n} 장비, ${4000 * (i + 1) * k}골드, 파편 ${4 * k}, 스킬P+1${k > 2 ? ' 스탯P+3' : ''}`,
+      rw:() => { P.gold += 4000 * (i + 1) * k; P.shard += 4 * k; P.sp++; if (k > 2) P.pts += 3; addBag(mkItem(needSlot(), themeBand(9 + i), k > 1 ? 3 : 2)); }});
     return [{n:`${MON[t.mob[0]].n} 사냥`, mon:t.mob[0], need:6, d:`${t.name}의 ${MON[t.mob[0]].n} 6마리를 처치하라.`, ...gift(1)},
       {n:MON[t.mid].n, mon:t.mid, need:1, d:`${t.name} 동쪽 '${t.mn}'의 ${MON[t.mid].n} 토벌.`, ...gift(2)},
       {n:MON[t.boss].n, mon:t.boss, need:1, d:`'${t.bn}'의 ${MON[t.boss].n} 토벌.`, ...gift(3)}];

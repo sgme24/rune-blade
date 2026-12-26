@@ -4,21 +4,21 @@
 // 친구 캐릭터는 용병처럼 P·st를 바꿔 끼워 그리고, 기술도 다시 실행해 이펙트만 보여 줌 (피해는 0. 진짜 피해는 그 친구 기기가 계산해 방장에게 보냄)
 // 모두 방장하고만 이어짐. 보스가 부른 졸개도 방장 것을 함께 봄 (nid: 보스 1~4, 졸개 100~)
 // 상대가 게임 코드를 고쳐서 들어올 수 있다고 봄: 받은 값은 전부 범위를 자르고, 보스의 공격력·경험치·보상은 각자 자기 게임의 값만 씀. 내 세이브를 바꾸는 메시지는 없음
-const NETV = 7, FAST = 8,  // FAST: 같이 싸우면 보스는 이만큼(초)은 버팀. 이보다 빨리 끝났다는 말은 믿지 않음
+const NETV = 8, FAST = 8,  // FAST: 같이 싸우면 보스는 이만큼(초)은 버팀. 이보다 빨리 끝났다는 말은 믿지 않음
   NETMAX = 4, DOWN = 12;
 let net = null, allies = [];  // net: {host, peer, code, conns:[{c, id, at, got}], on 전투 중, seq 전투 번호, low 보상만 조금}
 let invite = (() => { try { const c = new URLSearchParams(location.search).get('room'); return /^\d{6}$/.test(c) ? c : null; } catch (e) { return null; } })();
 const num = v => Number.isFinite(v) ? v : 0, guest = () => !!net && !!net.on && !net.host;
 const lim = (k, cap, rate) => { const n = performance.now(), b = (net.lim ||= {})[k] ||= {v:cap, t:n}; b.v = Math.min(cap, b.v + (n - b.t) / 1000 * rate); b.t = n; return b.v >= 1 && !!b.v--; };  // 메시지 도배 막기: 한꺼번에 cap개, 초마다 rate개까지
 const inX = v => clamp(num(v), 0, MAPS[P.map].w * TS), inY = v => clamp(num(v), 0, MAPS[P.map].h * TS), dir = (a, b) => { a = clamp(num(a), -1, 1); b = clamp(num(b), -1, 1); const L = hyp(a, b); return L > .1 ? [a / L, b / L] : [0, 1]; };
-const NKEY = ['cls', 'hair', 'lv', 'str', 'def', 'spi', 'eq', 'eng', 'sk', 'sl', 'jt', 'jb'];
+const NKEY = ['cls', 'hair', 'lv', 'str', 'def', 'spi', 'eq', 'up', 'eng', 'sk', 'sl', 'jt', 'jb'];
 const sheet = (p = P, s = st) => ({...Object.fromEntries(NKEY.map(k => [k, p[k]])), bots:s.bots.map(b => [b.k, b.t, b.s, b.a, b.bomb ? 1 : 0])});  // 데리고 들어온 로봇도 함께
 function mkAlly(id, d) {  // 남이 보낸 값이라 그림이나 계산이 멈출 만한 것은 걸러 냄
   const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
   if (!d || !int(d.cls, 0, CLS.length - 1) || !HAIR.includes(d.hair) || !int(d.jt, 0, 3) || !int(d.jb, 0, 1) || !['lv', 'str', 'def', 'spi'].every(k => int(d[k], 0, 1e6)) || !Array.isArray(d.sk) || !Array.isArray(d.sl) || !d.eq || typeof d.eq !== 'object') return null;
-  const n = d.jt ? 28 : 12, eq = {}; for (const s of SLOTS) { const it = d.eq[s]; eq[s] = it && int(it.t, -1, SETS.length - 1) ? {...mkItem(s, it.t, d.cls), up:int(it.up, 0, 999) ? it.up : 0} : null; }
+  const n = d.jt ? 28 : 12, eq = {}, up = {}; for (const s of SLOTS) { const it = d.eq[s]; eq[s] = it && int(it.t, 0, SETS.length - 1) && int(it.g, 0, 5) && d.lv >= it.t * 10 ? mkItem(s, it.t, it.g, d.cls) : null; up[s] = d.up && int(d.up[s], 0, 25) ? d.up[s] : 0; }
   const eng = {}; for (const s of SLOTS) { const v = d.eng && d.eng[s]; if (Array.isArray(v) && Object.hasOwn(ENG[s], v[0]) && int(v[1], 1, 5)) eng[s] = [v[0], v[1]]; }
-  const p = {cls:d.cls, hair:d.hair, lv:d.lv, str:d.str, def:d.def, spi:d.spi, jt:d.jt, jb:d.jb, eq, eng, sk:Array.from({length:n}, (_, i) => int(d.sk[i], 0, 10) ? d.sk[i] : 0), sl:d.sl.filter(i => int(i, 0, n - 1)).slice(0, 4), bosses:{}, bag:[], hubs:[], tr:1, hp:1e9, mp:1e9, map:P.map, x:P.x, y:P.y};
+  const p = {cls:d.cls, hair:d.hair, lv:d.lv, str:d.str, def:d.def, spi:d.spi, jt:d.jt, jb:d.jb, eq, up, pity:{}, eng, sk:Array.from({length:n}, (_, i) => int(d.sk[i], 0, 10) ? d.sk[i] : 0), sl:d.sl.filter(i => int(i, 0, n - 1)).slice(0, 4), bosses:{}, bag:[], hubs:[], tr:1, hp:1e9, mp:1e9, map:P.map, x:P.x, y:P.y};
   const o = allies.find(a => a.id === id); if (!o && allies.length >= NETMAX - 1) return null;
   const a = {id, P:p, st:newSt(), n:`${jobN(p)} Lv${p.lv}`, lean:0, net:1, tx:P.x, ty:P.y, h:1, seq:-1};
   for (const b of Array.isArray(d.bots) ? d.bots.slice(0, 5) : []) if (Array.isArray(b) && Object.hasOwn(BOTCAP, b[0])) a.st.bots.push({k:b[0], x:p.x, y:p.y, t:clamp(num(b[1]), 0, BOTT), s:clamp(num(b[2]), 1, 2), a:num(b[3]) % 6.3, cd:.3, fx:1, d:() => 1, ...b[4] && {bomb:() => 1}});

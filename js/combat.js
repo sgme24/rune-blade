@@ -12,7 +12,7 @@ function gainXp(n) {
   }
 }
 const SWC = ['#dce6f2', '#96e058', '#b868ff', '#5a9cff', '#ffe050', '#8f98ff', '#ffac20', '#ff6838', '#50f0ff', '#ff60d0', '#ffe070', '#40f0d0', '#b890ff'];  // 칼 그림의 날 색 (낡은 검 + 세트 순서)
-const wcol = () => { const w = P.eq.weapon, t = w ? w.t : -1; return near1(P.cls) ? SWC[t + 1] : t < 0 ? '#80b8ff' : icol(w); };  // 기본 공격 이펙트 색 = 들고 있는 무기 색
+const wcol = () => { const w = P.eq.weapon, t = w ? w.t : -1; return near1(P.cls) ? SWC[t + 1] : t < 0 ? '#80b8ff' : SETS[t].c; };  // 기본 공격 이펙트 색 = 들고 있는 무기 색
 let mouse = null; const view = [0, 0];  // 마우스 위치(화면 속 세계 좌표)와 카메라. 키보드로 공격하면 mouse를 비워 자동 조준으로 돌아감
 function mouseAim() {  // 마우스가 가리키는 적과 방향
   if (!mouse) return null;
@@ -53,15 +53,9 @@ function hit(e, d, kx, ky) {
   if (e.hp <= 0 || ally && ally.net) return;  // 친구의 피해는 그 친구 기기가 계산
   if (e.ghost || e.psi > 0) { if (ally) return; e = observe(e); if (!e) return; }
   if (ally) d = Math.max(1, Math.round(d * MERC));
-  const S = stat(), crit = Math.random() < S.crit; d = Math.max(1, Math.round(d * (1 - .2 * gearLack()) * (guarded(e) ? .15 : 1) * (e.corr > 0 ? 1.2 : 1) * engMul(e) * jobMul(e) * (wide && !e.boss ? WIDE : 1) * (st.edge > 0 ? PARRY.x : 1) * (e.open > 0 ? OPEN.x : 1) * guardHit(e)));
+  const S = stat(), crit = Math.random() < S.crit; d = Math.max(1, Math.round(d * (guarded(e) ? .15 : 1) * (e.corr > 0 ? 1.2 : 1) * engMul(e) * jobMul(e) * (wide && !e.boss ? WIDE : 1) * (st.edge > 0 ? PARRY.x : 1) * (e.open > 0 ? OPEN.x : 1) * guardHit(e)));
   if (crit) d = Math.round(d * S.critD);
-  if (S.six === 1 || S.six === 6) setDot(e, 3, Math.max(1, Math.round(S.atk * .2)), S.six === 1 ? '#b0f040' : '#ff9040');  // 중독 / 화상
-  if (S.six === 2) e.slow = 2;
-  if (S.six === 7 && Math.random() < .25) { d += Math.round(S.atk * .4); FX.push({k:'bolt', x:e.x + rnd(30) - 15, y:e.y - 60, x2:e.x, y2:e.y - 6, c:'#80f0ff', t:.22, max:.22}); }  // 감전
-  if (S.six === 8 && Math.random() < .25) { d += Math.round(S.atk * 1.5); P.mp = Math.min(S.mmp, P.mp + S.mmp * .02); if (FX.length < 200) tent(e.x + rnd(16) - 8, e.y + 4); }  // 심연의 촉수
-  if (S.six === 9 && Math.random() < .25) { d += Math.round(S.atk * 1.9); if (FX.length < 200) FX.push({k:'pillar', x:e.x, y:e.y, c:'#ffe070', t:.4, max:.4}); }  // 천공의 빛기둥
-  if (S.six === 11 && Math.random() < .3) { d += Math.round(S.atk * 2.4); if (FX.length < 200) FX.push({k:'boom', x:e.x + rnd(16) - 8, y:e.y - 14, r:13, t:.3, max:.3}); }  // 별의 폭발
-  const lee = Math.min(st.leeB * S.mhp, d * ((S.six === 4 ? .03 : S.six === 10 ? .02 : 0) + (pas('leech') + eng('leech')) / 100)); st.leeB -= lee / S.mhp; P.hp = Math.min(S.mhp, P.hp + lee);  // 흡혈은 초당 최대 HP의 6%까지 (한 번에 15%)
+  const lee = Math.min(st.leeB * S.mhp, d * (pas('leech') + eng('leech')) / 100); st.leeB -= lee / S.mhp; P.hp = Math.min(S.mhp, P.hp + lee);  // 흡혈은 초당 최대 HP의 6%까지 (한 번에 15%)
   const hue = P.cls === 8 && P.jt && P.jb ? myHot() : '';  // 특이점은 치명타 불꽃도 보랏빛
   if (halt > 0) { e.held = (e.held || 0) + d; st.tgt = e; st.tgtT = performance.now() + 4000; FX.push({k:'spark', x:e.x, y:e.y - 8, a:Math.random() * 3, crit, c:hue, t:.18, max:.18}); sfx('hit'); return; }  // 시간 정지: 숫자도 체력도 그대로, 쌓이기만 함
   e.hp -= d; if (!e.boss) e.t = .12; e.hAt = performance.now(); e.kx = kx; e.ky = ky; e.kd = e.boss ? 0 : crit ? 9 : 5;  // 맞은 반동 (그림만)
@@ -99,7 +93,7 @@ function kill(e) {
   if (e.boss && MAPS[P.map].tower) return clearFloor(e);
   const t = MAPS[P.map].tier;
   if (!e.sum) { const gd = e.boss ? 150 * (t + 1) * (/^[hmn]\d/.test(e.k) ? 1 : 2) : e.L * 2 + 3 + rnd(5), ge = Math.round(gd * (1 + eng('gold') / 100)); P.gold += ge; float(e.x, e.y + 6, `+${ge} 골드`, '#ffe066', 8); }  // 소환수는 골드 없음 (무한 벌이 방지)
-  if (e.boss) addBag(dropItem(t)); else if (!e.sum && Math.random() < .1) addBag(dropItem(t, SLOTS[rnd(6)]));
+  if (e.boss) addBag(dropItem(mapBand(MAPS[P.map]), e.hb ? 'hunt' : /^[mn]\d/.test(e.k) ? 'mid' : 'boss')); else if (!e.sum && Math.random() < .1) addBag(dropItem(e.L / 10 | 0, 'mob', SLOTS[rnd(6)]));
 
   if (e.boss) {
     P.bosses[e.k] = 1; if (e.final) P.bossDead = 1;
@@ -116,7 +110,7 @@ function explode(x, y, r, d) {
 function hurtPlayer(a) {
   if (halt > 0) return;
   if (st.down > 0) return;
-  let d = Math.max(1, Math.round((a - stat().def * .5) * (st.guard > 0 ? .6 : 1) * (isJob(0, 1) ? .85 : 1) * (stat().six === 10 ? .75 : 1) * (1 + .3 * gearLack()) * (1 + eng('cut') / 100)));
+  let d = Math.max(1, Math.round(Math.max(a * .1, a - stat().def * .5) * (st.guard > 0 ? .6 : 1) * (isJob(0, 1) ? .85 : 1) * (1 + eng('cut') / 100)));
   if (st.shield > 0) { const b = Math.min(st.shield, d); st.shield -= b; d -= b; if (!d) { st.inv = .5; float(P.x, P.y - 14, '막음', '#80c0ff'); return; } }
   P.hp -= d; st.inv = .7; st.punch = .6; st.hAt = performance.now(); float(P.x, P.y - 14, d, '#f44'); sfx('hurt'); freeze = Math.max(freeze, .05);
   jobHurt(); if (P.hp <= 0 && !rewind() && !netDown()) {

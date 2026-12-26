@@ -67,7 +67,7 @@ function drawHero(x, y, o) {
 const CCOL = ['#ff9a30', '#a050ff', '#4a90ff', '#50e080', '#40e8d0', '#ffb040', '#ff8a30', '#a0f040', '#ff7040'];  // 직업별 기운 색
 const heroLook = () => {
   const w = P.eq.weapon, held = HELD[P.cls];
-  return {k:heroKey(P), fx:st.aimT > 0 ? st.ax : st.fx, fy:st.aimT > 0 ? st.ay : st.fy, w:held, wt:w ? w.t + 1 : 0, up:w ? w.up : 0, wc:held === 'sword' ? wcol() : w ? icol(w) : '#998877', wood:w && w.t >= 0 ? icol(w) : '#8a5a2e', big:P.cls === 0,
+  return {k:heroKey(P), fx:st.aimT > 0 ? st.ax : st.fx, fy:st.aimT > 0 ? st.ay : st.fy, w:held, wt:w ? w.t + 1 : 0, up:w ? upOf(w) : 0, wc:held === 'sword' ? wcol() : w ? SETS[w.t].c : '#998877', wood:w ? SETS[w.t].c : '#8a5a2e', big:P.cls === 0,
     swing:st.sw > 0 && held !== 'bow', mo:held === 'staff' ? '찌르기' : st.mo && st.mo.n, p:1 - st.sw / .15};
 };
 const SPRITE_FX = {corpse:1, coin:1, tent:1};
@@ -316,12 +316,12 @@ function drawMenu(S) {
   TABS.forEach((t, i) => { rbox(10 + i * 41, 8, 39, 13, 4, i === st.tab ? '#2f7cc0' : '#123a5c'); tx(t, 29 + i * 41, 18, i === st.tab ? '#fff' : '#8ab', 9, 'center'); hot(t, 10 + i * 41, 6, 41, 16, () => { st.tab = i; st.cur = 0; st.eng = null; st.toast = st.bind = null; sfx('sel'); }); });
   mbtn('X', 216, 8, 14, () => press('M'), '#7a3030', 13);
   if (st.tab === 2) return drawTree();
-  tx(['Lv' + P.lv + '   남은 포인트: ' + P.pts, S.cnt.map((c, i) => c > 1 ? `${SETS[i].n} ${c}/6` : '').filter(x => x).join(' · ') || '세트 없음', st.eng ? `${SLOTN[st.eng]} 각인 · 하나만` : '', '퀘스트', TOUCH ? '설정' : '조작 키'][st.tab], 14, 32, '#8df', 8);
+  tx(['Lv' + P.lv + '   남은 포인트: ' + P.pts, `가방 ${P.bag.length}/${BAGMAX}`, st.eng ? `${SLOTN[st.eng]} 각인 · 하나만` : '', '퀘스트', TOUCH ? '설정' : '조작 키'][st.tab], 14, 32, '#8df', 8);
   const R = rows(), top = st.top = clamp(clamp(st.top || 0, st.cur - 7, st.cur), 0, Math.max(0, R.length - 8));
   R.slice(top, top + 8).forEach((r, j) => {
     const i = top + j, y = 46 + j * 11;
     if (i === st.cur) { rbox(12, y - 9, 216, 11.5, 4, '#3a8ad088'); }
-    tx(r.s, 16, y, r.c || '#fff', 9); if (r.v) tx(r.v, 150, y, '#ffe080', 9, 'center'); if (r.e) tx(r.e, 226, y, '#ffb0ff', 8, 'right');
+    tx(r.s, 16, y, r.c || '#fff', 9); if (r.v) tx(r.v, 150, y, '#ffe080', 9, 'center'); if (r.e) tx(r.e, R.length > 8 ? 214 : 226, y, '#ffb0ff', 8, 'right');
     hot('row' + i, 12, y - 9, 216, 11, () => { st.cur = i; st.toast = st.bind = null; st.tab === 4 || r.go ? press('A') : sfx('sel'); });
     if (r.plus) mbtn('+', 100, y - 9, 15, () => { st.cur = i; press('A'); }, undefined, 11);
   });
@@ -330,12 +330,12 @@ function drawMenu(S) {
   if (top > 0) mbtn('▲', 217, 36, 12, () => wheelMenu(-1)); if (top < R.length - 8) mbtn('▼', 217, 117, 12, () => wheelMenu(1));
   const r = R[st.cur];
   rbox(12, 131, 216, 21, 4, '#0006');
-  tx(st.toast ? st.toast.s : r ? r.d || (r.it ? itemD(r.it) + (upShard(r.it) && r.it.up < maxUp() ? ` · 강화 ${upCost(r.it)}골드` : '') : '') : '', 16, 139, st.toast ? '#9f9' : '#ff8', 8);
+  tx(st.toast ? st.toast.s : r ? r.d || (r.it ? itemD(r.it) : '') : '', 16, 139, st.toast ? '#9f9' : '#ff8', 8);
   const it = st.tab === 1 && r && r.it;
-  if (st.tab === 1) tx((P.rune || st.eng ? `각인석 ${P.rune} · ` : '') + (P.bossDead ? `파편 ${P.shard} · ` : '') + `${P.gold} 골드`, 226, 32, '#ffe066', 8, 'right');
+  if (st.tab === 1) tx((P.rune || st.eng ? `각인석 ${P.rune} · ` : '') + (P.bossDead || P.shard ? `파편 ${P.shard} · ` : '') + `${P.gold} 골드`, 226, 32, '#ffe066', 8, 'right');
   const K = s => TOUCH ? '' : ' ' + s;
   if (st.tab === 1 && r && r.slot) mbtn('각인' + K('Q'), 149, 141, 78, () => press('Q'), '#7a3a8a');
-  if (it) { mbtn((r.slot ? '해제' : '장착') + K('J'), 13, 141, 36, () => press('A')); mbtn(it.up < maxUp() ? upShard(it) ? `강화${K('K')} (파편 ${upShard(it)})` : `강화${K('K')} ${upCost(it)} (${RATE[it.up] * 100 | 0}%)` : '최대강화', 51, 141, 96, () => press('K'), '#2f7a50'); if (!r.slot) mbtn(`판매${K('Q')} ${price(it)}`, 149, 141, 78, () => press('Q'), '#8a5a20'); }
+  if (it) { mbtn((r.slot ? '해제' : '장착') + K('J'), 13, 141, 36, () => press('A')); if (r.slot) { const u = P.up[it.slot] || 0, sh = upShard(u); mbtn(u < maxUp(it) ? `강화${K('K')} ${upCost(u)}${sh ? `+파편${sh}` : ''} (${Math.round(upRate(it.slot) * 100)}%)` : `최대 +${maxUp(it)}`, 51, 141, 96, () => press('K'), '#2f7a50'); } else mbtn(GRADE[it.g].sh ? `분해${K('Q')} 파편 ${GRADE[it.g].sh}` : `판매${K('Q')} ${price(it)}`, 149, 141, 78, () => press('Q'), '#8a5a20'); }
   else if (r && r.eng) mbtn(`새기기${K('J')} (각인석 ${r.eng})`, 13, 141, 110, () => press('A'), '#7a3a8a');
   else tx(st.tab === 0 ? '+ 를 누르면 포인트 투자' : st.tab === 4 ? st.bind ? '새 키나 마우스 버튼을 누르세요 (Esc: 취소)' : TOUCH ? '줄을 누르면 실행' : '줄을 누르고 새 키를 누르세요' : '', 16, 151, st.bind ? '#ffe080' : '#aaa', 8);
 }
