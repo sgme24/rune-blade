@@ -133,7 +133,7 @@ const skNav = (k, i) => { const t = SKT[i], l = tierL(t), n = l.indexOf(i); if (
 const skKind = i => isUlt(i) ? '궁극기' : isAct(i) ? '액티브' : mySkills()[i].sb != null ? '강화' : '패시브';
 function skIcon(i, x, y, s) {  // 액티브는 네모, 지속은 둥근 그림
   const k = mySkills()[i], act = isAct(i), sb = act || k.rb ? null : k.sb; g.save(); g.beginPath(); act ? g.roundRect(x, y, s, s, s / 5) : g.arc(x + s / 2, y + s / 2, s / 2, 0, 7); g.fillStyle = '#0a1222'; g.fill(); g.clip();
-  if (act || sb != null) { g.translate(x, y); g.scale(s / 24, s / 24); icon(icoOf(act ? i : sb), 0, 0); } else { const n = SKILLS.length * 6 + Object.keys(PASK).indexOf(k.pk); g.drawImage(ART, AT.icon[0] + n * 24 + 4, AT.icon[1] + 4, 16, 16, x, y, s, s); }
+  if (act || sb != null) icon(icoOf(act ? i : sb), x, y, s); else g.drawImage(skArt(k.pk), x, y, s, s);
   g.restore(); if (sb != null) tx('▲', x + s - 1, y + 6, '#ffe060', 7, 'center');
 }
 function tabSkill(S, R) {

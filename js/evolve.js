@@ -95,7 +95,7 @@ const EVO = [
     ['폭발적 성장', '처음부터 절반 자란 채 시작', () => { st.expo += 5; ringFx(P.x, P.y, 50, '#c0fff0', .6); }],
     ['황금 나선', '거꾸로 감기는 나선이 겹침', c => later(.2, () => EULER.spiral({...c, dir:-1}))],
     ['특이점', '사라질 때 모은 것을 터뜨림(4배)', c => { const f = FX.findLast(f => f.G); later(3, () => { for (const r of [90, 60]) ringFx(f.x, f.y, r, '#40ffd0', .6); explode(f.x, f.y, 82, c.d(4)); pix('plasma', f.x, f.y - 6, {s:1.1, t:.9, c:'#40ffd0'}); }); }],
-    ['세상의 항등식', '= 0 뒤로 두 번 더 지워짐', c => { for (const i of [1, 2]) later(1.35 + i * .35, () => { st.flash = .2; pix('plasma', P.x, P.y - 6, {s:1.7, t:.9, c:'#40ffd0'}); for (let k = 0; k < 4; k++) ringFx(P.x, P.y, 160 - k * 30, k & 1 ? '#ffffff' : '#40e8d0', .6); area(P.x, P.y, 150, () => c.d(3.5), .5); float(P.x, P.y - 44, '0', '#80ffe0', 28); }); }],
+    ['세상의 항등식', '= 0 뒤로 두 번 더 지워짐', c => { for (const i of [1, 2]) later(1.35 + i * .35, () => { st.flash = .1; pix('plasma', P.x, P.y - 6, {s:1.7, t:.9, c:i > 1 ? EC.p : EC.t}); for (let k = 0; k < 2; k++) ringFx(P.x, P.y, 160 - k * 60, k ? EC.w : EC.t, .6); area(P.x, P.y, 150, () => c.d(3.5), .5); if (W3.on) zeroUp(i > 1 ? EC.p : EC.t); else float(P.x, P.y - 44, '0', '#80ffe0', 28); }); }],
   ],
   [
     ['광전자 증폭', '빛알 다발이 한 번 더', c => later(.22, () => EINSTEIN.photo({...c, a:c.a + .06}))],

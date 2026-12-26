@@ -248,7 +248,6 @@ function drawShot(s, cx, cy) {
   if (s.mine) return cel(s.boom ? 'f_fire' : 'f_orb', t, x, y, {rot:rot - (s.boom ? 0 : Math.PI / 2), s:s.big ? 1.6 : 1});
   glow(x, y, 12, s.col, .8); const X = Math.round(x), Y = Math.round(y); disc(g, X, Y, 7, '#1a0410'); disc(g, X, Y, 5, s.col); disc(g, X, Y, 2 + (t & 1), '#ffffff');  // 보스 탄: 색으로 구분
 }
-const icon = (n, x, y, c = g) => c.drawImage(ART, AT.icon[0] + n * 24, AT.icon[1], 24, 24, x, y, 24, 24);
 const keyTx = (k, x, y) => { const n = keyName(String(k)); tx(n, x, y, '#ffe080', /[가-힣↑-↓]/.test(n) ? 8 : 7, 'center'); };
 function drawHud(S, now) {
   const m = MAPS[P.map], SK = P.sl.map(i => mySkills()[i]);

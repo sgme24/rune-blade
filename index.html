@@ -14,7 +14,7 @@
   .touch #pad{display:block}
   #pad button,#joy{position:fixed;touch-action:none;box-sizing:border-box;border:2px solid #7fd4ff99;background:#12304ccc;color:#fff;border-radius:50%}
   #pad button{isolation:isolate;overflow:hidden;width:calc(13*var(--u));height:calc(13*var(--u));padding:0;font:bold calc(4*var(--u))/1.1 sans-serif;-webkit-tap-highlight-color:transparent}
-  #pad canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;image-rendering:pixelated;z-index:-1} #pad b{text-shadow:0 0 3px #000,0 0 3px #000}
+  #pad canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;z-index:-1} #pad b{text-shadow:0 0 3px #000,0 0 3px #000}
   #pad .s1 i,#pad .s2 i,#pad .s3 i,#pad .s4 i{display:none}
   #pad button.on{background:#3a8fd0} #pad button.dim{opacity:.45}
   #pad i{display:block;font:calc(2.6*var(--u)) sans-serif;color:#ffe080} #pad b{font-size:calc(5*var(--u))}
@@ -74,7 +74,9 @@
 <script src="js/net.js"></script>
 <script src="js/world3d.js"></script>
 <script src="js/puppet.js"></script>
+<script src="js/skicon.js"></script>
 <script src="js/fx3.js"></script>
+<script src="js/cel.js"></script>
 <script src="js/draw.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/touch.js"></script>

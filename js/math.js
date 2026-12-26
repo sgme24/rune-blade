@@ -113,44 +113,53 @@ Object.assign(PAT, {
 const sinePath = (A, k, ph = 0) => { let x0, y0, q = 0; return (s, dt) => { const v = hyp(s.vx, s.vy), ux = s.vx / v, uy = s.vy / v; if (x0 == null) { x0 = s.x - s.vx * dt; y0 = s.y - s.vy * dt; } q += v * dt; const o = A * Math.min(1, q / 20) * Math.sin(k * q + ph); s.x = x0 + ux * q - uy * o; s.y = y0 + uy * q + ux * o; }; };
 const E_DIG = '271828182845904523536'; let eDig = 0;
 const digit = () => +E_DIG[eDig++ % E_DIG.length];  // 기본 공격은 e의 숫자들
+const zeroUp = c => mathFx({x:P.x, y:P.y, t:.8, u:f => { f.x = P.x; f.y = P.y; }, dr:f => { const p = 1 - f.t / f.max, k = p < .15 ? 1.7 - p * 4.6 : 1 + (p - .15) * .15, a = Math.min(1, f.t * 5), o = 17 * k; for (const [h, s] of [['=', -1], ['0', 1]]) { const [u, , v] = add2([f.x, 0, f.y], F3.R, o * s); spc(h, u, v, 58, 22 * k, c, {a}); } }});  // 화면에 찍히는 '= 0'
 const EULER = {
   spin(c) {  // e^iθ = cosθ + i·sinθ: 단위원을 도는 점과 그 반대편 점을 잇는 지름이 적을 훑음
-    if (!c.R) pix('mana', P.x, P.y + 6, {s:.8, t:1, c:'#40ffd0'}); const seen = new Map(), at = f => { const r = (c.R || 58) * Math.min(1, (f.max - f.t) * 6); return [Math.cos(f.th) * r, Math.sin(f.th) * r, r]; };
+    const seen = new Map(), at = f => { const r = (c.R || 58) * Math.min(1, (f.max - f.t) * 6); return [Math.cos(f.th) * r, Math.sin(f.th) * r, r]; };
     mathFx({x:P.x, y:P.y, t:1.75, th:c.a, c:'#40e8d0', u:(f, dt) => {
       f.x = P.x; f.y = P.y; f.th += dt * (c.w || 7.2); const [X, Y] = at(f), t = f.max - f.t;
       for (const e of En.slice()) if (e.hp > 0 && !(seen.get(e) > t) && segD(e.x, e.y, P.x - X, P.y - Y, P.x + X, P.y + Y) < e.r + 5) { seen.set(e, t + .34); const L = hyp(e.x - P.x, e.y - P.y) || 1; hit(e, c.d(.6), (e.x - P.x) / L * .5, (e.y - P.y) / L * .5); }
     }, dr:f => {
-      const [X, Y, r] = at(f), a = Math.min(1, f.t * 3); line2(arc2(f.x, f.y, r, 0, 6.283), '#40e8d0', 2, a); line2(arc2(f.x, f.y, r, f.th - 1.6, f.th, 12), '#ffffff', 5, a * .6);
-      line2([[f.x - X, f.y - Y], [f.x + X, f.y + Y]], '#fff0a0', 3, a); line2([[f.x, f.y], [f.x + X, f.y]], '#ff5060', 2, a); line2([[f.x + X, f.y], [f.x + X, f.y + Y]], '#60a0ff', 2, a); dot2(f.x + X, f.y + Y, 14, '#ffffff', a); dot2(f.x - X, f.y - Y, 10, '#40e8d0', a);
+      const [X, Y, r] = at(f), a = Math.min(1, f.t * 3), D = c.w < 0 ? -1 : 1, [c1, c2] = c.R ? [EC.p, EC.y] : [EC.t, EC.y]; spc('sig', f.x, f.y, 0, r * 1.08, c1, {flat:1, a:a * .8, rot:-f.th * .2});
+      line2([[f.x, f.y, 5], [f.x + X, f.y, 5]], EC.p, 1.5, a); line2([[f.x + X, f.y, 5], [f.x + X, f.y + Y, 5]], '#4c9cff', 1.5, a);  // cosθ, sinθ
+      for (const s of [1, -1]) { rib(arc2(f.x, f.y, r * .95, f.th + (s < 0 ? Math.PI : 0) - 1.7 * D, f.th + (s < 0 ? Math.PI : 0), 16).map(p => [...p, 9]), s > 0 ? c1 : c2, 13, a); rib([[f.x, f.y, 9], [f.x + X * s * .5, f.y + Y * s * .5, 9], [f.x + X * s, f.y + Y * s, 9]], c2, 5, a); spc('star', f.x + X * s, f.y + Y * s, 11, 10, s > 0 ? c2 : c1, {a, rot:f.th * 2}); }
     }});
   },
   fourier(c) {  // Σ sin((2n-1)x)/(2n-1): 다섯 사인파와, 그 합이 만드는 네모파
     const N = [1, 3, 5, 7, 9], A = 24, K = .045, {x, y} = P, ux = Math.cos(c.a), uy = Math.sin(c.a); pix('thrust', x, y - 8, {s:1, t:.45, rot:c.a, c:'#ffe080'});
-    N.forEach((n, i) => shotAt(c.a, 170, c.d(.6), {pierce:1, l:1, col:['#ff6070', '#ffc040', '#80f060', '#50c0ff', '#c080ff'][i], dg:n, f:sinePath(A / n, K * n)}));
-    mathFx({x, y, t:1, c:'#ffe080', dr:f => { const q = (f.max - f.t) * 170; line2(Array.from({length:60}, (_, i) => { const s = q * i / 59, o = A * Math.min(1, s / 20) * N.reduce((a, n) => a + Math.sin(K * n * s) / n, 0); return [x + ux * s - uy * o, y - 3 + uy * s + ux * o]; }), '#fff0a0', 3, f.t * 1.6); }});
+    N.forEach((n, i) => shotAt(c.a, 170, c.d(.6), {pierce:1, l:1, col:['#ff4f6e', '#ffa01e', '#4fdc50', '#2fa8ff', '#b060ff'][i], dg:n, f:sinePath(A / n, K * n)}));
+    mathFx({x, y, t:1, c:'#ffe080', dr:f => { const q = (f.max - f.t) * 170; const at = s => { const o = A * Math.min(1, s / 20) * N.reduce((a, n) => a + Math.sin(K * n * s) / n, 0); return [x + ux * s - uy * o, y - 3 + uy * s + ux * o, 8]; }; rib(Array.from({length:60}, (_, i) => at(q * (i / 59 * .75 + .25))), EC.y, 7, Math.min(1, f.t * 4)); spc('star', ...at(q), 11, EC.y, {rot:q / 14, a:Math.min(1, f.t * 4)}); }});
   },
-  exp(c) { st.buff = st.expo = 10 * c.t; pix('column', P.x, P.y + 3, {s:.7, t:1.3, c:'#40ffd0', at:P}); ringFx(P.x, P.y, 26, '#40e8d0', .5); },  // 공격력이 e^0.06t로 자람 (stat)
+  exp(c) { st.buff = st.expo = 10 * c.t; pix('column', P.x, P.y + 3, {s:.7, t:1.3, c:'#40ffd0', at:P}); ringFx(P.x, P.y, 26, '#40e8d0', .5);
+    mathFx({x:P.x, y:P.y, t:.95, u:f => { f.x = P.x; f.y = P.y; }, dr:f => { const p = 1 - f.t / f.max, z = Math.exp(3 * Math.min(1, p * 1.5)) / 20.1; if (p < .8) spc('e', f.x, f.y, 34 + 10 * z, 6 + 17 * z, EC.y, {rot:.12 * Math.sin(p * 40) * z}); else { const v = (p - .8) * 5; spc('pop', f.x, f.y, 44, 26 * popIn(v), EC.y, {a:Math.min(1, (1 - v) * 3)}); } for (let i = 0; i < 4; i++) rib(Array.from({length:14}, (_, j) => { const u = Math.max(0, p * 1.5 - .5) + j / 13 * .5, q = i * 1.571 + u * 5, r = 24 - 8 * u; return [f.x + Math.cos(q) * r, f.y + Math.sin(q) * r, Math.exp(3.6 * Math.min(1, u)) * 1.7]; }), i & 1 ? EC.y : EC.t, 5 * Math.min(1, (1 - p) * 4)); }}); },  // 공격력이 e^0.06t로 자람 (stat)
   spiral(c) {  // 로그 나선 r = a·e^bθ
-    const {x, y} = P, D = c.dir || 1; pix('mana', x, y + 6, {s:1, t:1.1, c:D < 0 ? '#ffd860' : '#ff80e0'}); for (let w = 0; w < 3; w++) later(w * .13, () => { sfx('shot'); for (let k = 0; k < 5; k++) { let t = 0; const o = c.a + k * 1.2566; shotAt(o, 100, c.d(.9), {pierce:1, l:1.35, col:'#ffb0f0', dg:digit(), f:(s, dt) => { t += dt; const q = 4.4 * t, r = 9 * Math.exp(.42 * q); s.x = x + Math.cos(o + q * D) * r; s.y = y + Math.sin(o + q * D) * r; }}); } });
-    mathFx({x, y, t:1.5, c:'#ff80e0', dr:f => { const m = Math.min(5.9, (f.max - f.t) * 4.4); for (let k = 0; k < 5; k++) line2(Array.from({length:24}, (_, i) => { const q = m * i / 23, r = 9 * Math.exp(.42 * q); return [x + Math.cos(c.a + k * 1.2566 + q * D) * r, y + Math.sin(c.a + k * 1.2566 + q * D) * r]; }), '#ff80e0', 1.5, f.t); }});
+    const {x, y} = P, D = c.dir || 1; for (let w = 0; w < 3; w++) later(w * .13, () => { sfx('shot'); for (let k = 0; k < 5; k++) { let t = 0; const o = c.a + k * 1.2566; shotAt(o, 100, c.d(.9), {pierce:1, l:1.35, col:D < 0 ? EC.y : k & 1 ? EC.t : EC.p, dg:digit(), f:(s, dt) => { t += dt; const q = 4.4 * t, r = 9 * Math.exp(.42 * q); s.x = x + Math.cos(o + q * D) * r; s.y = y + Math.sin(o + q * D) * r; }}); } });
+    mathFx({x, y, t:1.5, c:'#ff80e0', dr:f => { const m = Math.min(5.9, (f.max - f.t) * 4.4); spc('spir', x, y, 0, 40 * out3(Math.min(1, m / 2)), D < 0 ? EC.y : EC.p, {flat:1, sx:D, rot:-m * .8 * D, a:Math.min(1, f.t * 3)}); for (let k = 0; k < 5; k++) rib(Array.from({length:22}, (_, i) => { const q = Math.max(0, m - 2.4) + Math.min(m, 2.4) * i / 21, r = 9 * Math.exp(.42 * q); return [x + Math.cos(c.a + k * 1.2566 + q * D) * r, y + Math.sin(c.a + k * 1.2566 + q * D) * r, 7]; }), D < 0 ? EC.y : k & 1 ? EC.t : EC.p, 6 * Math.min(1, f.t * 3)); }});
   },
   vortex(c) {  // 적을 휘감아 모으는 소용돌이 (보스는 끌려오지 않고 피해만)
     const e = foes(P.x, P.y, 120).sort((a, b) => hyp(a.x - P.x, a.y - P.y) - hyp(b.x - P.x, b.y - P.y))[0], D = e && !st.drag && !mouse ? hyp(e.x - P.x, e.y - P.y) : 55; let n = 0; pix('tornado', P.x + st.ax * D, P.y + st.ay * D + 4, {s:.75, a:.85, t:3.1, lp:.9});
     mathFx({x:P.x + st.ax * D, y:P.y + st.ay * D, t:3.1, G:3000, R:78, dir:1, c:'#40ffd0', u:(f, dt) => {
       for (const e of foes(f.x, f.y, f.R)) if (!e.boss) { const [a, b, nx, ny, r] = swirl(f, e.x, e.y); moveE(e, (a - nx * Math.min(60, r * 3)) * dt, (b - ny * Math.min(60, r * 3)) * dt); }
       if ((n -= dt) <= 0) { n = .3; area(f.x, f.y, f.R - 14, () => c.d(.5), 0); }
-    }, dr:drawSwirl('#40ffd0')});
+    }, dr:(f, now) => {
+      if (!F3.on) return drawSwirl('#40ffd0')(f, now); const a = Math.min(1, f.t * 3), k = out3(Math.min(1, (f.max - f.t) * 3)) * Math.min(1, f.t * 4);
+      for (const [h, r, v, col] of [[0, 1, 330, EC.t], [9, .72, 230, '#5ab4ff'], [20, .46, 160, EC.t], [32, .26, 110, EC.y]]) spc('swirl', f.x, f.y, h, f.R * r * k, col, {flat:1, sx:-1, rot:-now / v, a:a * (h ? .95 : .8)});
+      for (let i = 0; i < 9; i++) { const v = (now / 1100 + i / 9) % 1, q = i * 2.4 + v * 7, r = f.R * (1 - v) * k; spc(i % 3 ? 'spk' : GL[i / 3 | 0], f.x + Math.cos(q) * r, f.y + Math.sin(q) * r, 6 + v * 34, 7 * Math.sin(v * Math.PI) + 1, i & 1 ? EC.y : EC.w, {a}); }
+    }});
   },
   identity(c) {  // e^iπ + 1 = 0: 반원을 돌아 -1에 닿는 순간, 1을 더해 모두 0으로
     const R = 115, T = 1.35; let n = 0; pix('implode', P.x, P.y - 6, {s:1.3, t:2.05, c:'#ffd860', at:P, dy:-9});
     mathFx({x:P.x, y:P.y, t:1.9, c:'#fff0a0', u:(f, dt) => {
       const a = f.max - f.t; f.x = P.x; f.y = P.y;
       if (a < T) { if ((n -= dt) <= 0) { n = .135; area(P.x, P.y, R, () => c.d(1.1), 0); } }
-      else if (!f.go) { f.go = 1; st.flash = .35; freeze = .1; sfx('boom'); pix('plasma', P.x, P.y - 6, {s:1.5, t:1, c:'#ffd860'}); for (let i = 0; i < 6; i++) ringFx(P.x, P.y, R * (1.2 - i * .16), i & 1 ? '#ffffff' : '#ffd860', .6); area(P.x, P.y, R + 12, () => c.d(8), .5); float(P.x, P.y - 44, '= 0', '#ffffff', 28); }
+      else if (!f.go) { f.go = 1; st.flash = .18; freeze = .1; sfx('boom'); pix('plasma', P.x, P.y - 6, {s:1.5, t:1, c:EC.y}); for (let i = 0; i < 3; i++) ringFx(P.x, P.y, R * (1.2 - i * .3), [EC.p, EC.w, EC.t][i], .6); area(P.x, P.y, R + 12, () => c.d(8), .5); if (W3.on) zeroUp(EC.y); else float(P.x, P.y - 44, '= 0', '#ffffff', 28); }
     }, dr:(f, now) => {
-      const p = Math.min(1, (f.max - f.t) / T), th = -Math.PI * p, a = Math.min(1, f.t * 2.5); line2([[f.x - R, f.y], [f.x + R, f.y]], '#ffffff', 1, a * .6); line2([[f.x, f.y - R], [f.x, f.y + R]], '#ffffff', 1, a * .6); line2(arc2(f.x, f.y, R, 0, 6.283, 60), '#40e8d0', 2, a * .5);
-      line2(arc2(f.x, f.y, R, 0, th, 40), '#ffd860', 9, a * .6); line2(arc2(f.x, f.y, R, 0, th, 40), '#ffffff', 3, a); const X = f.x + Math.cos(th) * R, Y = f.y + Math.sin(th) * R; line2([[f.x, f.y], [X, Y]], '#fff0a0', 3, a); dot2(X, Y, 26, '#ffffff', a);
-      for (let i = 0; i < 10; i++) { const q = i * .628 + now / 900, [u, v] = S2(f.x + Math.cos(q) * R * .72, f.y + Math.sin(q) * R * .72); g.globalAlpha = a * .8; tx(['e', 'i', 'π', '1', '0'][i % 5], u, v, i & 1 ? '#ffe080' : '#80ffe0', 12, 'center'); } g.globalAlpha = 1;
+      const p = Math.min(1, (f.max - f.t) / T), th = -Math.PI * p, a = Math.min(1, f.t * 2.5); const X = f.x + Math.cos(th) * R, Y = f.y + Math.sin(th) * R, go = 1 - Math.max(0, p - .85) * 6.6;
+      spc('sig', f.x, f.y, 0, R * 1.1 * out3(Math.min(1, p * 4)), EC.t, {flat:1, a:a * .85, rot:now / 1600}); spc('sig', f.x, f.y, 0, R * .5, EC.p, {flat:1, a:a * .7, rot:-now / 900});
+      if (f.t < f.max - T) return;
+      rib(arc2(f.x, f.y, R, 0, th, 40).map(p => [...p, 9]), EC.y, 14, a); rib([[f.x, f.y, 9], [(f.x + X) / 2, (f.y + Y) / 2, 9], [X, Y, 9]], EC.p, 6, a); spc('star', X, Y, 12, 15, EC.y, {a, rot:now / 90});
+      ['e', 'i', 'π', '+', '1'].forEach((h, i) => { const q = i * 1.2566 + now / 700, r = R * .62 * go; spc(h, f.x + Math.cos(q) * r, f.y + Math.sin(q) * r, 16 + 26 * (1 - go), 13, [EC.y, EC.p, EC.t, EC.w, EC.y][i], {a}); });  // 마지막에 한 점으로 모임
     }});
   },
 };

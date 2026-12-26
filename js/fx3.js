@@ -25,12 +25,13 @@ function soft3(x, y, h, r, c, a, sd = 0) {  // 뭉게구름 한 덩이
 const SCR3 = () => ({blending:THREE.CustomBlending, blendSrc:THREE.OneFactor, blendDst:THREE.OneMinusSrcColorFactor, blendSrcAlpha:THREE.ZeroFactor, blendDstAlpha:THREE.OneFactor}), PRE3 = 'gl_FragColor.rgb *= min(1., gl_FragColor.a) * .85;\n';
 function fb3(name) {
   let b = F3.B[name]; if (!b) {
-    const N = name === 'L' ? 42000 : 15000, geo = new THREE.BufferGeometry(), A = n => new THREE.BufferAttribute(new Float32Array(N * n), n).setUsage(THREE.DynamicDrawUsage), p = A(3), c = A(4), u = A(2), S = name === 'S';
+    const N = name === 'L' || name === 'D' ? 42000 : 15000, geo = new THREE.BufferGeometry(), A = n => new THREE.BufferAttribute(new Float32Array(N * n), n).setUsage(THREE.DynamicDrawUsage), p = A(3), c = A(4), u = A(2), S = name === 'S';
     geo.setAttribute('position', p); geo.setAttribute('col', c); geo.setAttribute('uv', u);
     const m = new THREE.ShaderMaterial({transparent:!S, depthWrite:S, depthTest:name[1] !== 'F', side:THREE.DoubleSide, forceSinglePass:true, ...(name === 'L' ? SCR3() : {blending:name === 'LF' ? THREE.AdditiveBlending : THREE.NormalBlending}),
       vertexShader:'attribute vec4 col; varying vec4 vC; varying vec2 vU; void main() { vC = col; vU = uv; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
       fragmentShader:name === 'P' ? PUFF3 : `varying vec4 vC; varying vec2 vU; void main() { float f = max(0., 1. - length(vU)); f = f * f * (3. - 2. * f); ${S ? DITH3.replace('ALPHA', 'vC.a') : ''} gl_FragColor = vec4(${name[0] === 'L' ? 'pow(vC.rgb, vec3(1.7))' : 'vC.rgb'}, ${S ? '1.' : name[0] === 'L' ? 'vC.a * f * .72' : 'vC.a * f'}); #include <colorspace_fragment>\n${name === 'L' ? PRE3 : ''}}`.replace(' #include', '\n#include')});
-    const o = new THREE.Mesh(geo, m); o.frustumCulled = false; o.renderOrder = {S:0, D:20, P:21, L:22, DF:30, LF:31}[name]; b = F3.B[name] = {o, p, c, u, N, n:0};
+    if (name === 'T') { m.uniforms = {map:{value:celAtlas()}}; m.fragmentShader = 'uniform sampler2D map; varying vec4 vC; varying vec2 vU; void main() { vec4 t = texture2D(map, vU); if (t.a < .02) discard; gl_FragColor = vec4(t.r < .5 ? vC.rgb * pow(2. * t.r, 2.2) : mix(vC.rgb, vec3(1.), pow(2. * t.r - 1., 1.5)), t.a * vC.a);\n#include <colorspace_fragment>\n}'; }  // 외곽선 있는 그림 조각 (cel.js)
+    const o = new THREE.Mesh(geo, m); o.frustumCulled = false; o.renderOrder = {S:0, D:20, P:21, L:22, T:23, DF:30, LF:31}[name]; b = F3.B[name] = {o, p, c, u, N, n:0};
   }
   return b;
 }
@@ -46,6 +47,7 @@ const wp3 = ([x, y, h = 0]) => [x, h + 1.2, y];
 function lines3(pts, c, w, a = 1) {  // line2의 3D판: 바닥 선은 땅에 새겨진 빛 + 위로 피어오르는 얇은 빛의 벽
   const P = pts.map(wp3), C = fc3(c), flat = P.every(p => p[1] < 5 && p[1] > -1), low = P.some(p => p[1] < -1), A = al3(a, C); if (P.length < 2 || A <= 0) return;
   if (F3.foe) { strip3(fb3('DF'), P, w + 3.5, fc3('#12000c'), clamp(a, 0, 1) * .55, 0, flat); strip3(fb3('LF'), P, w * 1.15, C, A, 0, flat); return; }
+  if (cel3()) return celLine(P, c, w, a, flat);
   const b = fb3(low ? 'LF' : 'L'); strip3(b, P, w * 1.8 + 1.2, C, A, 1, flat); strip3(b, P, Math.max(.6, w * .3), C, A * .55, 0, flat);
   if (flat && P.length > 3) { const H = 5 + w * 2.2; for (let i = 0; i < P.length - 1; i++) { const p = P[i], q = P[i + 1]; quad3(b, [p, q, [q[0], q[1] + H, q[2]], [p[0], p[1] + H, p[2]]], C, A * .34, FADE3); } }
 }
@@ -54,6 +56,7 @@ function tiles3(x, y, s, c, a) {
   if (F3.foe) quad3(fb3('DF'), sq(s / 2), C, A); else if (s >= 8) { quad3(fb3('D'), sq(s * .85), C, Math.min(1, A * 1.7), DISC3); ins3('ball', x, y, .4, s * .5, s * .13, s * .5, c, {e:.55}); } else { const r = s * .5 * (.4 + .6 * clamp(a, 0, 1)); ins3('gem', x, y, 2 + r, r, r, r, c, {e:.9, ry:x + y}); }
 }
 function glows3(q, r, c, a) {  // 빛 덩이. 땅에 잘리지 않게 카메라 쪽으로 조금 당김
+  if (cel3()) { if (r <= 32 && a > .4) return spc('orb', q[0], q[2], q[1], r * .36, c, {a}); a *= .3; }
   const C = fc3(c); let A = al3(a, C); if (A <= 0 || r < .3) return; if (!F3.foe && r > 12) { let n = 0; for (const [x, y, R, v] of F3.gl) n += v * Math.max(0, 1 - Math.hypot(q[0] - x, q[2] - y) / (R + r)); F3.gl.push([q[0], q[2], r, A]); A *= .75 / (1 + 1.6 * n); }  // 큰 빛이 겹칠수록 약하게: 폭발이 하얗게 타지 않음
   const o = add2(q, F3.D, Math.min(r * .7, 16)), R = r * 1.1, e = (s, t) => add2(add2(o, F3.R, s * R), F3.U, t * R); quad3(bat3('L'), [e(-1, -1), e(1, -1), e(1, 1), e(-1, 1)], C, A, DISC3);
   if (r < 6 && !F3.foe) insQ(q, r * .3, c, 1);
@@ -195,7 +198,7 @@ const COL3 = {plasma:'#80c0ff', cut:'#c090ff', flurry:'#c0d8ff', thrust:'#a0e0ff
 
 // ---------- 나머지 효과 ----------
 const FK3 = {
-  px(f, now) { if (f.at) { f.x = f.at.x; f.y = f.at.y + (f.dy ?? 3); } f.flip ??= rnd(2); const p = f.lp ? (f.max - f.t) / f.lp % 1 : 1 - f.t / f.max; PX3[f.n]?.(f, clamp(p, 0, 1), (SZ3[f.n] || 72) * f.s, f.c || COL3[f.n] || '#ffa040', f.a * (f.lp ? Math.min(1, f.t * 4, (f.max - f.t) * 6) : 1), now); },
+  px(f, now) { if (f.at) { f.x = f.at.x; f.y = f.at.y + (f.dy ?? 3); } f.flip ??= rnd(2); const p = f.lp ? (f.max - f.t) / f.lp % 1 : 1 - f.t / f.max; (cel3() && CELP[f.n] || PX3[f.n])?.(f, clamp(p, 0, 1), (SZ3[f.n] || 72) * f.s, f.c || COL3[f.n] || '#ffa040', f.a * (f.lp ? Math.min(1, f.t * 4, (f.max - f.t) * 6) : 1), now); },
   dust(f) { const p = 1 - f.t / f.max, c = shade(THC[MAPS[P.map].th].p, 1.15); for (const [o, r] of [[0, 2.6], [3, 1.8]]) { const s = r * (.6 + p) * Math.min(1, (1 - p) * 3); soft3(f.x + f.vx * p + o, f.y - o, 2 + p * 5, s * 1.6, c, (1 - p) * .7, o + f.x); } },
   bit(f) { const q = f.t / f.max, e = f.max - f.t, s = f.r * (.25 + .35 * q); ins3('gem', f.x + f.vx * e, f.y + f.vy * e * .7, Math.max(1.5, 9 + 46 * e * (1 - e * 2.2)), s, s * 1.7, s, f.c, {e:1.1, rx:e * 14 + f.x, rz:e * 9}); glows3([f.x + f.vx * e, 9, f.y + f.vy * e * .7], f.r * (.6 + q), f.c, q * .8); },
   slash(f) { const p = 1 - f.t / f.max, q = 1 - p, a = Math.atan2(f.fy, f.fx), c = f.c || '#50a0ff', {x, y} = f; if (f.arc < -.5) { for (const o of [0, 3.14]) for (let i = 0; i < 2; i++) arcB3(x, y, 10 + i * 4, a + o + p * 6.3 - i * .45, f.r * (1.05 - i * .08), f.r * .34, c, q * (1 - i * .35) + .1, .12); circle3(x, y, f.r, 3, c, q * .7); } else for (let i = 0; i < 3; i++) arcB3(x, y, 11, a - .5 + p * 1.1 - i * .24, f.r * (1.1 - i * .08), f.r * .4, c, 1.1 * q * (1 - i * .33) + .08, (f.sd ??= 1 + rnd(9)) % 2 ? .4 : -.4); },
@@ -211,6 +214,7 @@ const FK3 = {
 };
 function shot3d(s, now) {  // 날아가는 것들
   const {x, y} = s, L = Math.hypot(s.vx, s.vy) || 1, d = [s.vx / L, 0, s.vy / L], h = 10, tail = (l, w, c = s.col, a = .9) => strip3(bat3('L'), [[x, h, y], [x - d[0] * l, h, y - d[2] * l]], t => w * (1 - t), fc3(c), al3(a, fc3(c)), 1, 0);
+  if (s.dg != null && cel3()) { rib([[x - d[0] * 30, y - d[2] * 30, 10], [x - d[0] * 15, y - d[2] * 15, 10], [x, y, 10]], s.col, 6); return spc(String(s.dg), x, y, 12, 10, s.col, {rot:Math.sin(now / 90 + s.dg) * .25}); }
   if (s.dg != null) { s2at(x, y, 12); glows3([x, 12, y], 11, s.col, .8); tail(24, 9); const k = F3.at.k; DIG[s.dg].forEach?.((r, j) => [...r].forEach((v, i) => { if (v === '.' || v === ' ') return; penF.fillStyle = v === 'a' ? '#ffffff' : v === 'b' ? shade(s.col, 1.5) : s.col; F3.n = 0; penF.fillRect(F3.at.X + (i - r.length / 2) * 1.5 * k, F3.at.Y + (j - 3.5) * 1.5 * k, 1.5 * k, 1.5 * k); })); return; }
   if (s.fl) { s2at(x, y, h); glows3([x, h, y], 9, s.col, .6); return flask3(x, y, h, now / 45, s.col, s.boom ? 1.2 : .85); }
   if (s.arrow) { const ice = s.col === '#a0e8ff', kn = P.cls === 1; tail(ice ? 34 : 26, ice ? 11 : 6); glows3([x, h, y], 8, s.col, .5); return ice ? ins3('gem', x, y, h, 3.6, 13, 3.6, '#b8ecff', {e:.7, dir:d}) : ins3(kn ? 'knife' : 'arrow', x, y, h, 20, 20, 20, kn ? '#d8dcec' : mix3(s.col || '#c8a060', '#ffffff', .4), {e:.4, dir:d, ry:kn ? now / 50 : 0}); }
@@ -233,5 +237,5 @@ function hole3(x, y, h, r, al, now, hot) {  // 블랙홀: 새까만 공 + 기울
 // 효과 하나를 3D로. 그릴 줄 모르는 것은 예전 방식(old)으로
 function fx3(f, now, old) {
   const math = f.k === 'math'; if (!math && !FK3[f.k]) return old(f); F3.foe = foeInk; F3.n = 0; F3.pr = null; F3.base = g; F3.on = 1; g = penF; penF.t = [1, 0, 0, 1, 0, 0]; penF.q.length = 0; penF.globalAlpha = 1; penF.globalCompositeOperation = 'source-over';
-  try { math ? by(f, () => f.dr(f, now)) : by(f, () => FK3[f.k](f, now)); } finally { g = F3.base; F3.on = 0; }
+  try { math ? by(f, () => f.dr(f, now)) : by(f, () => (cel3() && CELF[f.k] || FK3[f.k])(f, now)); } finally { g = F3.base; F3.on = 0; }
 }

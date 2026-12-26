@@ -51,7 +51,7 @@ if (typeof matchMedia === 'function') (() => {
   g.canvas.addEventListener('contextmenu', e => e.preventDefault());
   g.canvas.addEventListener('lostpointercapture', () => up('A'));
   addEventListener('blur', () => up('A'));
-  const sk = ['1', '2', '3', '4'].map(k => btn(k, 's' + k, `<canvas width="24" height="24"></canvas><b></b><i>${k}</i>`));
+  const sk = ['1', '2', '3', '4'].map(k => btn(k, 's' + k, `<canvas width="96" height="96"></canvas><b></b><i>${k}</i>`));
   btn('Q', 'q', '판매<i>Q</i>'); btn('K', 'k', '강화<i>K</i>'); const rb = btn('E', 'e', '구르기');
   btn('M', 'menu', '메뉴'); btn('N', 'map', '지도');
 
@@ -81,7 +81,7 @@ if (typeof matchMedia === 'function') (() => {
     box.classList.toggle('inmenu', mode === 'menu'); rb.classList.toggle('dim', mode === 'play' && st.rollCd > 0);
     sk.forEach((b, i) => {
       b.style.display = i > 2 && !(P && P.sl && P.sl.length > i && mode !== 'title') ? 'none' : ''; const [cv, tx] = b.children, id = P && P.sl && mode !== 'title' ? P.sl[i] : -1, k = id >= 0 ? mySkills()[id] : null, cd = k && mode === 'play' ? st.scd[id] : 0, n = k ? icoOf(id) : -1, s = cd > 0 ? String(Math.ceil(cd)) : '';
-      if (ART.complete && b.n !== n) { b.n = n; const c = cv.getContext('2d'); c.clearRect(0, 0, 24, 24); if (k) icon(n, 0, 0, c); }
+      if (b.n !== n) { b.n = n; const c = cv.getContext('2d'); c.clearRect(0, 0, 96, 96); if (k) c.drawImage(skArt(n, skTier(n)), 0, 0); }
       if (tx.textContent !== s) tx.textContent = s;
       b.classList.toggle('dim', !!k && (cd > 0 || !P.sk[id] || P.mp < mpCost(id)) && mode === 'play');
     });
