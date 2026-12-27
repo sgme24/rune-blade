@@ -5,7 +5,7 @@ const ARW = {N:'↑', E:'→', S:'↓', W:'←'}, dirIn = (id, l) => dirOf(MAPS[
 const EXTRA = {field:{village:[-1, 1]}, desert:{oasis:[-1, 1]}, lab:{castle:[5, 1]}, star:{void:[5, 2]}};  // 테마에 딸린 외톨이 맵
 const ROOMS = Object.fromEntries(Object.entries(LAY).map(([t, {g}]) => [t, {...Object.fromEntries(Object.entries(g).map(([k, b]) => [t + k, b])), ...EXTRA[t]}]));
 const mapTh = id => Object.keys(ROOMS).find(t => ROOMS[t][id]), WTH = Object.keys(LAY);
-const doorName = (id, l) => l.to === id ? '별의 문' : (l.tm ? '시간의 문 · ' : '') + MAPS[l.to].name + (huntOn(MAPS[l.to]) ? ' (현상수배)' : '');
+const doorName = (id, l) => l.to === id ? '별의 문' : (l.tm ? '시간의 문 · ' : '') + MAPS[l.to].name + (huntOn(MAPS[l.to]) ? ' (현상수배)' : recS(MAPS[l.to].boss?.k));
 const doorOf = (m, x, y) => m.links.find(k => Math.abs(k.x - x) < 2 && Math.abs(k.y - y) < 2) || {x, y};  // 도착 자리 바로 옆의 문
 const thOpen = t => t === mapTh(P.map) || P.hubs.includes(t);
 function miniOf(m) {  // 타일당 1px로 한 번만 그려 두고 확대·축소

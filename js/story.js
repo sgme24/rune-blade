@@ -6,7 +6,7 @@ MON.kai = V('knight', {n:'카이', c:'#506080', sp:36, bs:1.5, scol:'#a0b8ff', a
 AT.b_kai = AT.m_dknight;
 const SIDE = [];
 CH.forEach((c, i) => {
-  const j = i - 9, late = j >= 0, x = late ? Math.round((1000 + j * 300) * Math.min(1, 8 / c.q.length)) : 30 + i * 90, band = c.map ? 0 : bandOf(c.th);
+  const j = i - 9, late = j >= 0, x = late ? Math.round((1050 + j * 30) * Math.min(1, 8 / c.q.length)) : 30 + i * 70, band = c.map ? 0 : bandOf(c.th);
   const pay = (q, side) => {
     const boss = q.t === 'boss' || q.t === 'duel', k = side ? 2 : q.sp || 1, g = side || boss ? late ? 3 : 2 : late ? 2 : 1, gear = !c.map && (side || q.sp), gold = late ? 2500 * (j + 1) * k : 120 * (i + 1) * k, sh = late ? 4 * k : 0, st3 = q.sp > 2 ? late ? 3 : 2 : 0;
     if (q.clear) return q.clear > 1 ? {rs:'100000골드, 스탯P+10', rw:() => { P.gold += 1e5; P.pts += 10; }} : {rs:'5000골드', rw:() => { P.gold += 5000; }};

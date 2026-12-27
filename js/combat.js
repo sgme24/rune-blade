@@ -1,7 +1,7 @@
 'use strict';
 // ---------- 전투 ----------
-// 졸개보다 1레벨 높을 때마다 경험치가 25%씩 줄어, 많이 잡아도 이야기보다 앞서가지 않음 (보스는 그대로)
-const xpOf = e => e.boss ? e.xp : Math.max(1, Math.round(e.xp * clamp(1 - (P.lv - e.L) * .25, .05, 1)));
+// 졸개 경험치: 첫 숲은 넉넉히, 그 뒤로는 테마마다 보스 전에 조금 사냥해야 권장 레벨(MON.rec)이 되는 만큼. 4레벨 이상 높아지면 줄어 한 곳에서 끝없이 오르지 않음 (보스는 그대로)
+const xpOf = e => e.boss ? e.xp : Math.max(1, Math.round(e.xp * (e.L > 50 ? .5 : Math.max(.4, 1 - e.L * .05)) * clamp(1 - (P.lv - e.L - 3) * .15, .05, 1)));
 function gainXp(n) {
   P.xp += n;
   while (P.xp >= need() && P.lv < MAXLV) {
@@ -91,7 +91,7 @@ function kill(e) {
   if (e.boss && MAPS[P.map].tower) return clearFloor(e);
   const t = MAPS[P.map].tier;
   if (!e.sum) { const gd = e.boss ? 150 * (t + 1) * (/^([hmn]\d|kai)/.test(e.k) ? 1 : 2) : e.L * 2 + 3 + rnd(5), ge = Math.round(gd * (1 + (eng('gold') + trV('gold')) / 100)); P.gold += ge; dropGold(e, ge); }  // 소환수는 골드 없음 (무한 벌이 방지)
-  if (e.boss) addBag(dropItem(mapBand(MAPS[P.map]), e.hb ? 'hunt' : /^([mn]\d|kai)/.test(e.k) ? 'mid' : 'boss'), e); else if (!e.sum && Math.random() < (trX('gold') ? .2 : .1)) addBag(dropItem(e.L / 10 | 0, 'mob', SLOTS[rnd(6)]), e);
+  if (e.boss) addBag(dropItem(mapBand(MAPS[P.map]), e.hb ? 'hunt' : /^([mn]\d|kai)/.test(e.k) ? 'mid' : 'boss'), e); else if (!e.sum && Math.random() < (trX('gold') ? .3 : .15)) addBag(dropItem(e.L / 10 | 0, e.L > 50 ? 'mob2' : 'mob', SLOTS[rnd(6)]), e);
 
   if (e.boss) {
     P.bosses[e.k] = 1; if (e.final) P.bossDead = 1;

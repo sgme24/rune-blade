@@ -13,6 +13,8 @@ HUNTS.forEach(([n, rule, pats, c], i) => {
   MON[k] = {...MON[mob], n, c, boss:1, scale:2, bs:1.8, sp:32, rule, pats, scol:c, aura:c, xp:a.xp, hp:Math.round(a.hp * {hunt:1.1, timer:.9, twin:.65, guard:.9}[rule] * (i > 7 ? 1 : i ? 2.2 : 1.6)), atk:Math.round((a.atk + b.atk) / 2)};
   AT['b_' + k] = AT['m_' + mob]; MAPS[t.id + '_s'].hb = k;  // 그림은 그 소굴의 졸개를 크게
 });
+for (const t of HTHEME) MON[t.boss].rec = t.L[1] + (t.L[1] < 80 ? 2 : 0);  // 보스 권장 레벨
+MON.demon.rec = 53; MON.void.rec = 80; const recS = k => MON[k]?.rec && !P.bosses[k] ? ` · 권장 Lv${MON[k].rec}` : '';
 const huntOn = m => m.hb && !P.bosses[m.hb];
 function huntBoss(m) {
   const b = MON[m.hb], X = 15 * TS + 8, Y = 8 * TS + 8, add = (x, y) => En.push(Object.assign(mkMon(m.hb, 1, x, y), {hb:b.rule}));
