@@ -255,4 +255,6 @@ function drawJob() {
 }
 NPCS.village.push({n:'전직관', ...at(10, 13), s:'mage_m', talk:jobTalk, on:() => !!JOBS[P.cls]});
 // 전직한 만큼 단단해지는 보스: 새 스킬에 맞춰 탑 후반과 신대륙만
-const jobHard = m => m.job ? 1 : P.jt > 1 && (m.tier > 8 || m.tower && !m.nm && P.fl > 36) ? P.jt > 2 ? 2.5 : 1.9 : P.jt ? 1.1 : 1;
+// 레전드 장비를 끼고 오는 후반(별을 삼킨 자 이후, 탑 45층부터, 악몽 ★3부터)은 20% 더
+const lateHard = m => m === MAPS.void || m.tier > 11 || (m.nm ? P.nl > 2 : m.tower && P.fl > 44) ? 1.2 : 1;
+const jobHard = m => m.job ? 1 : lateHard(m) * (P.jt > 1 && (m.tier > 8 || m.tower && !m.nm && P.fl > 36) ? P.jt > 2 ? 2.5 : 1.9 : P.jt ? 1.1 : 1);

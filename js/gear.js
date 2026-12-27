@@ -5,9 +5,9 @@ const GRADE = [
   {n:'노말',   c:'#d8dce4', x:1,   cap:5,  sh:0},
   {n:'레어',   c:'#6ab8ff', x:1.3, cap:8,  sh:0},
   {n:'에픽',   c:'#c890ff', x:1.7, cap:12, sh:1},
-  {n:'레전드', c:'#ffa040', x:2.2, cap:16, sh:3},
-  {n:'유니크', c:'#ffe850', x:2.8, cap:20, sh:8},
-  {n:'미스틱', c:'#ff6080', x:3.6, cap:25, sh:20},
+  {n:'레전드', c:'#ffa040', x:3,   cap:16, sh:3},
+  {n:'유니크', c:'#ffe850', x:4,   cap:20, sh:8},
+  {n:'미스틱', c:'#ff6080', x:5.4, cap:25, sh:20},
 ];
 const DROP = {  // 등급별 확률(%)
   mob:[50, 34, 13.5, 2.4, .1, 0], mob2:[15, 45, 32, 7.5, .5, 0], mid:[0, 45, 43, 11, 1, 0], boss:[0, 15, 50.2, 28, 6.5, .3], hunt:[0, 0, 45, 35, 18, 2],
@@ -77,7 +77,7 @@ const nightBand = (k, l) => { const i = NBOSS.indexOf(k) - TBOSS.length; return 
 
 // 테마 세트 시절(~2026-12)의 저장: 장비마다 붙던 강화를 부위로 옮기고, 강화와 세트 효과까지 친 예전 세기보다 약해지지 않는 등급으로 바꿈
 function gearFix(d) {
-  if (d.up) { d.pity ||= {}; return d; }
+  if (d.up) { d.pity ||= {}; for (const it of [...SLOTS.map(s => d.eq[s]), ...d.bag]) if (it && SETS[it.t]) Object.assign(it, mkItem(it.slot, it.t, it.g, d.cls)); return d; }  // 저장에 박힌 수치는 지금 배율로 다시 계산
   const all = [...SLOTS.map(s => d.eq[s]), ...d.bag].filter(Boolean), cap = Math.min(SETS.length - 1, d.lv / 10 | 0), up = {}; let sh = 0;
   for (const it of all) up[it.slot] = Math.max(up[it.slot] || 0, it.up || 0);
   for (const s in up) { for (let u = 25; u < up[s]; u++) sh += u - 9; up[s] = Math.min(25, up[s]); }
