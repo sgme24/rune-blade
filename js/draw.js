@@ -280,32 +280,32 @@ function drawHud(S, now) {
   if (TOUCH === 2) { g.save(); g.translate(Math.round(62), 0); }
   const nw = Math.max(64, m.name.length * 9 + 12); rbox(-8, 1, nw + 8, 14.5, 6, '#0b1a2ed0', '#7fd4ff90');
   tx(m.name, 5, 12, '#fff', 9); tx(`${P.gold - owed()} 골드`, nw + 5, 12, '#ffe066', 8);
-  if (!st.mini) {  // 할 일: 이야기 → 어디로 → 지금 테마의 의뢰
-    let y = 26; const L = (s, c) => { tx(s, 4, y, c, 8); y += 10; }, q = QUESTS[P.q], G = mode === 'play' && goal(), go = q => { if (G && G.q === q) L((/^[↑→↓←]/.test(G.s) ? '' : '▸ ') + G.s, G.side ? '#b8ffe8' : '#ffd890'); };
+  let qy = 26;
+  {  // 할 일: 이야기 → 어디로 → 지금 테마의 의뢰
+    const L = (s, c) => { tx(s, 4, qy, c, 8); qy += 10; }, q = QUESTS[P.q], G = mode === 'play' && goal(), go = q => { if (G && G.q === q) L((/^[↑→↓←]/.test(G.s) ? '' : '▸ ') + G.s, G.side ? '#b8ffe8' : '#ffd890'); };
     if (st.wv) L(`몰려오는 무리 ${st.wv.k}/${WAVES} · 남은 적 ${En.filter(e => e.wv).length}`, '#ffb060'); else if (st.cy) L(`촛불을 지켜라! 맞으면 꺼진다 · 등불 ${st.cy.S.qn}/${st.cy.q.need}`, '#ffb060'); else if (st.rc) L(`남은 시간 ${Math.ceil(st.rc.t)}초 · ${st.rc.q.item} ${st.rc.S.qn}/${st.rc.q.need}`, '#ffb060'); else if (q && !m.tower) { L(P.qa ? q.n + (q.need > 1 ? ` ${prog()}/${q.need}` : '') + (q.t === 'boss' ? recS(q.mon) : '') : P.q ? q.n : '촌장에게 말을 걸자', '#ff8'); go(q); }
     if (st.hb) L(huntS(), '#ffb060'); for (const s of sideOn()) if (s.th === m.th || s.t === 'tower' && m.tower && !m.nm) { L(`의뢰 ${s.n} ${qGot(s, P.sd[s.id])}/${s.need}${G && G.q === s ? '' : ` · ${placeS(s, P.sd[s.id])}`}`, '#80e0c0'); go(s); }
   }
   if (TOUCH === 2) g.restore();
-  // 오른쪽 위 TARGET 창: 마지막으로 때린 적, 없으면 가까운 보스
+  // 오른쪽 위: 작은 지도(켰을 때), 그 아래 TARGET 창: 마지막으로 때린 적, 없으면 가까운 보스
+  const mini = st.mini && mode !== 'fly', sc = Math.min(80 / m.w, 56 / m.h), mw = m.w * sc, mh = m.h * sc, mx = VW - mw - 4, my = TOUCH === 2 ? 27 : 4;  // 폰 가로는 메뉴 버튼 아래
   const b = En.find(e => e.boss);
   const tg = st.tgt && st.tgt.hp > 0 && now < st.tgtT ? st.tgt : b && hyp(b.x - P.x, b.y - P.y) < 140 ? b : null;
-  g.save(); g.translate(VW - 240, TOUCH === 2 ? 24 : 0);  // 폰 가로는 메뉴 버튼 아래
+  g.save(); g.translate(VW - 240, my - 3 + (mini ? mh + 5 : 0));
   if (tg) {
     rbox(151, 1, 87.5, 26, 5, '#0d2440e8', '#7fd4ff90');
     tx('TARGET', 156, 9, '#8df', 7); tx(tg.boss ? 'BOSS' : `LV ${tg.L}`, 235, 9, '#fd4', 7, 'right');
     tx(tg.n, 195, 19, '#fff', tg.n.length > 8 ? 7 : 9, 'center'); fbar(156, 22, 79, 2, tg.hp / tg.mh, '#e03838');
   }
-  if (st.hits >= 2) tx(`${st.hits} HIT!`, 234, 50, '#fd4', 12, 'right');
+  if (st.hits >= 2) tx(`${st.hits} HIT!`, mini ? 146 : 234, mini ? 20 : 50, '#fd4', 12, 'right');
   g.restore();
-  if (st.toast && mode !== 'net') tx(st.toast.s, VW / 2, 42, '#fff', 9, 'center');
-  if (st.mini && mode !== 'fly') {
-    const sc = Math.min(80 / m.w, 56 / m.h);
-    g.fillStyle = '#000a'; g.fillRect(3, 12, m.w * sc + 2, m.h * sc + 2);
-    g.drawImage(miniOf(m), 4, 13, m.w * sc, m.h * sc);
-    for (const s of spots()) if (!s.used && !s.chest) { g.fillStyle = s.side ? '#80e0c0' : '#ffa020'; g.fillRect(4 + s.x / TS * sc - 1, 13 + s.y / TS * sc - 1, 3, 3); }
-    for (const n of npcs()) { g.fillStyle = '#ff0'; g.fillRect(4 + n.x / TS * sc - 1, 13 + n.y / TS * sc - 1, 2, 2); }
-    if (b) { g.fillStyle = '#f0f'; g.fillRect(4 + b.x / TS * sc - 1, 13 + b.y / TS * sc - 1, 3, 3); }
-    if ((now / 250 | 0) % 2) { g.fillStyle = '#f22'; g.fillRect(4 + P.x / TS * sc - 1, 13 + P.y / TS * sc - 1, 3, 3); }
+  if (st.toast && mode !== 'net') tx(st.toast.s, mini && TOUCH !== 1 ? (VW - 92) / 2 : VW / 2, Math.max(42, qy + 6, mini && TOUCH === 1 ? my + mh + 40 : 0), '#fff', 9, 'center');
+  if (mini) {
+    rbox(mx - 2, my - 2, mw + 4, mh + 4, 3, '#0b1a2ed0', '#7fd4ff90'); g.drawImage(miniOf(m), mx, my, mw, mh);
+    for (const s of spots()) if (!s.used && !s.chest) { g.fillStyle = s.side ? '#80e0c0' : '#ffa020'; g.fillRect(mx + s.x / TS * sc - 1, my + s.y / TS * sc - 1, 3, 3); }
+    for (const n of npcs()) { g.fillStyle = '#ff0'; g.fillRect(mx + n.x / TS * sc - 1, my + n.y / TS * sc - 1, 2, 2); }
+    if (b) { g.fillStyle = '#f0f'; g.fillRect(mx + b.x / TS * sc - 1, my + b.y / TS * sc - 1, 3, 3); }
+    if ((now / 250 | 0) % 2) { g.fillStyle = '#f22'; g.fillRect(mx + P.x / TS * sc - 1, my + P.y / TS * sc - 1, 3, 3); }
   }
 }
 function wrap(s, w) {
