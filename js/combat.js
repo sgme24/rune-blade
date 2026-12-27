@@ -1,7 +1,7 @@
 'use strict';
 // ---------- 전투 ----------
-// 몬스터보다 4레벨 이상 높아지면 경험치가 줄어 한 곳에서 끝없이 오르지 않음 (보스는 그대로)
-const xpOf = e => e.boss ? e.xp : Math.max(1, Math.round(e.xp * clamp(1 - (P.lv - e.L - 3) * .15, .05, 1)));
+// 졸개보다 1레벨 높을 때마다 경험치가 25%씩 줄어, 많이 잡아도 이야기보다 앞서가지 않음 (보스는 그대로)
+const xpOf = e => e.boss ? e.xp : Math.max(1, Math.round(e.xp * clamp(1 - (P.lv - e.L) * .25, .05, 1)));
 function gainXp(n) {
   P.xp += n;
   while (P.xp >= need() && P.lv < MAXLV) {
